@@ -64,7 +64,7 @@ Flujo de migraciones: `supabase migration new` → SQL → `supabase db push` al
 | Script | Comando | Iteración |
 |---|---|---|
 | `dev` / `build` / `start` / `lint` | existentes | — |
-| `typecheck` | `tsc --noEmit` | Base técnica |
+| `typecheck` | `next typegen && tsc --noEmit` | Base técnica (implementado) |
 | `test` | `vitest run` | Base técnica |
 | `test:e2e` | `playwright test` | Cuando haya flujos navegables |
 | `db:types` | `supabase gen types typescript --project-id <dev> > src/lib/supabase/database.types.ts` | Base de datos |

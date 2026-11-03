@@ -1,9 +1,24 @@
 import type { NextConfig } from "next";
 
+/**
+ * Cabeceras de seguridad base (docs/architecture/security-model.md §9).
+ * La Content-Security-Policy completa se agregará cuando se integre Supabase,
+ * porque depende del dominio del proyecto y de los requisitos de scripts de Next.
+ */
+const securityHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "X-Frame-Options", value: "DENY" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=()",
+  },
+];
+
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  poweredByHeader: false,
   turbopack: {
     rules: {
       "*.css": {
@@ -11,6 +26,16 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  async headers() {
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Enlaces personales: el token no debe filtrarse por Referer (ADR-012).
+      {
+        source: "/i/:path*",
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+      },
+    ];
   },
 };
 

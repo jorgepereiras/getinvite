@@ -1,26 +1,127 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+ * Tokens del panel — docs/ux/design-system.md
+ * Se exponen como utilidades de Tailwind (bg-paper, text-ink, rounded-lg, shadow-md…).
+ * Los temas de invitación usarán su propio contenedor [data-invitation-theme]
+ * con variables --inv-* (design-system.md §10), definidos en src/templates/.
+ */
+@theme {
+  /* Reemplaza la paleta por defecto de Tailwind: solo existen los tokens aprobados. */
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-transparent: transparent;
+  --color-current: currentColor;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-paper: #f7f4ef;
+  --color-surface: #ffffff;
+  --color-surface-sunken: #efebe4;
+  --color-ink: #1f1a17;
+  --color-ink-muted: #6b6158;
+  --color-ink-subtle: #8f857b;
+  --color-line: #e3ddd4;
+  --color-line-strong: #cfc6ba;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  --color-primary: #4b2142;
+  --color-primary-hover: #3a1833;
+  --color-primary-soft: #f1e7ee;
+  --color-champagne: #c6a15b;
+  --color-champagne-soft: #f5ebd7;
+
+  --color-success: #2f6b4f;
+  --color-success-soft: #e4f0e9;
+  --color-warning: #9a5b00;
+  --color-warning-soft: #fbebd3;
+  --color-danger: #a8261b;
+  --color-danger-soft: #fbe4e1;
+  --color-info: #2d5784;
+  --color-info-soft: #e3ecf6;
+
+  /* Tipografía (variables inyectadas por next/font en el layout raíz) */
+  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+
+  /* Escala tipográfica (design-system.md §4) */
+  --text-display-xl: 3rem;
+  --text-display-xl--line-height: 3.25rem;
+  --text-display-lg: 2.25rem;
+  --text-display-lg--line-height: 2.625rem;
+  --text-display-md: 1.75rem;
+  --text-display-md--line-height: 2.125rem;
+  --text-title: 1.25rem;
+  --text-title--line-height: 1.75rem;
+  --text-subtitle: 1.0625rem;
+  --text-subtitle--line-height: 1.5rem;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-body-sm: 0.875rem;
+  --text-body-sm--line-height: 1.25rem;
+  --text-label: 0.8125rem;
+  --text-label--line-height: 1rem;
+  --text-label--letter-spacing: 0.06em;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+
+  /* Forma */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  /* Sombras cálidas */
+  --shadow-sm: 0 1px 2px rgb(31 26 23 / 0.06);
+  --shadow-md: 0 8px 24px -8px rgb(31 26 23 / 0.14);
+  --shadow-lg: 0 24px 48px -12px rgb(31 26 23 / 0.22);
+
+  /* Movimiento */
+  --ease-brand: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-shimmer: shimmer 1.6s linear infinite;
+
+  @keyframes shimmer {
+    from {
+      background-position: -200% 0;
+    }
+    to {
+      background-position: 200% 0;
+    }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+  }
+
+  /* Foco doble ciruela + champagne, visible sobre cualquier fondo (design-system.md §3) */
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px var(--color-champagne);
+  }
+
+  ::selection {
+    background-color: var(--color-primary-soft);
+    color: var(--color-ink);
+  }
+}
+
+/* design-system.md §7: sin desplazamientos con movimiento reducido */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
