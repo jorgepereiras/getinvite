@@ -15,7 +15,7 @@
 
 ```
 D ┌───────────────────────────┬────────────────────────┐
-  │                           │  [Marca]               │
+  │                           │  getinvite (logotipo)  │
   │   (foto editorial)        │  Bienvenida de nuevo   │ display-lg
   │                           │  Correo  [__________]  │
   │  "Cada detalle de tu      │  Contraseña [_______]👁 │
@@ -35,7 +35,7 @@ D ┌─────────────────────────
 
 ```
 M ┌──────────────────────────────┐      D ┌────────┬──────────────────────────────────────────┐
-  │ [Marca]              (avatar)│        │Sidebar │ Mis eventos              [+ Nuevo evento]│
+  │ getinvite            (avatar)│        │Sidebar │ Mis eventos              [+ Nuevo evento]│
   │ Hola, Mariana                │        │        │                                          │
   │ Tus celebraciones            │        │        │ ┌──────────────┐ ┌──────────────┐ ┌────┐ │
   │ ┌──────────────────────────┐ │        │        │ │ (foto 4:3)   │ │ (foto 4:3)   │ │ +  │ │
@@ -350,13 +350,13 @@ Estados de la sección de confirmación (UF-P2, UF-P3), con la estética del tem
 
 ## Decisiones de UX (aprobadas 2026-11-03)
 
-Se aprobaron todas las recomendaciones. **UX-01** queda diferida: nombre, logotipo y canal de ventas se definirán más adelante; hasta entonces se usa el marcador `[Marca]` y el canal de contacto se configura sin tocar código.
+Se aprobaron todas las recomendaciones. **UX-01** resuelta el 2026-11-03: marca **getinvite**, lema "la ocasión lo amerita", logotipo en `docs/ux/logo.jpg`. El canal de contacto de ventas sigue pendiente y se configurará sin tocar código.
 
 | ID | Pregunta | Decisión |
 |---|---|---|
-| **UX-01** | Nombre comercial, logotipo y canal de contacto de ventas (para "Contáctanos para activar" y el pie de la invitación) | Definirlos antes de la iteración de UI; mientras, `[Marca]` y un canal configurable por variable de entorno |
+| **UX-01** | Nombre comercial, logotipo y canal de contacto de ventas (para "Contáctanos para activar" y el pie de la invitación) | **Resuelta:** getinvite (logotipo en `docs/ux/logo.jpg`). Canal de ventas: pendiente, configurable |
 | **UX-02** | Plantillas = 3 conceptos (`romantic`, `elegant`, `celebration`) con 2 disponibles por tipo, en lugar de 4 plantillas | Aprobar; actualizar el catálogo de `seed-data.md` y `folder-structure.md` |
 | **UX-03** | Mensaje de cierre editable (`closingMessage` en el contenido de Portada; sin cambios de tablas) | Aprobar |
 | **UX-04** | Botón "Agregar a mi calendario" (`.ics` generado en servidor) en Fecha y tras confirmar. **No está en la especificación aprobada** | Incluirlo: alto valor, bajo costo (Route Handler sin dependencias). Requiere tu aprobación como ampliación de alcance |
-| **UX-05** | Pie "Invitación creada con [Marca]" en todas las invitaciones | Mantenerlo discreto (comercial); evaluar ocultarlo como beneficio de un plan futuro |
+| **UX-05** | Pie "Invitación creada con getinvite" en todas las invitaciones | Mantenerlo discreto (comercial); evaluar ocultarlo como beneficio de un plan futuro |
 | **UX-06** | Ruta `/…/[eventId]/responses` en lugar de `/open-rsvp` | Aprobar |

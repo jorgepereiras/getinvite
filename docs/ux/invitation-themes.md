@@ -35,7 +35,7 @@ Orden por defecto de secciones al crear el evento: `cover`, `hosts`, `date`, `co
 
 ### 1.1 Elementos fijos de la experiencia pública
 - **Navegación flotante** (aparece tras salir de la portada): pastilla inferior con 3 accesos — "Programa", "Ubicación", "Confirmar" (este último con color de acento). Se oculta al desplazarse hacia abajo y reaparece al subir. Solo se muestran accesos a secciones visibles.
-- **Pie de marca**: "Invitación creada con [Marca]" en `caption`, color `text-muted`, discreto (ver UX-01).
+- **Pie de marca**: "Invitación creada con getinvite" con el monograma, en `caption`, color `text-muted`, discreto (UX-05).
 - **Sin música**, sin pantallas de carga artificiales, sin "toca para abrir" obligatorio (lo único que se pide al invitado es desplazarse).
 
 ### 1.2 Comportamiento móvil común

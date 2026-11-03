@@ -1,11 +1,11 @@
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { SparklesIcon } from "@/components/ui/icons";
-import { BRAND_NAME } from "@/lib/brand";
+import { BRAND_NAME, BRAND_SLOGAN } from "@/lib/brand";
 
 /**
  * Página inicial TEMPORAL. Se reemplazará por la landing comercial cuando se
- * definan la marca (UX-01) y el canal de ventas. No enlaza a rutas que aún no existen.
+ * defina el canal de ventas (la marca ya está definida, UX-01). No enlaza a rutas que aún no existen.
  */
 
 type Concept = {
@@ -94,7 +94,7 @@ export default function HomePage() {
       </section>
 
       <footer className="mt-auto border-t border-line px-4 py-6 text-center text-caption text-ink-subtle">
-        {BRAND_NAME}
+        {BRAND_NAME} · {BRAND_SLOGAN.toLowerCase()}
       </footer>
     </main>
   );

@@ -1,35 +1,1271 @@
-/**
- * ⚠️ MARCADOR TEMPORAL — este archivo se GENERA con `npm run db:types`.
- *
- * Hasta que exista el proyecto Supabase y se apliquen las migraciones de
- * supabase/migrations/, se declara un esquema vacío con la forma que produce
- * `supabase gen types typescript`, para que los clientes ya estén tipados.
- * No editar a mano: al generarlo se reemplaza por completo (ADR-024).
- */
 export type Json =
   | string
   | number
   | boolean
   | null
   | { [key: string]: Json | undefined }
-  | Json[];
+  | Json[]
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.18"
+  }
   public: {
     Tables: {
-      [_ in never]: never;
-    };
+      event_enablements: {
+        Row: {
+          created_at: string
+          enabled_until: string | null
+          event_id: string
+          is_enabled: boolean
+          reference: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          enabled_until?: string | null
+          event_id: string
+          is_enabled?: boolean
+          reference?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          enabled_until?: string | null
+          event_id?: string
+          is_enabled?: boolean
+          reference?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_enablements_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: true
+            referencedRelation: "event_stats"
+            referencedColumns: ["event_id"]
+          },
+          {
+            foreignKeyName: "event_enablements_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: true
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_locations: {
+        Row: {
+          address: string
+          created_at: string
+          created_by: string | null
+          directions: string | null
+          event_id: string
+          id: string
+          maps_url: string | null
+          name: string
+          sort_order: number
+          updated_at: string
+          updated_by: string | null
+          waze_url: string | null
+        }
+        Insert: {
+          address: string
+          created_at?: string
+          created_by?: string | null
+          directions?: string | null
+          event_id: string
+          id?: string
+          maps_url?: string | null
+          name: string
+          sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
+          waze_url?: string | null
+        }
+        Update: {
+          address?: string
+          created_at?: string
+          created_by?: string | null
+          directions?: string | null
+          event_id?: string
+          id?: string
+          maps_url?: string | null
+          name?: string
+          sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
+          waze_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_locations_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "event_stats"
+            referencedColumns: ["event_id"]
+          },
+          {
+            foreignKeyName: "event_locations_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_media: {
+        Row: {
+          alt_text: string | null
+          bytes: number
+          created_at: string
+          created_by: string | null
+          event_id: string
+          gallery_position: number | null
+          height: number
+          id: string
+          path_large: string
+          path_small: string
+          updated_at: string
+          updated_by: string | null
+          width: number
+        }
+        Insert: {
+          alt_text?: string | null
+          bytes: number
+          created_at?: string
+          created_by?: string | null
+          event_id: string
+          gallery_position?: number | null
+          height: number
+          id?: string
+          path_large: string
+          path_small: string
+          updated_at?: string
+          updated_by?: string | null
+          width: number
+        }
+        Update: {
+          alt_text?: string | null
+          bytes?: number
+          created_at?: string
+          created_by?: string | null
+          event_id?: string
+          gallery_position?: number | null
+          height?: number
+          id?: string
+          path_large?: string
+          path_small?: string
+          updated_at?: string
+          updated_by?: string | null
+          width?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_media_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "event_stats"
+            referencedColumns: ["event_id"]
+          },
+          {
+            foreignKeyName: "event_media_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_schedule_items: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string | null
+          event_id: string
+          id: string
+          location_id: string | null
+          sort_order: number
+          starts_at_local: string
+          title: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          event_id: string
+          id?: string
+          location_id?: string | null
+          sort_order?: number
+          starts_at_local: string
+          title: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          event_id?: string
+          id?: string
+          location_id?: string | null
+          sort_order?: number
+          starts_at_local?: string
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_schedule_items_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "event_stats"
+            referencedColumns: ["event_id"]
+          },
+          {
+            foreignKeyName: "event_schedule_items_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_schedule_items_location_fkey"
+            columns: ["location_id", "event_id"]
+            isOneToOne: false
+            referencedRelation: "event_locations"
+            referencedColumns: ["id", "event_id"]
+          },
+        ]
+      }
+      event_sections: {
+        Row: {
+          content: Json
+          created_at: string
+          event_id: string
+          id: string
+          is_visible: boolean
+          sort_order: number
+          type: Database["public"]["Enums"]["section_type"]
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          content?: Json
+          created_at?: string
+          event_id: string
+          id?: string
+          is_visible: boolean
+          sort_order: number
+          type: Database["public"]["Enums"]["section_type"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          content?: Json
+          created_at?: string
+          event_id?: string
+          id?: string
+          is_visible?: boolean
+          sort_order?: number
+          type?: Database["public"]["Enums"]["section_type"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_sections_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "event_stats"
+            referencedColumns: ["event_id"]
+          },
+          {
+            foreignKeyName: "event_sections_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      events: {
+        Row: {
+          archived_at: string | null
+          cover_media_id: string | null
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          id: string
+          name: string
+          open_rsvp_enabled: boolean
+          open_rsvp_max_attendees: number
+          organization_id: string
+          published_at: string | null
+          rsvp_ask_dietary: boolean
+          rsvp_ask_message: boolean
+          rsvp_deadline: string | null
+          rsvp_deadline_local: string | null
+          slug: string
+          starts_at: string
+          starts_at_local: string
+          status: Database["public"]["Enums"]["event_status"]
+          template_id: string | null
+          theme: Json
+          timezone: string
+          type: Database["public"]["Enums"]["event_type"]
+          updated_at: string
+          updated_by: string | null
+          version: number
+          whatsapp_template: string | null
+        }
+        Insert: {
+          archived_at?: string | null
+          cover_media_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          id?: string
+          name: string
+          open_rsvp_enabled?: boolean
+          open_rsvp_max_attendees?: number
+          organization_id: string
+          published_at?: string | null
+          rsvp_ask_dietary?: boolean
+          rsvp_ask_message?: boolean
+          rsvp_deadline?: string | null
+          rsvp_deadline_local?: string | null
+          slug: string
+          starts_at: string
+          starts_at_local: string
+          status?: Database["public"]["Enums"]["event_status"]
+          template_id?: string | null
+          theme?: Json
+          timezone: string
+          type: Database["public"]["Enums"]["event_type"]
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+          whatsapp_template?: string | null
+        }
+        Update: {
+          archived_at?: string | null
+          cover_media_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          id?: string
+          name?: string
+          open_rsvp_enabled?: boolean
+          open_rsvp_max_attendees?: number
+          organization_id?: string
+          published_at?: string | null
+          rsvp_ask_dietary?: boolean
+          rsvp_ask_message?: boolean
+          rsvp_deadline?: string | null
+          rsvp_deadline_local?: string | null
+          slug?: string
+          starts_at?: string
+          starts_at_local?: string
+          status?: Database["public"]["Enums"]["event_status"]
+          template_id?: string | null
+          theme?: Json
+          timezone?: string
+          type?: Database["public"]["Enums"]["event_type"]
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+          whatsapp_template?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "events_cover_media_id_fkey"
+            columns: ["cover_media_id"]
+            isOneToOne: false
+            referencedRelation: "event_media"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "events_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gift_bank_accounts: {
+        Row: {
+          account_number: string | null
+          bank_name: string
+          clabe: string | null
+          created_at: string
+          created_by: string | null
+          event_id: string
+          holder_name: string
+          id: string
+          notes: string | null
+          sort_order: number
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          account_number?: string | null
+          bank_name: string
+          clabe?: string | null
+          created_at?: string
+          created_by?: string | null
+          event_id: string
+          holder_name: string
+          id?: string
+          notes?: string | null
+          sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          account_number?: string | null
+          bank_name?: string
+          clabe?: string | null
+          created_at?: string
+          created_by?: string | null
+          event_id?: string
+          holder_name?: string
+          id?: string
+          notes?: string | null
+          sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gift_bank_accounts_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "event_stats"
+            referencedColumns: ["event_id"]
+          },
+          {
+            foreignKeyName: "gift_bank_accounts_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gift_registries: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          event_id: string
+          id: string
+          name: string
+          sort_order: number
+          updated_at: string
+          updated_by: string | null
+          url: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          event_id: string
+          id?: string
+          name: string
+          sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
+          url: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          event_id?: string
+          id?: string
+          name?: string
+          sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gift_registries_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "event_stats"
+            referencedColumns: ["event_id"]
+          },
+          {
+            foreignKeyName: "gift_registries_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      guest_groups: {
+        Row: {
+          access_token: string
+          created_at: string
+          created_by: string | null
+          event_id: string
+          first_opened_at: string | null
+          id: string
+          internal_notes: string | null
+          label: string | null
+          last_opened_at: string | null
+          name: string
+          open_count: number
+          passes: number
+          phone_e164: string | null
+          sent_at: string | null
+          source: Database["public"]["Enums"]["group_source"]
+          token_rotated_at: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          access_token?: string
+          created_at?: string
+          created_by?: string | null
+          event_id: string
+          first_opened_at?: string | null
+          id?: string
+          internal_notes?: string | null
+          label?: string | null
+          last_opened_at?: string | null
+          name: string
+          open_count?: number
+          passes: number
+          phone_e164?: string | null
+          sent_at?: string | null
+          source?: Database["public"]["Enums"]["group_source"]
+          token_rotated_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          access_token?: string
+          created_at?: string
+          created_by?: string | null
+          event_id?: string
+          first_opened_at?: string | null
+          id?: string
+          internal_notes?: string | null
+          label?: string | null
+          last_opened_at?: string | null
+          name?: string
+          open_count?: number
+          passes?: number
+          phone_e164?: string | null
+          sent_at?: string | null
+          source?: Database["public"]["Enums"]["group_source"]
+          token_rotated_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guest_groups_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "event_stats"
+            referencedColumns: ["event_id"]
+          },
+          {
+            foreignKeyName: "guest_groups_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      guests: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          dietary_notes: string | null
+          event_id: string
+          full_name: string
+          group_id: string
+          id: string
+          is_child: boolean
+          kind: Database["public"]["Enums"]["guest_kind"]
+          responded_at: string | null
+          response_source: Database["public"]["Enums"]["rsvp_source"] | null
+          rsvp_status: Database["public"]["Enums"]["rsvp_status"]
+          sort_order: number
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          dietary_notes?: string | null
+          event_id: string
+          full_name: string
+          group_id: string
+          id?: string
+          is_child?: boolean
+          kind?: Database["public"]["Enums"]["guest_kind"]
+          responded_at?: string | null
+          response_source?: Database["public"]["Enums"]["rsvp_source"] | null
+          rsvp_status?: Database["public"]["Enums"]["rsvp_status"]
+          sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          dietary_notes?: string | null
+          event_id?: string
+          full_name?: string
+          group_id?: string
+          id?: string
+          is_child?: boolean
+          kind?: Database["public"]["Enums"]["guest_kind"]
+          responded_at?: string | null
+          response_source?: Database["public"]["Enums"]["rsvp_source"] | null
+          rsvp_status?: Database["public"]["Enums"]["rsvp_status"]
+          sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guests_group_fkey"
+            columns: ["group_id", "event_id"]
+            isOneToOne: false
+            referencedRelation: "guest_group_summary"
+            referencedColumns: ["id", "event_id"]
+          },
+          {
+            foreignKeyName: "guests_group_fkey"
+            columns: ["group_id", "event_id"]
+            isOneToOne: false
+            referencedRelation: "guest_groups"
+            referencedColumns: ["id", "event_id"]
+          },
+        ]
+      }
+      open_rsvp_submissions: {
+        Row: {
+          attendees: number
+          attending: boolean
+          created_at: string
+          event_id: string
+          full_name: string
+          id: string
+          message: string | null
+          phone_e164: string | null
+          resulting_group_id: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: Database["public"]["Enums"]["open_rsvp_status"]
+          updated_at: string
+        }
+        Insert: {
+          attendees: number
+          attending: boolean
+          created_at?: string
+          event_id: string
+          full_name: string
+          id?: string
+          message?: string | null
+          phone_e164?: string | null
+          resulting_group_id?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["open_rsvp_status"]
+          updated_at?: string
+        }
+        Update: {
+          attendees?: number
+          attending?: boolean
+          created_at?: string
+          event_id?: string
+          full_name?: string
+          id?: string
+          message?: string | null
+          phone_e164?: string | null
+          resulting_group_id?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["open_rsvp_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "open_rsvp_submissions_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "event_stats"
+            referencedColumns: ["event_id"]
+          },
+          {
+            foreignKeyName: "open_rsvp_submissions_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "open_rsvp_submissions_resulting_group_id_fkey"
+            columns: ["resulting_group_id"]
+            isOneToOne: false
+            referencedRelation: "guest_group_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "open_rsvp_submissions_resulting_group_id_fkey"
+            columns: ["resulting_group_id"]
+            isOneToOne: false
+            referencedRelation: "guest_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organization_invitations: {
+        Row: {
+          accepted_at: string | null
+          accepted_by: string | null
+          created_at: string
+          created_by: string | null
+          email: string
+          expires_at: string
+          id: string
+          organization_id: string
+          role: Database["public"]["Enums"]["org_role"]
+          status: Database["public"]["Enums"]["member_invitation_status"]
+          token_hash: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          email: string
+          expires_at?: string
+          id?: string
+          organization_id: string
+          role: Database["public"]["Enums"]["org_role"]
+          status?: Database["public"]["Enums"]["member_invitation_status"]
+          token_hash: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          email?: string
+          expires_at?: string
+          id?: string
+          organization_id?: string
+          role?: Database["public"]["Enums"]["org_role"]
+          status?: Database["public"]["Enums"]["member_invitation_status"]
+          token_hash?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_invitations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organization_members: {
+        Row: {
+          created_at: string
+          invited_by: string | null
+          organization_id: string
+          role: Database["public"]["Enums"]["org_role"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          invited_by?: string | null
+          organization_id: string
+          role: Database["public"]["Enums"]["org_role"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          invited_by?: string | null
+          organization_id?: string
+          role?: Database["public"]["Enums"]["org_role"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_members_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organization_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organizations: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          is_personal: boolean
+          name: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_personal?: boolean
+          name: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_personal?: boolean
+          name?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      platform_operators: {
+        Row: {
+          created_at: string
+          note: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          note?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          note?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          last_organization_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          full_name: string
+          id: string
+          last_organization_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          full_name?: string
+          id?: string
+          last_organization_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_last_organization_id_fkey"
+            columns: ["last_organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rate_limit_buckets: {
+        Row: {
+          hits: number
+          key: string
+          window_start: string
+        }
+        Insert: {
+          hits?: number
+          key: string
+          window_start: string
+        }
+        Update: {
+          hits?: number
+          key?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
+      rsvp_responses: {
+        Row: {
+          attending_count: number
+          created_at: string
+          declined_count: number
+          event_id: string
+          group_id: string
+          id: string
+          message: string | null
+          snapshot: Json
+          source: Database["public"]["Enums"]["rsvp_source"]
+          submitted_by: string | null
+        }
+        Insert: {
+          attending_count: number
+          created_at?: string
+          declined_count: number
+          event_id: string
+          group_id: string
+          id?: string
+          message?: string | null
+          snapshot: Json
+          source: Database["public"]["Enums"]["rsvp_source"]
+          submitted_by?: string | null
+        }
+        Update: {
+          attending_count?: number
+          created_at?: string
+          declined_count?: number
+          event_id?: string
+          group_id?: string
+          id?: string
+          message?: string | null
+          snapshot?: Json
+          source?: Database["public"]["Enums"]["rsvp_source"]
+          submitted_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rsvp_responses_group_fkey"
+            columns: ["group_id", "event_id"]
+            isOneToOne: false
+            referencedRelation: "guest_group_summary"
+            referencedColumns: ["id", "event_id"]
+          },
+          {
+            foreignKeyName: "rsvp_responses_group_fkey"
+            columns: ["group_id", "event_id"]
+            isOneToOne: false
+            referencedRelation: "guest_groups"
+            referencedColumns: ["id", "event_id"]
+          },
+        ]
+      }
+      templates: {
+        Row: {
+          created_at: string
+          event_types: Database["public"]["Enums"]["event_type"][]
+          id: string
+          name: string
+          sort_order: number
+          status: Database["public"]["Enums"]["template_status"]
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          event_types: Database["public"]["Enums"]["event_type"][]
+          id: string
+          name: string
+          sort_order?: number
+          status?: Database["public"]["Enums"]["template_status"]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          event_types?: Database["public"]["Enums"]["event_type"][]
+          id?: string
+          name?: string
+          sort_order?: number
+          status?: Database["public"]["Enums"]["template_status"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+    }
     Views: {
-      [_ in never]: never;
-    };
+      event_stats: {
+        Row: {
+          children_attending: number | null
+          event_id: string | null
+          groups_no_response: number | null
+          groups_opened: number | null
+          groups_partial: number | null
+          groups_responded: number | null
+          groups_sent: number | null
+          groups_total: number | null
+          open_rsvp_pending: number | null
+          passes_total: number | null
+          people_attending: number | null
+          people_declined: number | null
+          people_pending: number | null
+          unused_passes: number | null
+        }
+        Relationships: []
+      }
+      guest_group_summary: {
+        Row: {
+          attending_total: number | null
+          children_attending: number | null
+          companions: number | null
+          created_at: string | null
+          event_id: string | null
+          first_opened_at: string | null
+          id: string | null
+          label: string | null
+          last_opened_at: string | null
+          last_response_at: string | null
+          name: string | null
+          named_attending: number | null
+          named_count: number | null
+          named_declined: number | null
+          named_pending: number | null
+          open_count: number | null
+          passes: number | null
+          phone_e164: string | null
+          rsvp_state: string | null
+          sent_at: string | null
+          source: Database["public"]["Enums"]["group_source"] | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guest_groups_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "event_stats"
+            referencedColumns: ["event_id"]
+          },
+          {
+            foreignKeyName: "guest_groups_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
     Functions: {
-      [_ in never]: never;
-    };
+      soft_delete_event: { Args: { p_event_id: string }; Returns: undefined }
+    }
     Enums: {
-      [_ in never]: never;
-    };
+      event_status: "draft" | "published" | "paused" | "archived"
+      event_type: "wedding" | "xv"
+      group_source: "manual" | "csv_import" | "open_rsvp"
+      guest_kind: "named" | "companion"
+      member_invitation_status: "pending" | "accepted" | "revoked"
+      open_rsvp_status: "pending_review" | "approved" | "rejected"
+      org_role: "owner" | "editor" | "viewer"
+      rsvp_source: "guest" | "organizer" | "open_rsvp"
+      rsvp_status: "pending" | "attending" | "declined"
+      section_type:
+        | "cover"
+        | "hosts"
+        | "story"
+        | "gallery"
+        | "date"
+        | "schedule"
+        | "location"
+        | "countdown"
+        | "dress_code"
+        | "gifts"
+        | "rsvp"
+      template_status: "active" | "retired"
+    }
     CompositeTypes: {
-      [_ in never]: never;
-    };
-  };
-};
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      event_status: ["draft", "published", "paused", "archived"],
+      event_type: ["wedding", "xv"],
+      group_source: ["manual", "csv_import", "open_rsvp"],
+      guest_kind: ["named", "companion"],
+      member_invitation_status: ["pending", "accepted", "revoked"],
+      open_rsvp_status: ["pending_review", "approved", "rejected"],
+      org_role: ["owner", "editor", "viewer"],
+      rsvp_source: ["guest", "organizer", "open_rsvp"],
+      rsvp_status: ["pending", "attending", "declined"],
+      section_type: [
+        "cover",
+        "hosts",
+        "story",
+        "gallery",
+        "date",
+        "schedule",
+        "location",
+        "countdown",
+        "dress_code",
+        "gifts",
+        "rsvp",
+      ],
+      template_status: ["active", "retired"],
+    },
+  },
+} as const

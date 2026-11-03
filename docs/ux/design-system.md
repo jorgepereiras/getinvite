@@ -18,13 +18,17 @@
 
 ## 2. Marca del panel
 
-> ⚠️ El nombre comercial del producto está pendiente (**UX-01**). En la documentación se usa `[Marca]`.
+> Marca definida el 2026-11-03 (**UX-01**): **getinvite** · lema "la ocasión lo amerita". Logotipo fuente: [`logo.jpg`](./logo.jpg).
 
 | Elemento | Definición |
 |---|---|
 | Personalidad | Cálida, segura, sofisticada, cercana |
-| Logotipo | Pendiente de marca. Mientras tanto: wordmark tipográfico en Fraunces 600 + monograma circular |
+| Nombre | **getinvite**, siempre en minúsculas |
+| Lema | "la ocasión lo amerita" (en el logotipo, entre puntos medios: `· la ocasión lo amerita ·`) |
+| Logotipo | Monocromo: monograma "g" serif dentro de una tarjeta inclinada con esquina doblada, wordmark caligráfico "getinvite" y lema en serif. Versiones de uso: **completo** (pantallas de acceso, landing), **monograma** (favicon, barra lateral compacta, pie de invitación). Color: `--color-ink` sobre fondos claros; blanco sobre fotografías o fondos oscuros. Archivo actual en JPG de mapa de bits: se requieren versiones vectoriales (ver nota) |
 | Tono de voz | Español neutro de México, tuteo, frases cortas, celebratorio sin cursilería ("¡Tu invitación ya está lista para compartirse!") |
+
+> **Pendiente para la iteración de UI:** el logotipo existe solo como JPG con fondo blanco. Para usarlo en la web se necesitan versiones **vectoriales (SVG)** o PNG con fondo transparente: logotipo completo, solo wordmark y solo monograma. Con ellas se generan favicon, íconos de la app e imagen para compartir.
 
 ## 3. Color del panel
 

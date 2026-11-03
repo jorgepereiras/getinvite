@@ -17,7 +17,7 @@
 ## 2. Mapa del panel
 
 ```
-[Marca]
+getinvite
 ├── Acceso (sin sesión)
 │   ├── P-01 Iniciar sesión ............................ /login
 │   ├── P-02 Crear cuenta .............................. /signup

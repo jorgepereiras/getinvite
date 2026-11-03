@@ -71,7 +71,7 @@ src/
 │   ├── status-page.tsx           # Pantalla de estados no felices (404, error, enlace no válido)
 │   └── icons.tsx                 # Iconos SVG propios de trazo 1.5
 └── lib/
-    ├── brand.ts                  # BRAND_NAME = "[Marca]" (UX-01 diferida)
+    ├── brand.ts                  # BRAND_NAME = "getinvite", BRAND_SLOGAN (UX-01)
     ├── env.ts                    # publicEnv.siteUrl (validación con zod llegará con Supabase)
     ├── errors/digest.ts          # Extrae el digest de errores (UI y logs)
     └── utils/cn.ts               # Unión de clases sin dependencias
@@ -100,7 +100,7 @@ Se descartaron `clsx`/`tailwind-merge` (basta `cn()` propio) y librerías de ico
 ## 7. Cambios respecto al scaffold
 
 - Eliminados: `src/app/page.tsx` (contenido de ejemplo, reemplazado por `(marketing)/page.tsx`) y `public/{file,globe,next,vercel,window}.svg` (recursos de ejemplo sin uso). Recuperables desde el historial de Git.
-- `src/app/favicon.ico` se conserva hasta definir la marca (UX-01).
+- `src/app/favicon.ico` sigue siendo el de Next: se reemplazará con el monograma de getinvite cuando existan versiones vectoriales del logotipo (UX-01).
 
 ## 8. Verificación (2026-11-03)
 

@@ -1,8 +1,8 @@
-# Invitaciones digitales — [Marca]
+# getinvite — la ocasión lo amerita
 
 Plataforma SaaS para crear invitaciones digitales de bodas y XV años, administrar invitados por grupo familiar y recibir confirmaciones de asistencia.
 
-Stack: Next.js 16 (App Router) · React 19 · TypeScript strict · Tailwind CSS 4 · Supabase (próximas iteraciones).
+Stack: Next.js 16 (App Router) · React 19 · TypeScript strict · Tailwind CSS 4 · Supabase (Auth, PostgreSQL con RLS, Storage).
 
 ## Inicio rápido
 

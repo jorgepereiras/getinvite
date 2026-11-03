@@ -24,7 +24,7 @@
 | `src/lib/supabase/proxy.ts` | `updateSession()` — refresca la sesión con `getClaims()`, propaga cookies y cabeceras anti-caché, redirección optimista de `/app` y `/operator` a `/login` |
 | `src/proxy.ts` | Proxy de Next 16; excluye estáticos y las invitaciones `/e`, `/i` |
 | `src/lib/supabase/health.ts` | `checkSupabaseConnection()` — diagnóstico tipado de conexión (no configurado, clave inválida, proyecto pausado, tiempo de espera, red) |
-| `src/lib/supabase/database.types.ts` | Tipos de la base. **Hoy es un marcador vacío**; se genera con `npm run db:types` tras aplicar las migraciones |
+| `src/lib/supabase/database.types.ts` | Tipos de la base **generados** desde el proyecto `dev` con `npm run db:types` (no editar a mano) |
 | `src/app/dev/supabase/` | Página de diagnóstico **solo en desarrollo** (404 en producción): conexión + sesión en servidor y navegador |
 | `supabase/config.toml` | Configuración del CLI (entorno local futuro). Ajustado: confirmación de correo obligatoria, contraseña ≥ 8 con letras y dígitos, URLs de `localhost:3000` |
 | `supabase/migrations/*.sql` | Esquema aprobado (ver §5) |
@@ -43,7 +43,11 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 
 Las demás variables (`SUPABASE_SECRET_KEY`, `IP_HASH_SECRET`, etc.) pueden quedar vacías en esta iteración. Reinicia `npm run dev` después de editar `.env.local`.
 
-## 4. Pasos que debes realizar (no puedo hacerlos sin tus credenciales)
+## 4. Configuración del proyecto
+
+> **Estado (2026-11-03):** proyecto `qbliozjiavyhysosqetx` ("Invitaciones Project", us-east-1, PostgreSQL 17) creado, `.env.local` completo, CLI con sesión y enlazado, migraciones 0001–0007 aplicadas y tipos generados. Conexión y sesión verificadas en `/dev/supabase` desde **servidor y navegador** (OK). Configuración de Auth del panel (paso 4) realizada por el responsable del proyecto.
+
+Pasos (referencia para nuevos entornos):
 
 1. **Crear el proyecto de desarrollo** en <https://supabase.com/dashboard> (plan Free):
    - Nombre: `invitaciones-dev` (ADR-026). Región cercana a tus usuarios (p. ej. una región de EE. UU. para México).
@@ -74,18 +78,20 @@ Si prefieres, comparte conmigo solo la **Project URL** y la **Publishable key** 
 | `20261103170004_guests.sql` | `guest_groups`, `guests`, `rsvp_responses`, `open_rsvp_submissions`, `rate_limit_buckets`; capacidad de pases; vistas `guest_group_summary` y `event_stats` |
 | `20261103170005_rls_and_grants.sql` | Revoca privilegios por defecto de `anon`/`authenticated`; privilegios por columna; RLS en todas las tablas; políticas; RPC `soft_delete_event` |
 | `20261103170006_storage.sql` | Bucket `event-media` (público, 5 MB, WebP/JPEG/PNG) y políticas por ruta `org/{org}/event/{event}/…` |
+| `20261103170007_fk_indexes.sql` | Índices de 7 claves foráneas usadas en borrados habituales (recomendación del asesor de rendimiento) |
 
 **Pendientes por diseño** (se agregarán en la iteración de cada funcionalidad, con sus pruebas): RPC públicas de invitación y RSVP, `set_group_rsvp`, `regenerate_group_token`, `import_guest_groups`, `review_open_rsvp`, `accept_organization_invitation`, `operator_search_events`, `check_rate_limit`.
 
 ### Cómo aplicarlas a un proyecto Supabase Free
 
-Opción recomendada — **CLI** (deja historial de migraciones en el proyecto):
+Opción recomendada — **CLI** (deja historial de migraciones en el proyecto). En el CLI v3 los comandos apuntan por defecto a una base **local** (Docker): para el proyecto enlazado hay que pasar `--remote` (los scripts `db:push` y `db:types` ya lo incluyen).
 ```bash
 npx supabase login
 npm run db:link -- --project-ref <project-ref>
-npx supabase db push --dry-run   # muestra qué se aplicaría, sin cambios
-npm run db:push                  # aplica las migraciones pendientes
-npm run db:types                 # regenera src/lib/supabase/database.types.ts
+npx supabase migration list --remote          # estado local vs remoto
+npx supabase db push --remote --dry-run       # muestra qué se aplicaría, sin cambios
+npm run db:push -- --yes                      # aplica las migraciones pendientes
+npm run db:types                              # regenera src/lib/supabase/database.types.ts
 ```
 
 Alternativa — **SQL Editor** del panel: ejecutar cada archivo en orden. No recomendada: el CLI no sabrá qué migraciones están aplicadas.
@@ -106,7 +112,19 @@ Las migraciones se aplicaron sobre **PGlite** (PostgreSQL 17 en WebAssembly, her
 - último owner;
 - eliminación lógica.
 
-Limitación: los stubs no son Supabase real. Estas pruebas deben repetirse contra el proyecto `dev` una vez aplicado (se propone convertirlas en pruebas automatizadas del repositorio en la iteración de pruebas).
+Limitación: los stubs no son Supabase real; por eso se repitieron contra el proyecto `dev` (siguiente apartado).
+
+### Validación contra Supabase real (proyecto `dev`)
+
+- **Prueba de humo** `supabase/tests/rls_smoke.sql`: **36/36 correctas**. Cubre lo mismo que la validación anterior, ahora con `auth`, `storage` y `gen_random_bytes` reales. Se ejecuta en una transacción que **siempre aborta**; se verificó después que no quedaron usuarios, organizaciones, eventos ni archivos.
+  ```bash
+  npx supabase db query --remote --yes -f supabase/tests/rls_smoke.sql
+  ```
+- **Asesores de Supabase** (`npx supabase db advisors --remote`):
+  - WARN `soft_delete_event` es `SECURITY DEFINER` ejecutable por `authenticated`. **Intencional:** verifica que el usuario sea owner.
+  - INFO `platform_operators` y `rate_limit_buckets` tienen RLS sin políticas. **Intencional:** se deniega todo acceso a clientes.
+  - INFO índices sin uso: base recién creada.
+  - INFO claves foráneas sin índice: resueltas en la migración 0007, salvo las de auditoría a `auth.users`, que se dejan sin índice a propósito.
 
 ## 6. Diagnóstico de errores de conexión
 

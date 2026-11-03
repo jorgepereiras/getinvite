@@ -67,8 +67,8 @@ Flujo de migraciones: `supabase migration new` → SQL → `supabase db push` al
 | `typecheck` | `next typegen && tsc --noEmit` | Base técnica (implementado) |
 | `test` | `vitest run` | Base técnica |
 | `test:e2e` | `playwright test` | Cuando haya flujos navegables |
-| `db:link` / `db:new` / `db:push` | `supabase link` / `supabase migration new` / `supabase db push` | Implementado (ver `supabase-setup.md`) |
-| `db:types` | `supabase gen types typescript --linked --schema public > src/lib/supabase/database.types.ts` | Implementado |
+| `db:link` / `db:new` / `db:push` | `supabase link` / `supabase migration new` / `supabase db push --remote` | Implementado (ver `supabase-setup.md`) |
+| `db:types` | `supabase gen types --lang typescript --remote --schema public > src/lib/supabase/database.types.ts` | Implementado |
 | `db:test` | pruebas pgTAP contra `dev` (comando exacto según versión del CLI) | Base de datos |
 
 ## 6. Estrategia de despliegue

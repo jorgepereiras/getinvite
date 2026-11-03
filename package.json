@@ -12,8 +12,8 @@
     "check": "npm run lint && npm run typecheck && npm run build",
     "db:link": "supabase link",
     "db:new": "supabase migration new",
-    "db:push": "supabase db push",
-    "db:types": "supabase gen types typescript --linked --schema public > src/lib/supabase/database.types.ts"
+    "db:push": "supabase db push --remote",
+    "db:types": "supabase gen types --lang typescript --remote --schema public > src/lib/supabase/database.types.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
