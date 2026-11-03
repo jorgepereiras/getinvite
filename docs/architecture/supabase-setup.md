@@ -1,0 +1,121 @@
+# Integración con Supabase
+
+> Estado: **Borrador v0.1 — pendiente de aprobación**
+> Fuentes consultadas (2026-11-03): guía oficial *Server-Side Auth for Next.js* de Supabase y README/tipos de `@supabase/ssr` 0.12.7.
+
+## 1. Decisiones verificadas contra la documentación oficial
+
+| Tema | Recomendación oficial vigente | Aplicado |
+|---|---|---|
+| Paquetes | `@supabase/supabase-js` + `@supabase/ssr` (los `auth-helpers` están obsoletos) | `@supabase/supabase-js` 2.118, `@supabase/ssr` 0.12.7 |
+| Clave pública | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (claves *publishable*, no la `anon` heredada) | Sí. La validación acepta una `anon` JWT heredada solo por compatibilidad |
+| Verificar identidad en servidor | `getClaims()` (verifica la firma del JWT); nunca confiar en `getSession()` en servidor | Sí |
+| Next.js 16 | `proxy.ts` sustituye a `middleware.ts` | `src/proxy.ts` |
+| Cookies | Solo `getAll`/`setAll`; `setAll(cookies, headers)` entrega cabeceras anti-caché que deben copiarse a la respuesta | Sí, en `src/lib/supabase/proxy.ts` |
+| Server Components | No pueden escribir cookies: `setAll` envuelto en `try/catch`; el proxy refresca la sesión | Sí |
+
+## 2. Archivos
+
+| Archivo | Responsabilidad |
+|---|---|
+| `src/lib/env.ts` | Lee y valida (zod) `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. **Rechaza** claves secretas (`sb_secret_…`) o JWT `service_role` en variables públicas. Validación perezosa: la app funciona sin Supabase configurado |
+| `src/lib/supabase/server.ts` | `createSupabaseServerClient()` — `server-only`, cookies de `next/headers`, un cliente por petición |
+| `src/lib/supabase/browser.ts` | `createSupabaseBrowserClient()` — solo clave publishable; uso restringido a Storage y eventos de sesión |
+| `src/lib/supabase/proxy.ts` | `updateSession()` — refresca la sesión con `getClaims()`, propaga cookies y cabeceras anti-caché, redirección optimista de `/app` y `/operator` a `/login` |
+| `src/proxy.ts` | Proxy de Next 16; excluye estáticos y las invitaciones `/e`, `/i` |
+| `src/lib/supabase/health.ts` | `checkSupabaseConnection()` — diagnóstico tipado de conexión (no configurado, clave inválida, proyecto pausado, tiempo de espera, red) |
+| `src/lib/supabase/database.types.ts` | Tipos de la base. **Hoy es un marcador vacío**; se genera con `npm run db:types` tras aplicar las migraciones |
+| `src/app/dev/supabase/` | Página de diagnóstico **solo en desarrollo** (404 en producción): conexión + sesión en servidor y navegador |
+| `supabase/config.toml` | Configuración del CLI (entorno local futuro). Ajustado: confirmación de correo obligatoria, contraseña ≥ 8 con letras y dígitos, URLs de `localhost:3000` |
+| `supabase/migrations/*.sql` | Esquema aprobado (ver §5) |
+
+La clave secreta (`SUPABASE_SECRET_KEY`) **no se usa todavía**: se incorporará en un módulo `server-only` cuando existan las RPC públicas de invitación (ADR-005).
+
+## 3. Variables de entorno
+
+`.env.local` ya existe (copia de `.env.example`, ignorado por Git) con los valores de Supabase **vacíos**. Completa:
+
+```dotenv
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+```
+
+Las demás variables (`SUPABASE_SECRET_KEY`, `IP_HASH_SECRET`, etc.) pueden quedar vacías en esta iteración. Reinicia `npm run dev` después de editar `.env.local`.
+
+## 4. Pasos que debes realizar (no puedo hacerlos sin tus credenciales)
+
+1. **Crear el proyecto de desarrollo** en <https://supabase.com/dashboard> (plan Free):
+   - Nombre: `invitaciones-dev` (ADR-026). Región cercana a tus usuarios (p. ej. una región de EE. UU. para México).
+   - Guarda la **contraseña de la base de datos** en tu gestor de contraseñas (la pedirá el CLI).
+2. **Obtener las claves**: *Project Settings → API Keys*. Copia la **Project URL** y la **Publishable key** (`sb_publishable_…`) a `.env.local`. **No copies la Secret key a variables `NEXT_PUBLIC_*`.**
+3. **Probar la conexión**: `npm run dev` y abre <http://localhost:3000/dev/supabase>. Debe mostrar *Conexión: OK* y *Sesión: Sin sesión iniciada* tanto en Servidor como en Navegador.
+4. **Configurar Auth** (*Authentication → URL Configuration / Providers / Policies*):
+   - Site URL: `http://localhost:3000`; Redirect URLs: `http://localhost:3000/auth/confirm`.
+   - Email: confirmación obligatoria; longitud mínima de contraseña 8 con letras y dígitos.
+   - (Producción y SMTP propio se configuran en `docs/deployment/`, AP-02.)
+5. **Iniciar sesión en el CLI y enlazar el proyecto** (desde la raíz del repositorio):
+   ```bash
+   npx supabase login                        # abre el navegador; guarda tu token de acceso localmente
+   npm run db:link -- --project-ref <project-ref>
+   ```
+6. **Aplicar las migraciones** al proyecto `dev` (ver §5). Este paso modifica la base remota: **avísame antes** para revisarlo juntos.
+7. **Generar los tipos**: `npm run db:types` (reemplaza el marcador de `database.types.ts`).
+
+Si prefieres, comparte conmigo solo la **Project URL** y la **Publishable key** (son públicas por diseño) y yo completo `.env.local` y ejecuto la prueba de conexión. La contraseña de la base de datos, el token del CLI y la Secret key **no los compartas en el chat**: ejecútalos tú (puedes usar `! comando` en esta sesión).
+
+## 5. Migraciones
+
+| Archivo | Contenido |
+|---|---|
+| `20261103170001_base.sql` | Esquema `private`, 11 enums, `generate_token`, `is_valid_clabe`, triggers de auditoría, límite genérico de filas |
+| `20261103170002_identity.sql` | `organizations`, `profiles`, `organization_members`, `organization_invitations`, `platform_operators`; auxiliares RLS; alta de usuario (perfil + organización personal + owner); sincronización de correo; regla del último owner |
+| `20261103170003_events.sql` | `templates` (+ catálogo `romantic`, `elegant`, `celebration`), `events`, `event_enablements`, `event_sections`, `event_media`, `event_locations`, `event_schedule_items`, `gift_registries`, `gift_bank_accounts`; invariantes del evento (zona horaria, transiciones, requisitos de publicación, slug, owner); secciones por defecto; pausa al deshabilitar |
+| `20261103170004_guests.sql` | `guest_groups`, `guests`, `rsvp_responses`, `open_rsvp_submissions`, `rate_limit_buckets`; capacidad de pases; vistas `guest_group_summary` y `event_stats` |
+| `20261103170005_rls_and_grants.sql` | Revoca privilegios por defecto de `anon`/`authenticated`; privilegios por columna; RLS en todas las tablas; políticas; RPC `soft_delete_event` |
+| `20261103170006_storage.sql` | Bucket `event-media` (público, 5 MB, WebP/JPEG/PNG) y políticas por ruta `org/{org}/event/{event}/…` |
+
+**Pendientes por diseño** (se agregarán en la iteración de cada funcionalidad, con sus pruebas): RPC públicas de invitación y RSVP, `set_group_rsvp`, `regenerate_group_token`, `import_guest_groups`, `review_open_rsvp`, `accept_organization_invitation`, `operator_search_events`, `check_rate_limit`.
+
+### Cómo aplicarlas a un proyecto Supabase Free
+
+Opción recomendada — **CLI** (deja historial de migraciones en el proyecto):
+```bash
+npx supabase login
+npm run db:link -- --project-ref <project-ref>
+npx supabase db push --dry-run   # muestra qué se aplicaría, sin cambios
+npm run db:push                  # aplica las migraciones pendientes
+npm run db:types                 # regenera src/lib/supabase/database.types.ts
+```
+
+Alternativa — **SQL Editor** del panel: ejecutar cada archivo en orden. No recomendada: el CLI no sabrá qué migraciones están aplicadas.
+
+Reglas: nunca modificar el esquema desde el panel; todo cambio es una nueva migración (`npm run db:new -- <nombre>`). A producción solo con autorización expresa.
+
+### Validación realizada sin proyecto remoto
+
+Las migraciones se aplicaron sobre **PGlite** (PostgreSQL 17 en WebAssembly, herramienta temporal fuera del repositorio) con stubs mínimos de `auth`, `storage` y `extensions` que emulan Supabase, incluidos sus privilegios por defecto en `public`. Resultado: **6/6 migraciones aplicadas y 50/50 pruebas correctas**. Entre ellas:
+- aislamiento entre organizaciones;
+- viewer sin escritura, y editor sin poder archivar, eliminar ni modificar el estado de confirmación o el token;
+- `anon` sin acceso;
+- requisitos de publicación;
+- habilitación y pausa por el operador;
+- capacidad de pases;
+- rutas de Storage, portada y purga en cascada;
+- CLABE;
+- último owner;
+- eliminación lógica.
+
+Limitación: los stubs no son Supabase real. Estas pruebas deben repetirse contra el proyecto `dev` una vez aplicado (se propone convertirlas en pruebas automatizadas del repositorio en la iteración de pruebas).
+
+## 6. Diagnóstico de errores de conexión
+
+| Estado en `/dev/supabase` | Causa probable | Acción |
+|---|---|---|
+| Falta configuración | Variables vacías o inválidas | Completar `.env.local` y reiniciar `npm run dev` |
+| Clave rechazada (401/403) | Publishable key incorrecta o revocada | Copiarla de nuevo desde *API Keys* |
+| Proyecto no disponible (5xx) | Proyecto Free **pausado** por inactividad o incidente | Reactivarlo en el panel |
+| Tiempo de espera | Red lenta o región lejana | Reintentar; revisar conexión |
+| No se pudo contactar | URL mal escrita, DNS o proxy corporativo | Revisar `NEXT_PUBLIC_SUPABASE_URL` |
+
+En el proxy, un fallo de Supabase no bloquea la navegación: se registra `supabase_session_refresh_failed` y el DAL decide (ADR-002).

@@ -200,7 +200,7 @@ Motivos: integridad referencial (horario→ubicación, portada→imagen; RN-31 s
 - **Triggers:**
   - `private.events_before_write` (BEFORE INSERT/UPDATE): normaliza slug; calcula `starts_at`/`rsvp_deadline`; valida zona; inmutabilidad (`organization_id`, `type`, `slug` tras publicar); transiciones `draft→published`, `published⇄paused`, `{draft,published,paused}→archived` (archivado es final); **requisitos de publicación** (RN-11: plantilla, ≥ 1 ubicación, fecha límite si la sección RSVP es visible, habilitación vigente); archivar y `deleted_at` solo por owner; fija `published_at`/`archived_at`; incrementa `version`.
   - `private.events_after_insert`: crea las 11 filas de `event_sections` con valores por defecto del tipo y la fila de `event_enablements` (`is_enabled = false`).
-- **Columnas escribibles por `authenticated`:** INSERT (`organization_id`, `type`, `name`, `slug`, `timezone`, `starts_at_local`); UPDATE (`name`, `slug`, `status`, `timezone`, `starts_at_local`, `rsvp_deadline_local`, `template_id`, `theme`, `cover_media_id`, `open_rsvp_enabled`, `open_rsvp_max_attendees`, `rsvp_ask_message`, `rsvp_ask_dietary`, `whatsapp_template`, `deleted_at`).
+- **Columnas escribibles por `authenticated`:** INSERT (`organization_id`, `type`, `name`, `slug`, `timezone`, `starts_at_local`); UPDATE (`name`, `slug`, `status`, `timezone`, `starts_at_local`, `rsvp_deadline_local`, `template_id`, `theme`, `cover_media_id`, `open_rsvp_enabled`, `open_rsvp_max_attendees`, `rsvp_ask_message`, `rsvp_ask_dietary`, `whatsapp_template`). `deleted_at` solo mediante `soft_delete_event` (RLS exige que la fila resultante de un UPDATE siga siendo visible por la política SELECT, que oculta los eventos eliminados).
 - **Disponibilidad pública efectiva:** `status = 'published' AND deleted_at IS NULL AND` habilitación vigente.
 
 ### 4.8 `event_enablements`
@@ -469,6 +469,7 @@ Solo se proponen funciones con una justificación concreta:
 | `import_guest_groups(event_id, payload)` | `public` | RPC, `authenticated`, `SECURITY INVOKER` | Inserción todo-o-nada de grupos e invitados enlazados (RN-40); PostgREST no puede insertar padres e hijos con ids nuevos en una sola petición |
 | `review_open_rsvp(submission_id, decision, target_group_id)` | `public` | RPC, `authenticated` | Aprobar crea grupo/invitados confirmados y actualiza la solicitud de forma atómica |
 | `accept_organization_invitation(token)` | `public` | RPC, `authenticated` | Crea la membresía de un usuario que aún no es miembro (RLS no puede permitirlo) verificando correo del JWT, hash y expiración |
+| `soft_delete_event(event_id)` | `public` | RPC, `authenticated` (verifica owner) | Eliminación lógica (S-09): no puede hacerse con UPDATE directo por la interacción de RLS con la política SELECT. **Implementada en la migración 0005** |
 | `operator_search_events(query)` | `public` | RPC, `authenticated` (verifica operador) | Devuelve **solo** columnas mínimas (organización, correo del owner, evento, estado, habilitación) sin abrir RLS de lectura amplia al operador |
 
 Las RPC `SECURITY DEFINER` fijan `set search_path = ''`, califican todos los nombres con su esquema y verifican permisos al inicio.

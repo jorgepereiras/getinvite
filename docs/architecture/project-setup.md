@@ -84,6 +84,8 @@ Convenciones:
 
 ## 6. Dependencias
 
+> Actualización (iteración Supabase): se instalaron `@supabase/supabase-js`, `@supabase/ssr`, `zod`, `server-only` y `supabase` (CLI, dev). Ver [`supabase-setup.md`](./supabase-setup.md).
+
 **No se instaló ninguna dependencia nueva** en esta iteración. Todo lo necesario (Next, React, Tailwind, ESLint, TypeScript) venía del scaffold.
 
 | Dependencia aprobada (ADR) | Se instalará en | Motivo de espera |
