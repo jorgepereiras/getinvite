@@ -1,0 +1,484 @@
+# Esquema relacional
+
+> Estado: **Aprobado v1.0 — 2026-11-03**
+>
+> Base: especificación funcional v1.0 (`docs/product/`) y arquitectura v1.0 (`docs/architecture/`).
+> Este documento es **diseño**: las migraciones SQL se escribirán en `supabase/migrations/` solo después de su aprobación. No se modifica la base remota en esta iteración.
+
+## 1. Convenciones
+
+| Tema | Convención |
+|---|---|
+| Nombres | `snake_case`, tablas en plural, en inglés (los valores de enums también). Equivalencias con la especificación en §2. |
+| Esquemas | `public`: tablas, vistas y RPC expuestas por la API. `private`: funciones auxiliares, triggers y lógica interna (**no expuesto** por PostgREST). |
+| Claves primarias | `uuid` con `default gen_random_uuid()`, salvo catálogos (`templates.id text`) y tablas 1:1 o de unión. |
+| Fechas | `timestamptz` para instantes. Fechas/horas "de pared" que el organizador escribe se guardan además como `timestamp` local (`*_local`) junto con la zona del evento (ADR-017). |
+| Texto | `text` + `CHECK` de longitud (no `varchar(n)`); se normaliza (`trim`) en la app y se valida en la base. |
+| JSON | `jsonb` solo para contenido de presentación validado por zod (tema y contenido de secciones), con `CHECK (jsonb_typeof(x) = 'object')` y tamaño máximo. |
+| Auditoría | `created_at timestamptz not null default now()`, `updated_at timestamptz not null default now()` (trigger), `created_by uuid null default auth.uid()` y `updated_by uuid null` (trigger), ambas `→ auth.users(id) on delete set null`. Tablas de solo inserción omiten `updated_*`. |
+| Eliminación | `ON DELETE CASCADE` dentro de un evento; `RESTRICT` para catálogos y para organización→eventos; `SET NULL` para referencias a usuarios y referencias opcionales. |
+| Invariantes | En `CHECK` cuando son por fila; en **triggers** cuando dependen de otras filas (pases, cuotas, transiciones de estado); en **funciones** cuando requieren varias escrituras atómicas. |
+| Privilegios | `REVOKE ALL` a `anon` en todo. A `authenticated` se conceden **privilegios por columna** (`GRANT INSERT (cols…)`, `GRANT UPDATE (cols…)`) para impedir que un cliente modifique columnas sensibles aunque la política RLS permita la fila. |
+
+## 2. Tipos enumerados
+
+| Enum | Valores | Equivalencia en la especificación |
+|---|---|---|
+| `org_role` | `owner`, `editor`, `viewer` | RN-04 |
+| `member_invitation_status` | `pending`, `accepted`, `revoked` | `expirada` se deriva de `expires_at` |
+| `event_type` | `wedding`, `xv` | `boda`, `xv_anos` |
+| `event_status` | `draft`, `published`, `paused`, `archived` | `borrador`, `publicado`, `pausado`, `archivado` (RN-13); *realizado* es derivado |
+| `section_type` | `cover`, `hosts`, `story`, `gallery`, `date`, `schedule`, `location`, `countdown`, `dress_code`, `gifts`, `rsvp` | 11 secciones (RN-23) |
+| `template_status` | `active`, `retired` | F-05 |
+| `guest_kind` | `named`, `companion` | nominal / acompañante (RN-34, RN-35) |
+| `rsvp_status` | `pending`, `attending`, `declined` | `pendiente`, `confirmado`, `no_asiste` (RN-47) |
+| `rsvp_source` | `guest`, `organizer`, `open_rsvp` | RN-53 |
+| `group_source` | `manual`, `csv_import`, `open_rsvp` | Origen del grupo |
+| `open_rsvp_status` | `pending_review`, `approved`, `rejected` | RN-60 |
+
+## 3. Evaluación de entidades solicitadas
+
+| Entidad evaluada | Decisión | Motivo |
+|---|---|---|
+| `profiles` | ✅ Tabla | Datos visibles del usuario (nombre, correo para la pantalla de miembros), última organización (ADR-018). |
+| `organizations` | ✅ Tabla | Tenant. |
+| `organization_members` | ✅ Tabla | Membresía y rol. |
+| `events` | ✅ Tabla | Núcleo del dominio. |
+| `event_settings` | ❌ **Fusionada en `events`** | Relación 1:1 sin reglas de acceso distintas; separarla añadiría joins sin beneficio. Los ajustes (fecha límite, RSVP abierto, mensaje de WhatsApp, campos opcionales) son columnas de `events`. |
+| `templates` | ✅ Tabla catálogo | Las plantillas son código (ADR-007), pero una tabla catálogo permite FK, verificar compatibilidad con el tipo de evento en la base y retirar plantillas. Se llena por migración, no por usuarios. |
+| `event_sections` | ✅ Tabla | Una fila por sección y evento: visibilidad, orden y contenido simple (`jsonb`). |
+| `event_media` | ✅ Tabla | Metadatos de imágenes, cuota y galería. |
+| `guest_groups` | ✅ Tabla | Grupos con pases y enlace personalizado. |
+| `guests` | ✅ Tabla | Nominales y acompañantes con su estado RSVP. |
+| `invitation_tokens` | ❌ **Columna `guest_groups.access_token`** | Relación 1:1 con el grupo, sin historial requerido (un token revocado responde igual que uno inexistente). Una tabla aparte no aporta seguridad: el aislamiento se logra con privilegios por columna y RPC. |
+| `rsvps` | ✅ Como **estado en `guests`** + **historial `rsvp_responses`** | El estado vigente vive en cada invitado (consultas y estadísticas simples); cada envío queda en un historial de solo inserción (RN-51, RN-53). |
+| `event_locations` | ✅ Tabla | Lista estructurada, referenciada por los horarios. |
+| `event_schedule` | ✅ Tabla `event_schedule_items` | Actividades con hora y ubicación opcional. |
+| `gift_registries` | ✅ Tabla | Mesas de regalos (público). |
+| — (nueva) `gift_bank_accounts` | ✅ Tabla **privada** | Datos bancarios separados para cumplir D-06 (solo enlace personalizado). |
+| `qr_codes` | ❌ **No se persiste** | El QR se genera bajo demanda a partir de la URL vigente (ADR-013). Guardarlo duplicaría el token y quedaría obsoleto al regenerarlo. |
+| `check_ins` | 🔜 **Evolución** (§6) | Fuera del MVP. Diseño propuesto, no se crea. |
+| `subscriptions` | 🔜 **Evolución** (§6) | Sin pagos en el MVP. Se prepara el punto de extensión en `event_enablements`. Ver decisión **DB-01**. |
+| — (nueva) `organization_invitations` | ✅ Tabla | Invitaciones de miembros (F-02). |
+| — (nueva) `platform_operators` | ✅ Tabla | Operadores de plataforma (ADR-023). |
+| — (nueva) `event_enablements` | ✅ Tabla | Habilitación comercial por evento (D-01). Tabla aparte para que el operador solo pueda escribir aquí. |
+| — (nueva) `open_rsvp_submissions` | ✅ Tabla | Respuestas por revisar del RSVP abierto (F-13). |
+| — (nueva) `rate_limit_buckets` | ✅ Tabla interna | Rate limiting en PostgreSQL (ADR-015). |
+
+### 3.1 Ajuste a ADR-006 (propuesta ADR-027)
+ADR-006 proponía guardar toda la invitación en un único `jsonb`. Con este diseño:
+- El **tema** sigue en `events.theme` (`jsonb`).
+- Cada **sección** es una fila de `event_sections` con `content jsonb` para campos simples (títulos, textos, listas cortas como anfitriones o hitos).
+- Las **listas con relaciones o privacidad propia** se normalizan: ubicaciones, horarios, mesas de regalos, cuentas bancarias, imágenes (portada por FK y galería por posición).
+
+Motivos: integridad referencial (horario→ubicación, portada→imagen; RN-31 sin referencias rotas en JSON), privacidad por tabla (D-06), restricciones únicas de visibilidad y orden, y escrituras más pequeñas. Registrado como **ADR-027** (reemplaza parcialmente ADR-006).
+
+## 4. Tablas del MVP
+
+### 4.1 `profiles`
+**Propósito:** perfil público dentro de la plataforma de cada usuario de Auth.
+
+| Columna | Tipo | Nulo | Default | Restricciones |
+|---|---|---|---|---|
+| `id` | `uuid` | no | — | PK, FK → `auth.users(id)` **on delete cascade** |
+| `email` | `text` | no | — | Sincronizado desde `auth.users` por trigger; minúsculas |
+| `full_name` | `text` | no | — | `char_length` 2–80 |
+| `last_organization_id` | `uuid` | sí | — | FK → `organizations(id)` on delete set null |
+| `created_at`, `updated_at` | `timestamptz` | no | `now()` | |
+
+- **Relaciones:** 1:1 con `auth.users`; 1:N con `organization_members`.
+- **Índices:** PK.
+- **Creación:** trigger `private.handle_new_user` (AFTER INSERT en `auth.users`): crea perfil, organización personal y membresía `owner` (RN-02).
+- **Columnas editables por el usuario:** `full_name`, `last_organization_id`.
+
+### 4.2 `organizations`
+**Propósito:** tenant que agrupa eventos y miembros.
+
+| Columna | Tipo | Nulo | Default | Restricciones |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | PK |
+| `name` | `text` | no | — | 2–80 |
+| `is_personal` | `boolean` | no | `false` | Marca la organización creada al registrarse |
+| auditoría completa | | | | `created_*`, `updated_*` |
+
+- **Relaciones:** 1:N `organization_members`, `organization_invitations`, `events`.
+- **Eliminación:** solo owner y solo si **no tiene eventos** (FK `events.organization_id` con `RESTRICT`); borra en cascada miembros e invitaciones. Ver **DB-02**.
+
+### 4.3 `organization_members`
+**Propósito:** pertenencia de un usuario a una organización con un rol.
+
+| Columna | Tipo | Nulo | Default | Restricciones |
+|---|---|---|---|---|
+| `organization_id` | `uuid` | no | — | FK → `organizations` **cascade** |
+| `user_id` | `uuid` | no | — | FK → `profiles(id)` **cascade** (permite *embedding* en PostgREST) |
+| `role` | `org_role` | no | — | |
+| `invited_by` | `uuid` | sí | — | FK → `auth.users` set null |
+| `created_at`, `updated_at` | `timestamptz` | no | `now()` | |
+
+- **PK:** (`organization_id`, `user_id`).
+- **Índices:** `(user_id)` para "mis organizaciones" y para las funciones de RLS.
+- **Trigger:** `private.ensure_org_has_owner` (BEFORE UPDATE/DELETE) impide dejar la organización sin owner (RN-05).
+- **Escritura:** solo owner (rol y eliminación). Las altas ocurren por trigger de registro o por `accept_organization_invitation`.
+
+### 4.4 `organization_invitations`
+**Propósito:** invitación de un correo a unirse con un rol (F-02).
+
+| Columna | Tipo | Nulo | Default | Restricciones |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | PK |
+| `organization_id` | `uuid` | no | — | FK cascade |
+| `email` | `text` | no | — | minúsculas, formato de correo, ≤ 254 |
+| `role` | `org_role` | no | — | |
+| `token_hash` | `bytea` | no | — | **Único.** SHA-256 del token; el token en claro solo existe en el correo/enlace |
+| `status` | `member_invitation_status` | no | `'pending'` | |
+| `expires_at` | `timestamptz` | no | `now() + interval '7 days'` | RN-06 |
+| `accepted_by` | `uuid` | sí | — | FK → `auth.users` set null |
+| `accepted_at` | `timestamptz` | sí | — | |
+| auditoría completa | | | | `created_by` = quien invita |
+
+- **Índices:** único parcial (`organization_id`, `email`) `WHERE status = 'pending'`; `token_hash` único.
+- **Nota:** el token se genera en el servidor (`crypto.randomBytes(32)`), se envía por correo y solo se guarda su hash. Reenviar = revocar + crear nueva.
+
+### 4.5 `platform_operators`
+**Propósito:** usuarios del equipo con acceso al panel de habilitación (ADR-023).
+
+| Columna | Tipo | Nulo | Default | Restricciones |
+|---|---|---|---|---|
+| `user_id` | `uuid` | no | — | PK, FK → `auth.users` cascade |
+| `note` | `text` | sí | — | ≤ 200 |
+| `created_at` | `timestamptz` | no | `now()` | |
+
+- **Escritura:** solo por SQL administrativo (sin privilegios para `authenticated`).
+
+### 4.6 `templates`
+**Propósito:** catálogo de plantillas disponibles (espejo del registro en código).
+
+| Columna | Tipo | Nulo | Default | Restricciones |
+|---|---|---|---|---|
+| `id` | `text` | no | — | PK, `^[a-z0-9-]{3,40}$` (p. ej. `romantic`) |
+| `name` | `text` | no | — | 2–60 |
+| `event_types` | `event_type[]` | no | — | `cardinality ≥ 1` |
+| `status` | `template_status` | no | `'active'` | |
+| `sort_order` | `smallint` | no | `0` | |
+| `created_at`, `updated_at` | `timestamptz` | no | `now()` | |
+
+- **Datos:** insertados por **migración** (existen en todos los entornos). Una prueba unitaria verifica que el catálogo de la base y `src/templates/registry.ts` coinciden.
+- **Eliminación:** `RESTRICT` desde `events.template_id`; se retira con `status = 'retired'`.
+
+### 4.7 `events`
+**Propósito:** evento y su configuración general (incluye lo que se evaluó como `event_settings`).
+
+| Columna | Tipo | Nulo | Default | Restricciones / notas |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | PK |
+| `organization_id` | `uuid` | no | — | FK → `organizations` **restrict**; inmutable |
+| `type` | `event_type` | no | — | Inmutable (RN-09) |
+| `name` | `text` | no | — | 3–100. **Privado** (nombre interno) |
+| `slug` | `text` | no | — | **Único global**; `^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$`; inmutable si `published_at` no es nulo (RN-12) |
+| `status` | `event_status` | no | `'draft'` | Transiciones validadas por trigger |
+| `timezone` | `text` | no | — | Zona IANA válida (trigger contra `pg_timezone_names`) |
+| `starts_at_local` | `timestamp` | no | — | Fecha/hora de pared |
+| `starts_at` | `timestamptz` | no | — | **Calculada** por trigger: `starts_at_local AT TIME ZONE timezone` |
+| `rsvp_deadline_local` | `timestamp` | sí | — | |
+| `rsvp_deadline` | `timestamptz` | sí | — | Calculada; `CHECK (rsvp_deadline < starts_at)` (RN-55) |
+| `template_id` | `text` | sí | — | FK → `templates` restrict; compatible con `type` (trigger) |
+| `theme` | `jsonb` | no | `'{}'` | objeto; `pg_column_size ≤ 16 KB`; validado por zod (incluye `schemaVersion`) |
+| `cover_media_id` | `uuid` | sí | — | FK → `event_media(id)` **on delete set null** (RN-31); debe pertenecer al evento (trigger) |
+| `open_rsvp_enabled` | `boolean` | no | `false` | RN-58 |
+| `open_rsvp_max_attendees` | `smallint` | no | `1` | 1–10 |
+| `rsvp_ask_message` | `boolean` | no | `false` | S-06 |
+| `rsvp_ask_dietary` | `boolean` | no | `false` | S-06 |
+| `whatsapp_template` | `text` | sí | — | ≤ 1000; debe contener `{enlace}`; nulo = texto por defecto del tipo |
+| `published_at` | `timestamptz` | sí | — | Primera publicación (fija el slug) |
+| `archived_at` | `timestamptz` | sí | — | |
+| `deleted_at` | `timestamptz` | sí | — | Eliminación lógica (S-09) |
+| `version` | `integer` | no | `1` | Incrementada por trigger; control optimista del editor (S-08) |
+| auditoría completa | | | | |
+
+- **Índices:** `slug` único; `(organization_id) WHERE deleted_at IS NULL`; `(deleted_at) WHERE deleted_at IS NOT NULL` (purga).
+- **Relaciones:** N:1 `organizations`, `templates`; 1:1 `event_enablements`; 1:N con todas las tablas del evento.
+- **Triggers:**
+  - `private.events_before_write` (BEFORE INSERT/UPDATE): normaliza slug; calcula `starts_at`/`rsvp_deadline`; valida zona; inmutabilidad (`organization_id`, `type`, `slug` tras publicar); transiciones `draft→published`, `published⇄paused`, `{draft,published,paused}→archived` (archivado es final); **requisitos de publicación** (RN-11: plantilla, ≥ 1 ubicación, fecha límite si la sección RSVP es visible, habilitación vigente); archivar y `deleted_at` solo por owner; fija `published_at`/`archived_at`; incrementa `version`.
+  - `private.events_after_insert`: crea las 11 filas de `event_sections` con valores por defecto del tipo y la fila de `event_enablements` (`is_enabled = false`).
+- **Columnas escribibles por `authenticated`:** INSERT (`organization_id`, `type`, `name`, `slug`, `timezone`, `starts_at_local`); UPDATE (`name`, `slug`, `status`, `timezone`, `starts_at_local`, `rsvp_deadline_local`, `template_id`, `theme`, `cover_media_id`, `open_rsvp_enabled`, `open_rsvp_max_attendees`, `rsvp_ask_message`, `rsvp_ask_dietary`, `whatsapp_template`, `deleted_at`).
+- **Disponibilidad pública efectiva:** `status = 'published' AND deleted_at IS NULL AND` habilitación vigente.
+
+### 4.8 `event_enablements`
+**Propósito:** habilitación comercial por evento (D-01, F-03). Punto de extensión para pagos futuros.
+
+| Columna | Tipo | Nulo | Default | Restricciones |
+|---|---|---|---|---|
+| `event_id` | `uuid` | no | — | PK, FK → `events` cascade |
+| `is_enabled` | `boolean` | no | `false` | |
+| `enabled_until` | `timestamptz` | sí | — | Vigencia opcional |
+| `reference` | `text` | sí | — | ≤ 200 (referencia del pago externo); **privado** (solo operador) |
+| `updated_by` | `uuid` | sí | — | FK → `auth.users` set null |
+| `created_at`, `updated_at` | `timestamptz` | no | `now()` | |
+
+- **Trigger:** `private.enablement_after_update`: si se deshabilita (o se acorta la vigencia a una fecha pasada) un evento `published`, lo pasa a `paused` (RN-08).
+- **Vencimiento:** no requiere tareas programadas: la disponibilidad pública compara `enabled_until` con `now()`; el panel muestra "Habilitación vencida".
+- **Miembros** leen `is_enabled` y `enabled_until` mediante privilegios por columna (sin `reference`); el operador lee `reference` solo con `operator_search_events` (ver `rls-policies.md` §4.2).
+
+### 4.9 `event_sections`
+**Propósito:** configuración de cada una de las 11 secciones del evento.
+
+| Columna | Tipo | Nulo | Default | Restricciones |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | PK |
+| `event_id` | `uuid` | no | — | FK cascade |
+| `type` | `section_type` | no | — | |
+| `is_visible` | `boolean` | no | según tipo | |
+| `sort_order` | `smallint` | no | — | 0–10 |
+| `content` | `jsonb` | no | `'{}'` | objeto; ≤ 32 KB; esquema zod por tipo con `schemaVersion` |
+| `created_at`, `updated_at`, `updated_by` | | | | |
+
+- **Restricciones:** único (`event_id`, `type`); único (`event_id`, `sort_order`) **DEFERRABLE INITIALLY DEFERRED** (permite intercambiar posiciones en una transacción); `CHECK (type <> 'cover' OR (is_visible AND sort_order = 0))` (RN-24).
+- **Escritura:** solo UPDATE de `is_visible`, `sort_order`, `content` (las filas las crea el trigger; no hay INSERT/DELETE para clientes).
+- **Contenido por tipo (resumen):** `cover` {title, subtitle, phrase}; `hosts` {items[{role, names}] ≤ 12}; `story` {title, text ≤ 2000, milestones[{date, text}] ≤ 10}; `gallery` {title}; `date` {note}; `schedule` {intro}; `location` {intro}; `countdown` {zeroMessage, afterMessage}; `dress_code` {code, description, suggestedColors[], avoidColors[]}; `gifts` {intro, envelopeText}; `rsvp` {intro}. Las listas relacionales viven en sus tablas.
+
+### 4.10 `event_media`
+**Propósito:** imágenes del evento almacenadas en Storage (F-08).
+
+| Columna | Tipo | Nulo | Default | Restricciones |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | PK; también es el nombre base del archivo |
+| `event_id` | `uuid` | no | — | FK cascade |
+| `path_large` | `text` | no | — | `org/{orgId}/event/{eventId}/{id}-1600.webp` (validado contra el evento por trigger) |
+| `path_small` | `text` | no | — | `…/{id}-800.webp` |
+| `width`, `height` | `integer` | no | — | 1–4000 (de la variante grande) |
+| `bytes` | `integer` | no | — | > 0; suma de ambas variantes; ≤ 10 MB |
+| `alt_text` | `text` | sí | — | ≤ 150 |
+| `gallery_position` | `smallint` | sí | — | 0–19; nulo = no está en la galería |
+| auditoría completa | | | | |
+
+- **Índices:** `(event_id)`; `(event_id, gallery_position) WHERE gallery_position IS NOT NULL`.
+- **Triggers:** `private.enforce_media_limits` (BEFORE INSERT/UPDATE): cuota ≤ 60 MB por evento y ≤ 20 imágenes en galería (D-05, RN-28).
+- **Escritura:** INSERT solo vía Server Action tras verificar el objeto (con RLS de editor); UPDATE de `alt_text`, `gallery_position`; DELETE por editor (la app borra después los objetos de Storage).
+- Nota: la imagen de portada se referencia desde `events.cover_media_id` y cuenta en la cuota, no en las 20 de galería.
+
+### 4.11 `event_locations`
+**Propósito:** lugares del evento (F-07, sección Ubicación; RN-11 exige ≥ 1 para publicar).
+
+| Columna | Tipo | Nulo | Default | Restricciones |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | PK |
+| `event_id` | `uuid` | no | — | FK cascade |
+| `name` | `text` | no | — | 2–100 |
+| `address` | `text` | no | — | 5–300 |
+| `maps_url` | `text` | sí | — | `https://` en dominios de Google Maps (S-11) |
+| `waze_url` | `text` | sí | — | `https://` en dominios de Waze |
+| `directions` | `text` | sí | — | ≤ 500 |
+| `sort_order` | `smallint` | no | `0` | |
+| auditoría completa | | | | |
+
+- **Restricciones:** único (`id`, `event_id`) para FK compuesta; máximo 5 por evento (trigger genérico `private.enforce_max_rows`).
+- **Índices:** `(event_id, sort_order)`.
+
+### 4.12 `event_schedule_items`
+**Propósito:** actividades del itinerario (sección Horarios).
+
+| Columna | Tipo | Nulo | Default | Restricciones |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | PK |
+| `event_id` | `uuid` | no | — | |
+| `starts_at_local` | `timestamp` | no | — | Hora de pared en la zona del evento (no requiere conversión: se muestra tal cual, ADR-017) |
+| `title` | `text` | no | — | 2–100 |
+| `description` | `text` | sí | — | ≤ 300 |
+| `location_id` | `uuid` | sí | — | |
+| `sort_order` | `smallint` | no | `0` | |
+| auditoría completa | | | | |
+
+- **FK:** `event_id → events` cascade; (`location_id`, `event_id`) → `event_locations(id, event_id)` **ON DELETE SET NULL (location_id)** (garantiza que la ubicación sea del mismo evento).
+- **Restricciones:** máximo 15 por evento.
+- **Índices:** `(event_id, starts_at_local)`.
+
+### 4.13 `gift_registries` (público)
+| Columna | Tipo | Nulo | Default | Restricciones |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | PK |
+| `event_id` | `uuid` | no | — | FK cascade |
+| `name` | `text` | no | — | 2–80 (p. ej. "Liverpool") |
+| `url` | `text` | no | — | `https://`, ≤ 500 |
+| `sort_order` | `smallint` | no | `0` | |
+| auditoría completa | | | | |
+
+Máximo 10 por evento. Índice `(event_id, sort_order)`.
+
+### 4.14 `gift_bank_accounts` (**privado**, D-06)
+| Columna | Tipo | Nulo | Default | Restricciones |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | PK |
+| `event_id` | `uuid` | no | — | FK cascade |
+| `holder_name` | `text` | no | — | 2–100 |
+| `bank_name` | `text` | no | — | 2–60 |
+| `clabe` | `text` | sí | — | 18 dígitos + dígito verificador válido (`private.is_valid_clabe`, función `IMMUTABLE`) |
+| `account_number` | `text` | sí | — | 4–30 dígitos |
+| `notes` | `text` | sí | — | ≤ 200 |
+| `sort_order` | `smallint` | no | `0` | |
+| auditoría completa | | | | |
+
+- `CHECK (clabe IS NOT NULL OR account_number IS NOT NULL)`; máximo 3 por evento.
+- Solo miembros del evento (RLS) y la RPC `get_group_invitation` la leen; **nunca** `get_public_invitation`.
+
+### 4.15 `guest_groups`
+**Propósito:** grupo familiar o invitación individual con N pases y enlace personalizado (RN-32 a RN-39, RN-42).
+
+| Columna | Tipo | Nulo | Default | Restricciones |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | PK |
+| `event_id` | `uuid` | no | — | FK cascade |
+| `name` | `text` | no | — | 2–100 (visible para el invitado) |
+| `passes` | `smallint` | no | — | 1–20 (S-14) |
+| `phone_e164` | `text` | sí | — | `^\+[1-9][0-9]{7,14}$` (**privado**) |
+| `label` | `text` | sí | — | ≤ 40 (p. ej. "Novia"; **privado**) |
+| `internal_notes` | `text` | sí | — | ≤ 1000 (**privado**, RN-38) |
+| `access_token` | `text` | no | `private.generate_token(18)` | **Único**; base64url de 24 caracteres (144 bits, ADR-012); `^[A-Za-z0-9_-]{24}$` |
+| `token_rotated_at` | `timestamptz` | sí | — | Última regeneración |
+| `source` | `group_source` | no | `'manual'` | |
+| `sent_at` | `timestamptz` | sí | — | Marca de "enviado" (RN-68) |
+| `first_opened_at`, `last_opened_at` | `timestamptz` | sí | — | RN-71 |
+| `open_count` | `integer` | no | `0` | |
+| auditoría completa | | | | |
+
+- **Restricciones:** único (`id`, `event_id`) para FK compuestas.
+- **Índices:** `access_token` único; `(event_id, name)`; `(event_id, sent_at)`.
+- **Triggers:** `private.enforce_group_capacity`: suma de pases del evento ≤ 1000 (S-14); `passes` ≥ nominales y ≥ asistentes confirmados (RN-37).
+- **Columnas escribibles:** INSERT (`event_id`, `name`, `passes`, `phone_e164`, `label`, `internal_notes`); UPDATE (`name`, `passes`, `phone_e164`, `label`, `internal_notes`, `sent_at`). `access_token` y los campos de apertura **no** son escribibles por clientes.
+
+### 4.16 `guests`
+**Propósito:** persona invitada (nominal) o acompañante registrado en un pase libre, con su estado RSVP vigente.
+
+| Columna | Tipo | Nulo | Default | Restricciones |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | PK |
+| `group_id` | `uuid` | no | — | |
+| `event_id` | `uuid` | no | — | Desnormalizado para RLS e índices |
+| `kind` | `guest_kind` | no | `'named'` | |
+| `full_name` | `text` | no | — | 2–100 |
+| `is_child` | `boolean` | no | `false` | S-12 |
+| `rsvp_status` | `rsvp_status` | no | `'pending'` | |
+| `dietary_notes` | `text` | sí | — | ≤ 200 (S-06; **privado** salvo para su propio grupo) |
+| `responded_at` | `timestamptz` | sí | — | |
+| `response_source` | `rsvp_source` | sí | — | |
+| `sort_order` | `smallint` | no | `0` | |
+| auditoría completa | | | | |
+
+- **FK:** (`group_id`, `event_id`) → `guest_groups(id, event_id)` **cascade** (impide que un invitado apunte a un grupo de otro evento).
+- **Restricciones:** `CHECK (kind = 'named' OR rsvp_status = 'attending')` (un acompañante existe solo si asiste).
+- **Índices:** `(group_id, sort_order)`; `(event_id, rsvp_status)`.
+- **Trigger:** `private.enforce_group_capacity`: nominales ≤ pases; asistentes (nominales confirmados + acompañantes) ≤ pases (RN-36).
+- **Columnas escribibles por clientes:** INSERT (`group_id`, `event_id`, `full_name`, `is_child`, `sort_order`) con `kind = 'named'` forzado por política; UPDATE (`full_name`, `is_child`, `sort_order`); DELETE. Los campos RSVP y los acompañantes **solo** cambian mediante funciones (`submit_group_rsvp`, `set_group_rsvp`, `review_open_rsvp`), que además registran historial.
+
+### 4.17 `rsvp_responses`
+**Propósito:** historial de solo inserción de cada confirmación (RN-51, RN-53) y mensaje a los anfitriones.
+
+| Columna | Tipo | Nulo | Default | Restricciones |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | PK |
+| `event_id`, `group_id` | `uuid` | no | — | FK compuesta → `guest_groups(id, event_id)` cascade |
+| `source` | `rsvp_source` | no | — | |
+| `submitted_by` | `uuid` | sí | — | FK → `auth.users` set null (organizador; nulo si fue el invitado) |
+| `attending_count` | `smallint` | no | — | ≥ 0 |
+| `declined_count` | `smallint` | no | — | ≥ 0 |
+| `message` | `text` | sí | — | ≤ 500 (S-06) |
+| `snapshot` | `jsonb` | no | — | Estado de cada persona tras el envío (ids, nombres, estados) |
+| `created_at` | `timestamptz` | no | `now()` | |
+
+- **Índices:** `(event_id, created_at desc)` (actividad reciente); `(group_id, created_at desc)`.
+- Sin UPDATE/DELETE para clientes.
+
+### 4.18 `open_rsvp_submissions`
+**Propósito:** respuestas del enlace genérico pendientes de revisión (F-13).
+
+| Columna | Tipo | Nulo | Default | Restricciones |
+|---|---|---|---|---|
+| `id` | `uuid` | no | `gen_random_uuid()` | PK |
+| `event_id` | `uuid` | no | — | FK cascade |
+| `full_name` | `text` | no | — | 2–100 |
+| `attendees` | `smallint` | no | — | 1–10 (≤ `open_rsvp_max_attendees`, verificado en la RPC) |
+| `attending` | `boolean` | no | — | |
+| `phone_e164` | `text` | sí | — | E.164 |
+| `message` | `text` | sí | — | ≤ 500 |
+| `status` | `open_rsvp_status` | no | `'pending_review'` | |
+| `reviewed_by` | `uuid` | sí | — | FK → `auth.users` set null |
+| `reviewed_at` | `timestamptz` | sí | — | |
+| `resulting_group_id` | `uuid` | sí | — | FK → `guest_groups(id)` set null |
+| `created_at`, `updated_at` | `timestamptz` | no | `now()` | |
+
+- **Índices:** `(event_id, status, created_at desc)`.
+- Inserción solo por `submit_open_rsvp`; revisión solo por `review_open_rsvp`.
+
+### 4.19 `rate_limit_buckets` (interna)
+| Columna | Tipo | Nulo | Default | Restricciones |
+|---|---|---|---|---|
+| `key` | `text` | no | — | HMAC de IP + propósito (nunca IP en claro) |
+| `window_start` | `timestamptz` | no | — | |
+| `hits` | `integer` | no | `1` | |
+
+PK (`key`, `window_start`). Sin acceso para `anon`/`authenticated`; solo `private.check_rate_limit` (vía RPC de `service_role`). Limpieza de ventanas expiradas con `purge_rate_limit_buckets()`.
+
+## 5. Vistas (`security_invoker = true`, respetan RLS)
+
+| Vista | Propósito | Columnas principales |
+|---|---|---|
+| `guest_group_summary` | Lista de invitados con estado derivado (RN-48) y filtros | datos del grupo (sin token si se prefiere en listados), `named_count`, `named_attending`, `named_declined`, `named_pending`, `companions`, `attending_total`, `rsvp_state` (`no_response`/`partial`/`responded`), `last_response_at` |
+| `event_stats` | Indicadores del dashboard en una consulta (F-16) | `passes_total`, `people_attending`, `people_declined`, `people_pending`, `unused_passes`, `groups_by_state`, `groups_sent`, `groups_opened`, `children_attending`, `open_rsvp_pending`, desglose por `label` (consulta aparte) |
+
+## 6. Evolución (no se crea en el MVP)
+
+### 6.1 `check_ins`
+Registro de llegada en el evento (fuera del MVP).
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `id` | `uuid` PK | |
+| `event_id`, `group_id` | `uuid` | FK compuesta a `guest_groups` |
+| `guest_id` | `uuid` null | Persona concreta o nulo si se registra por grupo |
+| `people_count` | `smallint` | Personas que entraron |
+| `checked_in_at` | `timestamptz` | |
+| `checked_in_by` | `uuid` | Miembro (rol nuevo `staff` probable) |
+
+Requeriría un token de check-in distinto del token de invitación (para que reenviar el enlace no permita registrar entradas) y un rol con permisos acotados.
+
+### 6.2 `subscriptions` / pagos
+Mientras el cobro sea externo, `event_enablements` es la fuente de verdad. Evolución prevista:
+- `plans` (catálogo: límites de eventos, pases, almacenamiento).
+- `subscriptions` (`organization_id`, `plan_id`, `status`, `provider`, `provider_customer_id`, `provider_subscription_id`, `current_period_end`) o `orders` por evento.
+- `event_enablements` añadiría `source` (`manual` | `order` | `subscription`) y la referencia correspondiente; la regla de publicación (trigger) no cambia: sigue leyendo `event_enablements`.
+
+## 7. Funciones (resumen; detalle de permisos en `rls-policies.md`)
+
+Solo se proponen funciones con una justificación concreta:
+
+| Función | Esquema | Tipo | Justificación |
+|---|---|---|---|
+| `is_org_member`, `has_org_role`, `can_read_event`, `can_edit_event`, `is_event_owner`, `is_platform_operator`, `shares_organization` | `private` | `SECURITY DEFINER STABLE` | Usadas por las políticas RLS; evitan recursión de políticas sobre `organization_members` y centralizan la regla de acceso |
+| `generate_token(n)` | `private` | `VOLATILE` | Tokens con `extensions.gen_random_bytes` (ADR-012) usados por el `DEFAULT` y por la regeneración |
+| `is_valid_clabe(text)` | `private` | `IMMUTABLE` | `CHECK` de CLABE (S-01) |
+| Triggers (`handle_new_user`, `sync_profile_email`, `set_audit_fields`, `events_before_write`, `events_after_insert`, `enablement_after_update`, `ensure_org_has_owner`, `enforce_group_capacity`, `enforce_media_limits`, `enforce_max_rows`) | `private` | trigger | Invariantes que dependen de otras filas y no pueden expresarse con `CHECK` |
+| `apply_group_rsvp(...)` | `private` | interna | Lógica única de RSVP (pases, pertenencia, acompañantes, historial) compartida por las RPC del invitado y del organizador (sin duplicar reglas) |
+| `get_public_invitation(slug)` | `public` | RPC, solo `service_role` | Lectura pública con lista blanca de campos (ADR-005) |
+| `get_group_invitation(token)` | `public` | RPC, solo `service_role` | Lectura del grupo por token sin acceso a otros grupos |
+| `submit_group_rsvp(token, payload)` | `public` | RPC, solo `service_role` | Confirmación sin cuenta, atómica, con fecha límite evaluada en la base |
+| `submit_open_rsvp(slug, payload)` | `public` | RPC, solo `service_role` | Inserción pública controlada (RSVP abierto activo, límites) |
+| `register_invitation_open(token)` | `public` | RPC, solo `service_role` | Actualiza contadores de apertura sin exponer escritura sobre `guest_groups` |
+| `check_rate_limit(key, max, window)` | `public` | RPC, solo `service_role` | Contador atómico (ADR-015) |
+| `purge_rate_limit_buckets()` | `public` | RPC, solo `service_role` | Mantenimiento |
+| `set_group_rsvp(group_id, payload)` | `public` | RPC, `authenticated` | Confirmación manual del organizador: mismas reglas e historial; columnas RSVP no son escribibles directamente |
+| `regenerate_group_token(group_id)` | `public` | RPC, `authenticated` | `access_token` no es escribible por clientes (RN-43) |
+| `import_guest_groups(event_id, payload)` | `public` | RPC, `authenticated`, `SECURITY INVOKER` | Inserción todo-o-nada de grupos e invitados enlazados (RN-40); PostgREST no puede insertar padres e hijos con ids nuevos en una sola petición |
+| `review_open_rsvp(submission_id, decision, target_group_id)` | `public` | RPC, `authenticated` | Aprobar crea grupo/invitados confirmados y actualiza la solicitud de forma atómica |
+| `accept_organization_invitation(token)` | `public` | RPC, `authenticated` | Crea la membresía de un usuario que aún no es miembro (RLS no puede permitirlo) verificando correo del JWT, hash y expiración |
+| `operator_search_events(query)` | `public` | RPC, `authenticated` (verifica operador) | Devuelve **solo** columnas mínimas (organización, correo del owner, evento, estado, habilitación) sin abrir RLS de lectura amplia al operador |
+
+Las RPC `SECURITY DEFINER` fijan `set search_path = ''`, califican todos los nombres con su esquema y verifican permisos al inicio.
+
+## 8. Decisiones de diseño (aprobadas 2026-11-03: se adoptan las recomendaciones)
+
+| ID | Pregunta | Decisión |
+|---|---|---|
+| **DB-01** | ¿Crear ya tablas de `subscriptions`/`plans`? | **No.** Solo se documenta la evolución (§6.2); `event_enablements` es el punto de extensión. Evita tablas sin uso. |
+| **DB-02** | ¿Cuándo puede eliminarse una organización? | Solo si **no tiene eventos** (ni eliminados pendientes de purga). |
+| **DB-03** | ¿Puede un usuario crear organizaciones adicionales a la personal? | **No en el MVP**: pertenece a otras organizaciones solo por invitación (S-03). El modelo ya lo soporta para el futuro. |
+| **DB-04** | Al modificar una respuesta, ¿los acompañantes se reemplazan? | **Sí**: cada envío reemplaza la lista de acompañantes del grupo (simplifica "Modificar respuesta" y el historial conserva lo anterior). |
+| **DB-05** | El historial `rsvp_responses.snapshot` guarda nombres. ¿Retención? | Igual que el evento: se elimina con él (cascada y purga S-09). |

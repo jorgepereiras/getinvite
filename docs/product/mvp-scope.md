@@ -38,6 +38,7 @@
 | F-14 | QR por enlace (descarga PNG) | Must |
 | F-15 | Compartir por WhatsApp con `wa.me` y mensaje prellenado | Must |
 | F-16 | Dashboard de estadísticas | Must |
+| F-07 (ampliación UX-04) | "Agregar a mi calendario": archivo `.ics` del evento | Should |
 
 ## 3. Fuera del MVP (explícito)
 
@@ -73,7 +74,7 @@ No hay decisiones pendientes. D-01 a D-06 se resolvieron el 2026-11-03 y están 
 | ID | Supuesto |
 |---|---|
 | S-01 | Interfaz solo en **español**, mercado inicial **México**: prefijo telefónico +52 por defecto, validación de CLABE y fechas en formato `es-MX`. |
-| S-02 | Lanzamiento con **2 plantillas por tipo** de evento (4 en total). |
+| S-02 | Lanzamiento con **2 plantillas por tipo** de evento. Actualizado por UX-02: 3 plantillas (Romantic, Elegant, Celebration); Elegant sirve para ambos tipos. |
 | S-03 | Al registrarse se crea una organización personal automáticamente. Un usuario puede pertenecer a varias organizaciones. |
 | S-04 | Requisitos para publicar: plantilla, fecha y hora, ≥ 1 ubicación, fecha límite (si el RSVP está visible) y habilitación (D-01). |
 | S-05 | Los acompañantes (pases libres) requieren nombre; no se aceptan "+1" anónimos. |

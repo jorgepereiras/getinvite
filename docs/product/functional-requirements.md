@@ -283,7 +283,7 @@ Requisitos transversales para todas las funcionalidades:
 | **Anfitriones** | Lista de personas o grupos: rol (por ejemplo, "Padres de la novia" o "Padrinos de velación"), nombres\* | Boda: novios, padres y padrinos. XV: quinceañera, padres y padrinos |
 | **Historia** | Título, texto (hasta 2000 caracteres), hitos opcionales (fecha + texto, máximo 10) | Boda: "Nuestra historia". XV: "Sobre mí" |
 | **Galería** | Imágenes seleccionadas (F-08) con texto alternativo y orden | Máximo según RN-28 |
-| **Fecha** | Toma la fecha del evento; texto complementario opcional | Sin duplicar el dato de F-04 |
+| **Fecha** | Toma la fecha del evento; texto complementario opcional; botón "Agregar a mi calendario" (UX-04) | Sin duplicar el dato de F-04. El `.ics` incluye título de portada, inicio, zona horaria, primera ubicación y enlace general; **nunca datos del grupo** |
 | **Horarios** | Lista de actividades: hora\*, título\* (por ejemplo, "Ceremonia religiosa"), descripción y ubicación asociada opcional | Máximo 15 actividades |
 | **Ubicación** | Una o más ubicaciones: nombre\*, dirección\*, enlace de Google Maps y/o Waze, indicaciones | Sin mapa embebido en el MVP (S-11) |
 | **Cuenta regresiva** | Mensaje al llegar a cero, mensaje posterior al evento | Calculada (RN-26) |
