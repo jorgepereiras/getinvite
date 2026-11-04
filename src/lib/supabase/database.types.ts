@@ -1075,6 +1075,7 @@ export type Database = {
       rsvp_responses: {
         Row: {
           attending_count: number
+          client_submission_id: string | null
           created_at: string
           declined_count: number
           event_id: string
@@ -1087,6 +1088,7 @@ export type Database = {
         }
         Insert: {
           attending_count: number
+          client_submission_id?: string | null
           created_at?: string
           declined_count: number
           event_id: string
@@ -1099,6 +1101,7 @@ export type Database = {
         }
         Update: {
           attending_count?: number
+          client_submission_id?: string | null
           created_at?: string
           declined_count?: number
           event_id?: string
@@ -1267,6 +1270,10 @@ export type Database = {
         }
         Returns: Json
       }
+      check_rate_limit: {
+        Args: { p_key: string; p_max: number; p_window_seconds: number }
+        Returns: boolean
+      }
       complete_password_change: { Args: never; Returns: undefined }
       create_initial_organization: { Args: { p_name: string }; Returns: string }
       get_group_invitation: { Args: { p_token: string }; Returns: Json }
@@ -1301,7 +1308,12 @@ export type Database = {
         Returns: undefined
       }
       publish_invitation: { Args: { p_event_id: string }; Returns: string }
+      purge_rate_limit_buckets: { Args: never; Returns: number }
       regenerate_group_token: { Args: { p_group_id: string }; Returns: string }
+      register_invitation_open: {
+        Args: { p_token: string }
+        Returns: undefined
+      }
       save_invitation_draft: {
         Args: {
           p_event_id: string
@@ -1311,11 +1323,19 @@ export type Database = {
         }
         Returns: number
       }
+      set_group_rsvp: {
+        Args: { p_group_id: string; p_payload: Json }
+        Returns: Json
+      }
       set_primary_guest: {
         Args: { p_group_id: string; p_guest_id: string }
         Returns: undefined
       }
       soft_delete_event: { Args: { p_event_id: string }; Returns: undefined }
+      submit_group_rsvp: {
+        Args: { p_payload: Json; p_submission_id: string; p_token: string }
+        Returns: Json
+      }
     }
     Enums: {
       event_status: "draft" | "published" | "paused" | "archived"

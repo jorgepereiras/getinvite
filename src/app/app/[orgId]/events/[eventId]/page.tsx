@@ -8,14 +8,16 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { changeEventStatus } from "@/features/events/actions";
 import { PublicationActions } from "@/features/events/components/status-actions";
 import { canEditEvent, getEventDetail, requireEventAccess } from "@/features/events/data/queries";
-import { formatLocal, timezoneLabel } from "@/features/events/domain/datetime";
+import { daysUntil, formatLocal, timezoneLabel } from "@/features/events/domain/datetime";
 import { publishChecklist, REQUIREMENT_LABELS, type PublishRequirement } from "@/features/events/domain/status";
 import { publicEnv } from "@/lib/env";
+import { EventDashboardPanel } from "@/features/stats/components/event-dashboard";
+import { getEventDashboard } from "@/features/stats/data";
 import { getTemplate } from "@/templates/registry";
 
 export const metadata: Metadata = { title: "Resumen del evento" };
 
-/** P-08 Resumen (vista general). Sin invitados ni estadísticas todavía. */
+/** P-08 Resumen (vista general) con el dashboard de confirmaciones (F-16). */
 export default function EventOverviewPage({ params }: PageProps<"/app/[orgId]/events/[eventId]">) {
   return (
     <Suspense fallback={<OverviewSkeleton />}>
@@ -27,7 +29,7 @@ export default function EventOverviewPage({ params }: PageProps<"/app/[orgId]/ev
 async function EventOverview({ params }: Pick<PageProps<"/app/[orgId]/events/[eventId]">, "params">) {
   const { orgId, eventId } = await params;
   const access = await requireEventAccess(orgId, eventId);
-  const detail = await getEventDetail(access);
+  const [detail, dashboard] = await Promise.all([getEventDetail(access), getEventDashboard(access)]);
   const editable = canEditEvent(access);
   const base = `/app/${access.organization.id}/events/${detail.id}`;
   const checklist = publishChecklist({
@@ -45,6 +47,7 @@ async function EventOverview({ params }: Pick<PageProps<"/app/[orgId]/events/[ev
   };
   const done = checklist.filter((item) => item.done).length;
   const rsvpClosed = detail.rsvpDeadline ? new Date(detail.rsvpDeadline) <= new Date() : false;
+  const daysToDeadline = detail.rsvpDeadline ? daysUntil(detail.rsvpDeadline) : null;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_minmax(0,22rem)]">
@@ -59,6 +62,8 @@ async function EventOverview({ params }: Pick<PageProps<"/app/[orgId]/events/[ev
             Tus invitados no pueden verla. Reanúdala cuando quieras.
           </InlineAlert>
         ) : null}
+
+        <EventDashboardPanel data={dashboard} guestsHref={`${base}/guests`} canEdit={editable} daysToDeadline={daysToDeadline} />
 
         <Card className="flex flex-col gap-5">
           <h2 className="text-title font-semibold text-ink">Detalles</h2>

@@ -263,6 +263,11 @@
   - la suscripción es **unitaria por evento** (vigencia + referencia de pago + historial sobre `event_enablements`) en lugar de planes por organización.
   - Migración 0018. Detalle: `platform-admin.md` §4–5.
 
+### ADR-033 · Confirmación de asistencia
+- **Decisión:** una sola función `private.apply_group_rsvp` (invitado y organizador) con bloqueo del grupo (`FOR UPDATE`) para serializar envíos simultáneos; idempotencia por `client_submission_id` (UUID del formulario, único por grupo); acompañantes reemplazados en cada envío; fecha límite evaluada en la base. El invitado confirma vía Server Action → `submit_group_rsvp` (solo `service_role`); el organizador vía `set_group_rsvp` (sin fecha límite, RN-52). Límite de frecuencia en PostgreSQL con clave HMAC (ADR-015), *fail-open* ante fallas del limitador. Datos bancarios del enlace personal leídos en vivo, solo con la sección de regalos visible (D-06).
+- **Descartadas:** bloqueo optimista con versión por grupo (peor experiencia para familias que confirman casi a la vez); captcha (AP-03); guardar acompañantes como diferencias (más complejo y propenso a errores).
+- **Consecuencias:** cada envío distinto crea un registro de historial; un reintento idéntico no. Detalle: `rsvp.md`.
+
 ---
 
 ## Evaluación de dependencias

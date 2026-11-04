@@ -24,6 +24,19 @@ export type GuestDTO = {
   isChild: boolean;
   isPrimary: boolean;
   rsvpStatus: RsvpStatus;
+  dietaryNotes: string | null;
+  respondedAt: string | null;
+  responseSource: "guest" | "organizer" | "open_rsvp" | null;
+};
+
+export type RsvpHistoryEntry = {
+  id: string;
+  createdAt: string;
+  source: "guest" | "organizer" | "open_rsvp";
+  attending: number;
+  declined: number;
+  message: string | null;
+  submittedByEmail: string | null;
 };
 
 export type GroupListItem = {
@@ -44,6 +57,7 @@ export type GroupListItem = {
 };
 
 export type GroupDetail = GroupListItem & {
+  history: RsvpHistoryEntry[];
   notes: string | null;
   source: "manual" | "csv_import" | "open_rsvp";
   tokenRotatedAt: string | null;
@@ -62,7 +76,8 @@ export function groupLink(token: string): string {
   return new URL(`/i/${token}`, publicEnv.siteUrl).toString();
 }
 
-const GUEST_COLUMNS = "id, group_id, full_name, kind, is_child, is_primary, rsvp_status, sort_order, created_at" as const;
+const GUEST_COLUMNS =
+  "id, group_id, full_name, kind, is_child, is_primary, rsvp_status, dietary_notes, responded_at, response_source, sort_order, created_at" as const;
 
 type GuestRow = {
   id: string;
@@ -72,6 +87,9 @@ type GuestRow = {
   is_child: boolean;
   is_primary: boolean;
   rsvp_status: RsvpStatus;
+  dietary_notes: string | null;
+  responded_at: string | null;
+  response_source: "guest" | "organizer" | "open_rsvp" | null;
 };
 
 function toGuest(row: GuestRow): GuestDTO {
@@ -83,6 +101,9 @@ function toGuest(row: GuestRow): GuestDTO {
     isChild: row.is_child,
     isPrimary: row.is_primary,
     rsvpStatus: row.rsvp_status,
+    dietaryNotes: row.dietary_notes,
+    respondedAt: row.responded_at,
+    responseSource: row.response_source,
   };
 }
 
@@ -178,6 +199,17 @@ export async function getGroupDetail(
   const base = groups.find((group) => group.id === row.id);
   if (!base) return null;
   const nameById = new Map(groups.map((group) => [group.id, group.name]));
+  const { data: responses, error: historyError } = await supabase
+    .from("rsvp_responses")
+    .select("id, created_at, source, attending_count, declined_count, message, submitted_by")
+    .eq("group_id", row.id)
+    .eq("event_id", access.event.id)
+    .order("created_at", { ascending: false })
+    .limit(20);
+  if (historyError) throw historyError;
+  const actorIds = [...new Set(responses.map((entry) => entry.submitted_by).filter((id): id is string => Boolean(id)))];
+  const actors = actorIds.length ? (await supabase.from("profiles").select("id, email").in("id", actorIds)).data ?? [] : [];
+  const emailById = new Map(actors.map((actor) => [actor.id, actor.email]));
 
   return {
     group: {
@@ -187,6 +219,15 @@ export async function getGroupDetail(
       tokenRotatedAt: row.token_rotated_at,
       openCount: row.open_count,
       lastOpenedAt: row.last_opened_at,
+      history: responses.map((entry) => ({
+        id: entry.id,
+        createdAt: entry.created_at,
+        source: entry.source,
+        attending: entry.attending_count,
+        declined: entry.declined_count,
+        message: entry.message,
+        submittedByEmail: entry.submitted_by ? (emailById.get(entry.submitted_by) ?? null) : null,
+      })),
     },
     otherGroups: groups
       .filter((group) => group.id !== row.id)

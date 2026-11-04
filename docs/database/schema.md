@@ -419,6 +419,7 @@ Máximo 10 por evento. Índice `(event_id, sort_order)`.
 | `declined_count` | `smallint` | no | — | ≥ 0 |
 | `message` | `text` | sí | — | ≤ 500 (S-06) |
 | `snapshot` | `jsonb` | no | — | Estado de cada persona tras el envío (ids, nombres, estados) |
+| `client_submission_id` | `uuid` | sí | — | Id de envío del formulario (0019): único por grupo; evita duplicar por reintentos |
 | `created_at` | `timestamptz` | no | `now()` | |
 
 - **Índices:** `(event_id, created_at desc)` (actividad reciente); `(group_id, created_at desc)`.
@@ -527,6 +528,9 @@ Solo se proponen funciones con una justificación concreta:
 | `is_platform_admin()`, `is_org_member_strict(org)` | `private` | `SECURITY DEFINER STABLE` | Superadmin con `aal2`; membresía real sin el acceso de soporte (0017). `is_org_member`, `has_org_role`, `shares_organization`, `can_read_event`, `can_edit_event` e `is_event_owner` devuelven verdadero también para el superadmin |
 | `admin_set_event_subscription(event, active, until, reference, notes)`, `admin_event_subscriptions(org)` | `public` | RPC, `authenticated` (solo superadmin `aal2`) | Suscripción unitaria por evento con historial (0018) |
 | `complete_password_change()` | `public` | RPC, `authenticated` | Limpia `must_change_password` del usuario actual tras cambiar su contraseña (0018) |
+| `submit_group_rsvp(token, payload, submission_id)` | `public` | RPC, solo `service_role` | Confirmación del invitado (fecha límite, capacidad, pertenencia, historial, idempotencia). **Implementada en 0019** |
+| `set_group_rsvp(group_id, payload)` | `public` | RPC, `authenticated` (`can_edit_event`) | Confirmación manual del organizador, también tras la fecha límite (RN-52). **Implementada en 0019** |
+| `register_invitation_open(token)`, `check_rate_limit(key, max, window_seconds)`, `purge_rate_limit_buckets()` | `public` | RPC, solo `service_role` | Aperturas (RN-71) y límite de frecuencia (ADR-015). **Implementadas en 0019** |
 | `get_my_platform_role()` | `public` | RPC, `authenticated` | `{ isAdmin, mfa }` del usuario actual (0017) |
 | `log_platform_access(action, org, entity, entity_id, details)` | `public` | RPC, `authenticated` (solo superadmin) | Lecturas sensibles y acciones del panel en la bitácora (0017) |
 | `admin_overview()`, `admin_search_organizations(q)`, `admin_search_users(q)` | `public` | RPC, `authenticated` (solo superadmin `aal2`) | Métricas y búsquedas del panel `/admin` (0017) |

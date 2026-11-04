@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { adminClient, createTestUser, readTestEnv } from "../src/test/supabase-test-env";
+import { adminClient, createTestUser, freshSignedInClient, readTestEnv } from "../src/test/supabase-test-env";
 import { loadEnvLocal, saveUsers } from "./fixtures";
 
 export default async function globalSetup() {
@@ -136,6 +136,56 @@ export default async function globalSetup() {
     flowEvents[project] = flow.data.id;
   }
 
+  // Evento PUBLICADO del planner para la confirmación de asistencia (F-11).
+  const rsvpEvent = await admin
+    .from("events")
+    .insert({
+      organization_id: planner.organizationId,
+      type: "wedding",
+      name: "Boda RSVP E2E",
+      slug: `rsvp-${planner.id.slice(0, 8)}`,
+      timezone: "America/Mexico_City",
+      starts_at_local: `${year}-11-20T18:00`,
+      rsvp_deadline_local: `${year}-10-31T23:59`,
+      template_id: "romantic",
+      rsvp_ask_message: true,
+      rsvp_ask_dietary: true,
+    })
+    .select("id")
+    .single();
+  if (rsvpEvent.error) throw rsvpEvent.error;
+  const rsvpEventId = rsvpEvent.data.id;
+  await admin.from("event_locations").insert({ event_id: rsvpEventId, name: "Jardín E2E", address: "Calle de Pruebas 123" });
+  await admin.from("event_enablements").update({ is_enabled: true }).eq("event_id", rsvpEventId);
+  await admin.from("event_sections").update({ is_visible: true }).eq("event_id", rsvpEventId).eq("type", "gift_registry");
+  // Con la sesión del planner (el CHECK de CLABE usa una función que service_role no ejecuta).
+  const plannerClient = await freshSignedInClient(config.env, planner);
+  const bank = await plannerClient.from("gift_bank_accounts").insert({ event_id: rsvpEventId, holder_name: "Titular E2E", bank_name: "Banco E2E", account_number: "12345678" });
+  if (bank.error) throw bank.error;
+  const rsvpGroups: Record<string, { id: string; token: string }> = {};
+  for (const [key, name, passes] of [
+    ["familia", "Familia Confirmación", 3],
+    ["sola", "Ana Sola E2E", 1],
+    ["movil", "Familia Móvil E2E", 2],
+    ["ajena", "Grupo Ajeno RSVP", 2],
+  ] as const) {
+    const token = randomBytes(18).toString("base64url");
+    const created = await admin.from("guest_groups").insert({ event_id: rsvpEventId, name, passes, access_token: token } as never).select("id").single();
+    if (created.error) throw created.error;
+    rsvpGroups[key] = { id: created.data.id, token };
+  }
+  const rsvpGuests = await admin.from("guests").insert([
+    { group_id: rsvpGroups.familia!.id, event_id: rsvpEventId, full_name: "Roberto Confirma", sort_order: 0 },
+    { group_id: rsvpGroups.familia!.id, event_id: rsvpEventId, full_name: "Lucía Confirma", sort_order: 1 },
+    { group_id: rsvpGroups.sola!.id, event_id: rsvpEventId, full_name: "Ana Sola E2E", sort_order: 0 },
+    { group_id: rsvpGroups.movil!.id, event_id: rsvpEventId, full_name: "Mario Móvil", sort_order: 0 },
+    { group_id: rsvpGroups.ajena!.id, event_id: rsvpEventId, full_name: "Persona Ajena RSVP", sort_order: 0 },
+  ]);
+  if (rsvpGuests.error) throw rsvpGuests.error;
+  // Publicar (el trigger toma la instantánea pública).
+  const rsvpPublished = await admin.from("events").update({ status: "published" }).eq("id", rsvpEventId);
+  if (rsvpPublished.error) throw rsvpPublished.error;
+
   const grant = await admin.from("platform_operators").insert({ user_id: superadmin.id, note: "E2E" });
   if (grant.error) throw grant.error;
 
@@ -152,5 +202,7 @@ export default async function globalSetup() {
     guestsEventId: guestsEvent.data.id,
     otherGroupId: otherGroup.data.id,
     flowEvents,
+    rsvpEventId,
+    rsvpGroups,
   });
 }

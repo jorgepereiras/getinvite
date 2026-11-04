@@ -1,7 +1,27 @@
+import { type ReactNode } from "react";
 import { type InvitationModel } from "../schema/invitation";
 
 /** Dónde se renderiza la invitación (cambia textos y acciones, nunca la seguridad). */
 export type RenderMode = "public" | "preview" | "demo";
+
+/** Datos bancarios de la mesa de regalos: solo en el enlace personal (D-06). */
+export type PersonalBankAccount = {
+  id: string;
+  holderName: string;
+  bankName: string;
+  clabe: string | null;
+  accountNumber: string | null;
+  notes: string | null;
+};
+
+/** Enlace personal de un grupo (/i/{token}): saludo, confirmación y datos privados del grupo. */
+export type PersonalContext = {
+  groupName: string;
+  passes: number;
+  /** Formulario o estado de confirmación (componente de la app, no del motor). */
+  rsvp: ReactNode;
+  bankAccounts: PersonalBankAccount[];
+};
 
 export type RenderContext = {
   model: InvitationModel;
@@ -13,6 +33,8 @@ export type RenderContext = {
    * no se calcula nada que dependa de la hora en el servidor.
    */
   now: number | null;
+  /** Solo en /i/{token}. */
+  personal?: PersonalContext;
 };
 
 const DEFAULT_TITLES: Record<string, { wedding: string; xv: string }> = {

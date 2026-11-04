@@ -25,6 +25,9 @@ export type E2EUsers = {
   otherGroupId: string;
   /** Eventos del planner para el flujo de eventos, por proyecto de Playwright. */
   flowEvents: Record<string, string>;
+  /** Evento publicado para la confirmación de asistencia y sus grupos (familia, sola, movil, ajena). */
+  rsvpEventId: string;
+  rsvpGroups: Record<string, { id: string; token: string }>;
 };
 
 const extraFile = () => join(DIR, "extra-users.json");

@@ -35,7 +35,7 @@ Supabase Free permite **2 proyectos activos** por organización: ambos quedan oc
 | `NEXT_PUBLIC_SUPABASE_URL` | público | Sí | URL del proyecto Supabase |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | público | Sí | Clave *publishable* (sustituye a la antigua `anon`). Segura en el navegador **solo** porque `anon` no tiene permisos (security-model §5) |
 | `SUPABASE_SECRET_KEY` | **servidor** | Sí | Clave *secret* (sustituye a `service_role`). Usada exclusivamente por `lib/supabase/public-rpc.ts` |
-| `IP_HASH_SECRET` | **servidor** | Sí | Secreto HMAC para claves de rate limit (≥ 32 bytes aleatorios) |
+| `IP_HASH_SECRET` | **servidor** | Sí | Secreto HMAC para claves de rate limit (≥ 32 caracteres aleatorios). **En uso desde 0019** (`/i/{token}` y confirmación); sin él, esas páginas fallan con un error de configuración. Generar uno distinto por entorno |
 | `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` | **servidor** | Sí en producción (self-hosting, ADR-025) | Clave estable para cifrado de Server Actions (32 bytes base64) |
 | `EMAIL_API_KEY`, `EMAIL_FROM` | **servidor** | Sí (AP-02) | Envío de invitaciones a miembros por API HTTP del proveedor |
 

@@ -7,6 +7,7 @@ import { canEditEvent, type EventAccess, getEventAccess } from "@/features/event
 import { type ActionResult, type FormState, fail, ok } from "@/lib/errors/action-result";
 import { toActionError } from "@/lib/errors/to-action-error";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { rsvpPayloadSchema } from "@/features/public-invitation/rsvp-schema";
 import { getImportContext } from "./data";
 import { CSV_MAX_BYTES, decodeUtf8, type ImportPreview, parseGuestCsv } from "./domain/csv";
 import {
@@ -331,6 +332,33 @@ export async function commitGuestImport(
     const summary = z.object({ groups: z.number(), guests: z.number() }).parse(data);
     revalidateGuests(access);
     return ok(summary, `Se crearon ${summary.groups} grupos y ${summary.guests} invitados.`);
+  } catch (error) {
+    return toActionError(error);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Confirmación manual del organizador (RN-52): mismas reglas e historial que
+// el invitado (origen "organizador"), también después de la fecha límite.
+// ---------------------------------------------------------------------------
+const organizerRsvpSchema = rsvpPayloadSchema.extend({ eventId: z.uuid(), groupId: z.uuid() });
+
+export async function recordGroupRsvp(organizationId: string, input: unknown): Promise<ActionResult> {
+  const parsed = organizerRsvpSchema.safeParse(input);
+  if (!parsed.success) return fail("VALIDATION", parsed.error.issues[0]?.message ?? "Revisa la respuesta.");
+  try {
+    const access = await editable(organizationId, parsed.data.eventId);
+    if (!access) return fail("FORBIDDEN", NO_PERMISSION);
+    if (!(await groupOfEvent(access, parsed.data.groupId))) return fail("NOT_FOUND", "No encontramos ese grupo.");
+    const { responses, companions, message } = parsed.data;
+    const supabase = await createSupabaseServerClient();
+    const { error } = await supabase.rpc("set_group_rsvp", {
+      p_group_id: parsed.data.groupId,
+      p_payload: { responses, companions, message } as never,
+    });
+    if (error) return toActionError(error);
+    revalidateGuests(access);
+    return ok(undefined, "Respuesta registrada.");
   } catch (error) {
     return toActionError(error);
   }

@@ -79,6 +79,10 @@ const DATABASE_ERRORS: Record<string, ActionError> = {
     fieldErrors: { passes: ["Supera el máximo de 1000 pases del evento."] },
   },
   INVALID_MOVE: { code: "VALIDATION", message: "Solo se pueden mover invitados registrados por los organizadores." },
+  // Confirmación de asistencia (0019)
+  RSVP_INCOMPLETE: { code: "VALIDATION", message: "Indica la respuesta de cada integrante del grupo." },
+  RSVP_CLOSED: { code: "CONFLICT", message: "El periodo de confirmación terminó." },
+  RSVP_DISABLED: { code: "CONFLICT", message: "Esta invitación no recibe confirmaciones en línea." },
 };
 
 /** Restricciones nombradas (CHECK/UNIQUE) con mensaje y campo asociado. */

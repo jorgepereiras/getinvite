@@ -29,3 +29,17 @@ export function getSupabaseSecretKey(): string {
   }
   return parsed.data;
 }
+
+const ipHashSecretSchema = z
+  .string({ error: "falta el valor" })
+  .trim()
+  .min(32, { error: "debe tener al menos 32 caracteres aleatorios" });
+
+/** Secreto HMAC para las claves del límite de frecuencia (ADR-015): nunca se guardan IPs en claro. */
+export function getIpHashSecret(): string {
+  const parsed = ipHashSecretSchema.safeParse(process.env.IP_HASH_SECRET || undefined);
+  if (!parsed.success) {
+    throw new ServerConfigError("IP_HASH_SECRET", parsed.error.issues[0]?.message ?? "inválido");
+  }
+  return parsed.data;
+}

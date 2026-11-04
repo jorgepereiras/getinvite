@@ -190,13 +190,15 @@ export async function updateRsvpDeadline(
       eventStartsAtLocal: access.event.startsAtLocal,
     });
     if (!parsed.success) return validationError(parsed.error);
-    const { deadlineDate, deadlineTime, version } = parsed.data;
+    const { deadlineDate, deadlineTime, version, askMessage, askDietary } = parsed.data;
 
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase
       .from("events")
       .update({
         rsvp_deadline_local: deadlineDate && deadlineTime ? joinLocal(deadlineDate, deadlineTime) : null,
+        rsvp_ask_message: askMessage,
+        rsvp_ask_dietary: askDietary,
       })
       .eq("id", access.event.id)
       .eq("organization_id", access.organization.id)

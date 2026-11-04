@@ -88,6 +88,9 @@ export const updateRsvpDeadlineSchema = z
     version: versionSchema,
     deadlineDate: z.preprocess(optionalText, dateSchema.optional()),
     deadlineTime: z.preprocess(optionalText, timeSchema.optional()),
+    // S-06 / RN-54: campos opcionales del formulario de confirmación.
+    askMessage: z.union([z.literal("on"), z.literal("")]).optional().transform((value) => value === "on"),
+    askDietary: z.union([z.literal("on"), z.literal("")]).optional().transform((value) => value === "on"),
     eventStartsAtLocal: z.string(),
   })
   .superRefine((data, ctx) => {

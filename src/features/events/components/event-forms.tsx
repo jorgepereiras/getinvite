@@ -123,9 +123,10 @@ export function RsvpDeadlineForm({
   event,
 }: {
   action: Action;
-  event: { id: string; version: number; rsvpDeadlineLocal: string | null; timezoneLabel: string };
+  event: { id: string; version: number; rsvpDeadlineLocal: string | null; timezoneLabel: string; rsvpAskMessage: boolean; rsvpAskDietary: boolean };
 }) {
   const { state, formAction, pending, values } = useFormAction(action);
+  const submitted = values.deadlineTime !== undefined;
   const current = event.rsvpDeadlineLocal ? splitLocal(event.rsvpDeadlineLocal) : { date: "", time: "" };
 
   return (
@@ -145,6 +146,17 @@ export function RsvpDeadlineForm({
         Después de esta fecha tus invitados ya no podrán confirmar; tú sí podrás registrar respuestas.
         Si eliges una fecha que ya pasó, la confirmación se cerrará de inmediato.
       </p>
+      <fieldset className="flex flex-col gap-1">
+        <legend className="mb-1 text-body-sm font-semibold text-ink">Al confirmar, pedir también (opcional)</legend>
+        <label className="inline-flex min-h-11 items-center gap-2 text-body text-ink">
+          <input type="checkbox" name="askMessage" defaultChecked={submitted ? values.askMessage === "on" : event.rsvpAskMessage} className="size-5 accent-primary" />
+          Un mensaje para ustedes
+        </label>
+        <label className="inline-flex min-h-11 items-center gap-2 text-body text-ink">
+          <input type="checkbox" name="askDietary" defaultChecked={submitted ? values.askDietary === "on" : event.rsvpAskDietary} className="size-5 accent-primary" />
+          Restricciones alimentarias de cada asistente
+        </label>
+      </fieldset>
       <Button type="submit" loading={pending} className="self-start">
         Guardar fecha límite
       </Button>

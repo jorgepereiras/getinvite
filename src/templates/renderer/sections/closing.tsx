@@ -35,6 +35,15 @@ export function RsvpSection({ ctx, config, alt }: Props<"rsvp">) {
   const deadline = event.rsvpDeadlineLocal ? formatLocal(event.rsvpDeadlineLocal).split(" · ")[0] : null;
   const closed = ctx.now !== null && event.rsvpDeadline ? new Date(event.rsvpDeadline).getTime() <= ctx.now : false;
 
+  if (ctx.personal) {
+    return (
+      <SectionShell id={sectionAnchor("rsvp")} title={sectionTitle(ctx, "rsvp", config.title)} alt={alt} ornament={ornamentOf(ctx)}>
+        {config.intro ? <Paragraphs text={config.intro} /> : null}
+        {ctx.personal.rsvp}
+      </SectionShell>
+    );
+  }
+
   return (
     <SectionShell id={sectionAnchor("rsvp")} title={sectionTitle(ctx, "rsvp", config.title)} alt={alt} ornament={ornamentOf(ctx)}>
       {config.intro ? <Paragraphs text={config.intro} /> : null}

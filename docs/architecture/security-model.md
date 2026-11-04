@@ -124,7 +124,8 @@ Plantilla obligatoria de cada acción del panel:
 | Clickjacking | `Content-Security-Policy: frame-ancestors 'none'` (+ `X-Frame-Options: DENY`) |
 | Exposición de datos bancarios | Solo en la respuesta de `get_invitation_by_token` (D-06) |
 | Vistas previas de WhatsApp | Metadatos OG solo a nivel de evento (título, imagen de portada); nunca nombre del grupo |
-| Aperturas falsas | Registro desde cliente (ADR-019) + rate limit; el indicador es orientativo |
+| Aperturas falsas | Registro en el servidor al renderizar `/i/{token}` (0019) + límite de visitas por IP; el indicador es orientativo |
+| Abuso del RSVP del invitado (0019) | zod + honeypot + límite por enlace e IP (HMAC con `IP_HASH_SECRET`) + reglas en la base; reintentos idempotentes; si el limitador falla se permite (registrado) y la base sigue validando. Detalle: `rsvp.md` |
 
 ## 9. Cabeceras de seguridad (configuradas en `next.config.ts` → `headers()`)
 

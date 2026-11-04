@@ -27,9 +27,9 @@ const FILTERS: { id: Filter; label: string; test: (group: GroupListItem) => bool
  * mayúsculas), filtros con conteo y "Cargar más" de 50 en 50. Los datos del
  * evento ya están en memoria (≤ 1000 pases), por lo que filtrar es inmediato.
  */
-export function GuestList({ data, baseHref }: { data: GuestListData; baseHref: string }) {
+export function GuestList({ data, baseHref, initialFilter }: { data: GuestListData; baseHref: string; initialFilter?: string }) {
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = useState<Filter>(FILTERS.some((item) => item.id === initialFilter) ? (initialFilter as Filter) : "all");
   const [label, setLabel] = useState("");
   const [limit, setLimit] = useState(PAGE);
   const deferredQuery = useDeferredValue(query);

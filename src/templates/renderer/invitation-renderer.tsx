@@ -1,7 +1,7 @@
 import { type CSSProperties, type ReactNode } from "react";
 import { type InvitationModel } from "../schema/invitation";
 import { type ParsedSection } from "../schema/sections";
-import { type RenderContext, type RenderMode, sectionAnchor } from "./context";
+import { type PersonalContext, type RenderContext, type RenderMode, sectionAnchor } from "./context";
 import { FloatingNavReveal } from "./floating-nav-reveal";
 import { SectionBoundary } from "./section-boundary";
 import { CoupleOrHostSection, DressCodeSection, EventDetailsSection, IntroSection, StorySection } from "./sections/content";
@@ -22,6 +22,7 @@ export function InvitationRenderer({
   now,
   fontClassName = "",
   banner,
+  personal,
 }: {
   model: InvitationModel;
   mode: RenderMode;
@@ -30,8 +31,10 @@ export function InvitationRenderer({
   fontClassName?: string;
   /** Aviso superior (vista previa, demostración). */
   banner?: ReactNode;
+  /** Enlace personal del grupo (saludo, confirmación, datos bancarios). */
+  personal?: PersonalContext;
 }) {
-  const ctx: RenderContext = { model, mode, mediaBaseUrl, now };
+  const ctx: RenderContext = { model, mode, mediaBaseUrl, now, personal };
   const { style } = model.template;
   const hero = model.sections.find((section) => section.type === "hero");
   const footer = model.sections.find((section) => section.type === "footer");
@@ -56,6 +59,7 @@ export function InvitationRenderer({
       {hero ? <Section section={hero} ctx={ctx} alt={false} /> : null}
       {/* Secciones a todo el ancho (fondos alternos); cada una limita su ancho de lectura. */}
       <main id="contenido">
+        {personal ? <Greeting personal={personal} /> : null}
         {body.map((section, index) => (
           <Section key={section.id} section={section} ctx={ctx} alt={index % 2 === 1} />
         ))}
@@ -63,6 +67,21 @@ export function InvitationRenderer({
       {footer ? <Section section={footer} ctx={ctx} alt={false} /> : null}
       {navTargets.length > 0 ? <FloatingNav targets={navTargets} /> : null}
     </div>
+  );
+}
+
+/** Saludo personal (I-01): nombre del grupo y lugares reservados. */
+function Greeting({ personal }: { personal: PersonalContext }) {
+  return (
+    <section aria-label="Tu invitación" className="inv-section px-5 text-center" data-testid="group-greeting">
+      <div className="mx-auto flex max-w-[640px] flex-col items-center gap-2">
+        <p className="inv-label">Con cariño para</p>
+        <p className="inv-display text-[2rem] leading-tight text-balance">{personal.groupName}</p>
+        <p className="inv-muted">
+          Hemos reservado {personal.passes} {personal.passes === 1 ? "lugar" : "lugares"} en tu honor
+        </p>
+      </div>
+    </section>
   );
 }
 

@@ -21,7 +21,7 @@ import { eventIdSchema } from "../schemas";
  */
 
 const EVENT_COLUMNS =
-  "id, organization_id, type, name, slug, status, timezone, starts_at_local, starts_at, rsvp_deadline_local, rsvp_deadline, template_id, description, published_at, archived_at, version, created_at" as const;
+  "id, organization_id, type, name, slug, status, timezone, starts_at_local, starts_at, rsvp_deadline_local, rsvp_deadline, rsvp_ask_message, rsvp_ask_dietary, template_id, description, published_at, archived_at, version, created_at" as const;
 
 export type EventDTO = {
   id: string;
@@ -35,6 +35,8 @@ export type EventDTO = {
   startsAt: string;
   rsvpDeadlineLocal: string | null;
   rsvpDeadline: string | null;
+  rsvpAskMessage: boolean;
+  rsvpAskDietary: boolean;
   templateId: string | null;
   description: string | null;
   publishedAt: string | null;
@@ -73,6 +75,8 @@ type EventRow = {
   starts_at: string;
   rsvp_deadline_local: string | null;
   rsvp_deadline: string | null;
+  rsvp_ask_message: boolean;
+  rsvp_ask_dietary: boolean;
   template_id: string | null;
   description: string | null;
   published_at: string | null;
@@ -94,6 +98,8 @@ function toEventDTO(row: EventRow): EventDTO {
     startsAt: row.starts_at,
     rsvpDeadlineLocal: row.rsvp_deadline_local,
     rsvpDeadline: row.rsvp_deadline,
+    rsvpAskMessage: row.rsvp_ask_message,
+    rsvpAskDietary: row.rsvp_ask_dietary,
     templateId: row.template_id,
     description: row.description,
     publishedAt: row.published_at,

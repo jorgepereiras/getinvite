@@ -159,6 +159,7 @@ function GuestRow({
         {!named ? <Badge>Acompañante</Badge> : null}
         <Badge tone={status.tone}>{status.label}</Badge>
       </div>
+      {guest.dietaryNotes ? <p className="text-body-sm text-ink-muted">Restricciones: {guest.dietaryNotes}</p> : null}
       {homonyms.length ? (
         <p className="text-body-sm text-warning">
           ⚠ También hay alguien con este nombre en {homonyms.map((name) => `“${name}”`).join(", ")}. Si es la misma persona, elimínala de un grupo.

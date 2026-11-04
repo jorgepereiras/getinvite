@@ -2,6 +2,7 @@ import { splitLocal } from "@/features/events/domain/datetime";
 import { type SectionConfigMap } from "../../schema/sections";
 import { type RenderContext, sectionAnchor, sectionTitle } from "../context";
 import { ExternalButton, Paragraphs, SectionShell } from "../primitives";
+import { CopyValue } from "../copy-value";
 
 type Props<T extends keyof SectionConfigMap> = { ctx: RenderContext; config: SectionConfigMap[T]; alt: boolean };
 
@@ -74,7 +75,8 @@ export function LocationSection({ ctx, config, alt }: Props<"location">) {
  */
 export function GiftRegistrySection({ ctx, config, alt }: Props<"gift_registry">) {
   const { giftRegistries } = ctx.model;
-  if (giftRegistries.length === 0 && !config.intro && !config.envelopeText) return null;
+  const bankAccounts = ctx.personal?.bankAccounts ?? [];
+  if (giftRegistries.length === 0 && bankAccounts.length === 0 && !config.intro && !config.envelopeText) return null;
   return (
     <SectionShell id={sectionAnchor("gift_registry")} title={sectionTitle(ctx, "gift_registry", config.title)} alt={alt} ornament={ornamentOf(ctx)}>
       {config.intro ? <Paragraphs text={config.intro} /> : null}
@@ -86,6 +88,19 @@ export function GiftRegistrySection({ ctx, config, alt }: Props<"gift_registry">
               <ExternalButton href={registry.url} variant="outline">
                 Ver mesa
               </ExternalButton>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {bankAccounts.length > 0 ? (
+        <ul className="flex w-full flex-col gap-4" data-testid="bank-accounts">
+          {bankAccounts.map((account) => (
+            <li key={account.id} className="inv-card flex flex-col items-center gap-1">
+              <span className="inv-label">{account.bankName}</span>
+              <span className="font-semibold">{account.holderName}</span>
+              {account.clabe ? <CopyValue label="CLABE" value={account.clabe} /> : null}
+              {account.accountNumber ? <CopyValue label="Cuenta" value={account.accountNumber} /> : null}
+              {account.notes ? <span className="inv-muted text-[0.9375rem]">{account.notes}</span> : null}
             </li>
           ))}
         </ul>

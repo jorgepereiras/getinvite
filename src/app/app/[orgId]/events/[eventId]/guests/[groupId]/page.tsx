@@ -13,6 +13,7 @@ import {
   deleteGroup,
   deleteGuest,
   moveGuest,
+  recordGroupRsvp,
   regenerateGroupLink,
   saveGuest,
   setPrimaryGuest,
@@ -20,6 +21,7 @@ import {
 } from "@/features/guests/actions";
 import { GroupForm } from "@/features/guests/components/group-form";
 import { GroupGuests } from "@/features/guests/components/group-guests";
+import { OrganizerRsvp } from "@/features/guests/components/organizer-rsvp";
 import { DeleteGroupAction, GroupLinkPanel } from "@/features/guests/components/group-link-actions";
 import { getGroupDetail, getGuestList } from "@/features/guests/data";
 import { freePasses, GROUP_STATE } from "@/features/guests/domain/labels";
@@ -116,6 +118,19 @@ async function Group({ params }: Pick<PageProps<"/app/[orgId]/events/[eventId]/g
                 setPrimary: setPrimaryGuest.bind(null, org),
                 move: moveGuest.bind(null, org),
               }}
+            />
+          </Card>
+
+          <Card className="flex flex-col gap-4">
+            <h3 className="text-title font-semibold text-ink">Confirmación</h3>
+            <OrganizerRsvp
+              eventId={access.event.id}
+              groupId={group.id}
+              passes={group.passes}
+              guests={group.guests}
+              history={group.history}
+              canEdit={canEdit}
+              action={recordGroupRsvp.bind(null, org)}
             />
           </Card>
 

@@ -13,16 +13,17 @@ import { logPlatformAccess } from "@/lib/auth/platform";
 export const metadata: Metadata = { title: "Invitados" };
 
 /** P-11 Invitados: owner/editor gestionan; viewer consulta. */
-export default function GuestsPage({ params }: PageProps<"/app/[orgId]/events/[eventId]/guests">) {
+export default function GuestsPage({ params, searchParams }: PageProps<"/app/[orgId]/events/[eventId]/guests">) {
   return (
     <Suspense fallback={<GuestsSkeleton />}>
-      <Guests params={params} />
+      <Guests params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Guests({ params }: Pick<PageProps<"/app/[orgId]/events/[eventId]/guests">, "params">) {
+async function Guests({ params, searchParams }: Pick<PageProps<"/app/[orgId]/events/[eventId]/guests">, "params" | "searchParams">) {
   const { orgId, eventId } = await params;
+  const { estado } = await searchParams;
   const access = await requireEventAccess(orgId, eventId);
   if (access.organization.supportMode) {
     await logPlatformAccess("support.view_guests", { organizationId: access.organization.id, entity: "events", entityId: access.event.id });
@@ -79,7 +80,7 @@ async function Guests({ params }: Pick<PageProps<"/app/[orgId]/events/[eventId]/
           }
         />
       ) : (
-        <GuestList data={data} baseHref={base} />
+        <GuestList data={data} baseHref={base} initialFilter={typeof estado === "string" ? estado : undefined} />
       )}
     </section>
   );

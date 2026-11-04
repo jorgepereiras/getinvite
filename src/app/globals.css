@@ -210,6 +210,42 @@
   [data-invitation] .inv-alt {
     background-color: var(--inv-surface-alt);
   }
+  /* Formulario de confirmación (F-11) */
+  [data-invitation] .inv-input {
+    width: 100%;
+    min-height: 48px;
+    padding: 0.625rem 0.875rem;
+    background-color: var(--inv-bg);
+    color: var(--inv-text);
+    border: 1px solid var(--inv-line);
+    border-radius: calc(var(--inv-radius) * 0.6);
+    font-size: 1rem;
+  }
+  [data-invitation] .inv-choice {
+    display: inline-flex;
+    flex: 1;
+    min-height: 48px;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    padding-inline: 1rem;
+    border: 1.5px solid var(--inv-line);
+    border-radius: 999px;
+    font-weight: 600;
+    background-color: var(--inv-bg);
+    color: var(--inv-text);
+  }
+  [data-invitation] .inv-choice[aria-pressed="true"] {
+    border-color: var(--inv-accent);
+    background-color: var(--inv-accent);
+    color: var(--inv-accent-contrast);
+  }
+  [data-invitation] .inv-notice {
+    border-radius: calc(var(--inv-radius) * 0.6);
+    border: 1px solid var(--inv-accent);
+    padding: 0.75rem 1rem;
+    text-align: left;
+  }
   [data-invitation] :focus-visible {
     outline: 2px solid var(--inv-accent);
     outline-offset: 3px;

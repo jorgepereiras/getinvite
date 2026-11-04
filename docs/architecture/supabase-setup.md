@@ -90,8 +90,9 @@ Si prefieres, comparte conmigo solo la **Project URL** y la **Publishable key** 
 | `20261105090001_guests_module.sql` | `guests.is_primary`, duplicados por grupo, `set_primary_guest`, `move_guest`, `regenerate_group_token`, `import_guest_groups`, `get_group_invitation` (service_role), `private.public_event_payload` (ver `guests.md`) |
 | `20261105120001_platform_admin.sql` | Superadmin con MFA (`is_platform_admin`), auxiliares RLS ampliados, `platform_audit_log` + trigger de auditoría, RPC `log_platform_access`, `get_my_platform_role`, `admin_overview`, `admin_search_*` (ver `platform-admin.md`) |
 | `20261105150001_client_provisioning.sql` | Solo el superadmin crea eventos; `profiles.must_change_password` + `complete_password_change`; suscripción por evento: `event_subscription_history`, `admin_set_event_subscription`, `admin_event_subscriptions` (ver `platform-admin.md` §4–5) |
+| `20261105180001_rsvp.sql` | `check_rate_limit`/`purge_rate_limit_buckets`, `rsvp_responses.client_submission_id`, `private.apply_group_rsvp`, `submit_group_rsvp` (service_role), `set_group_rsvp`, `register_invitation_open`, `get_group_invitation` ampliada (ver `rsvp.md`) |
 
-**Pendientes por diseño** (se agregarán en la iteración de cada funcionalidad, con sus pruebas): RPC públicas de invitación y RSVP, `set_group_rsvp`, `review_open_rsvp`, `accept_organization_invitation`, `operator_search_events`, `check_rate_limit`.
+**Pendientes por diseño** (se agregarán en la iteración de cada funcionalidad, con sus pruebas): RSVP abierto (`submit_open_rsvp`, `review_open_rsvp`), `accept_organization_invitation`.
 
 ### Cómo aplicarlas a un proyecto Supabase Free
 
