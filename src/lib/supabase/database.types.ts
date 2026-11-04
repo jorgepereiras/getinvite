@@ -336,6 +336,54 @@ export type Database = {
           },
         ]
       }
+      event_subscription_history: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          enabled_until: string | null
+          event_id: string
+          id: number
+          notes: string | null
+          reference: string | null
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          enabled_until?: string | null
+          event_id: string
+          id?: never
+          notes?: string | null
+          reference?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          enabled_until?: string | null
+          event_id?: string
+          id?: never
+          notes?: string | null
+          reference?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_subscription_history_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "event_stats"
+            referencedColumns: ["event_id"]
+          },
+          {
+            foreignKeyName: "event_subscription_history_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       events: {
         Row: {
           archived_at: string | null
@@ -975,6 +1023,7 @@ export type Database = {
           full_name: string
           id: string
           last_organization_id: string | null
+          must_change_password: boolean
           updated_at: string
         }
         Insert: {
@@ -983,6 +1032,7 @@ export type Database = {
           full_name: string
           id: string
           last_organization_id?: string | null
+          must_change_password?: boolean
           updated_at?: string
         }
         Update: {
@@ -991,6 +1041,7 @@ export type Database = {
           full_name?: string
           id?: string
           last_organization_id?: string | null
+          must_change_password?: boolean
           updated_at?: string
         }
         Relationships: [
@@ -1169,6 +1220,16 @@ export type Database = {
       }
     }
     Functions: {
+      admin_event_subscriptions: {
+        Args: { p_organization_id: string }
+        Returns: {
+          enabled_until: string
+          event_id: string
+          history: Json
+          is_enabled: boolean
+          reference: string
+        }[]
+      }
       admin_overview: { Args: never; Returns: Json }
       admin_search_organizations: {
         Args: { p_limit?: number; p_query?: string }
@@ -1196,6 +1257,17 @@ export type Database = {
           organizations: Json
         }[]
       }
+      admin_set_event_subscription: {
+        Args: {
+          p_active: boolean
+          p_event_id: string
+          p_notes?: string
+          p_reference?: string
+          p_until?: string
+        }
+        Returns: Json
+      }
+      complete_password_change: { Args: never; Returns: undefined }
       create_initial_organization: { Args: { p_name: string }; Returns: string }
       get_group_invitation: { Args: { p_token: string }; Returns: Json }
       get_invitation_preview: { Args: { p_event_id: string }; Returns: Json }

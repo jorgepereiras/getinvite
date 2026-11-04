@@ -4,6 +4,7 @@ import { type Database } from "@/lib/supabase/database.types";
 import {
   adminClient,
   anonClient,
+  createTestEvent,
   createTestUser,
   deleteTestUsers,
   freshSignedInClient,
@@ -42,13 +43,7 @@ describeIf("superadministrador (Supabase real)", () => {
     if (grantError) throw grantError;
 
     const owner = await signedInClient(env, client);
-    const event = await owner
-      .from("events")
-      .insert({ organization_id: client.organizationId, type: "wedding", name: "Boda cliente", slug: `sa-${RUN}`, timezone: "America/Mexico_City", starts_at_local: `${nextYear}-06-14T18:00` })
-      .select("id")
-      .single();
-    if (event.error) throw event.error;
-    eventId = event.data.id;
+    eventId = await createTestEvent(env, { organization_id: client.organizationId, type: "wedding", name: "Boda cliente", slug: `sa-${RUN}`, timezone: "America/Mexico_City", starts_at_local: `${nextYear}-06-14T18:00` });
     const group = await owner.from("guest_groups").insert({ event_id: eventId, name: "Familia Cliente", passes: 2, internal_notes: "nota privada" }).select("id").single();
     if (group.error) throw group.error;
     groupId = group.data.id;
@@ -141,5 +136,44 @@ describeIf("superadministrador (Supabase real)", () => {
       { group_id: groupId, event_id: eventId, full_name: "Persona Tres" },
     ]);
     expect(extra.error?.message).toBe("NAMED_EXCEEDS_PASSES");
+  });
+
+  describe("alta de clientes y suscripción por evento (0018)", () => {
+    it("el superadmin (aal2) crea eventos en una organización ajena sin ser miembro; el cliente y el superadmin sin MFA no", async () => {
+      const fields = { organization_id: client.organizationId, type: "xv" as const, timezone: "America/Mexico_City", starts_at_local: `${nextYear}-09-20T19:00` };
+      expect((await (await signedInClient(env, client)).from("events").insert({ ...fields, name: "Propio", slug: `propio-${RUN}` })).error).not.toBeNull();
+      expect((await aal1.from("events").insert({ ...fields, name: "Sin MFA", slug: `sinmfa-${RUN}` })).error).not.toBeNull();
+      const created = await aal2.from("events").insert({ ...fields, name: "XV de Cliente", slug: `xv-sa-${RUN}` }).select("id").single();
+      expect(created.error).toBeNull();
+      const members = await adminClient(env).from("organization_members").select("user_id").eq("organization_id", client.organizationId);
+      expect(members.data?.map((row) => row.user_id)).toEqual([client.id]);
+      const mine = await (await signedInClient(env, client)).from("events").select("id").eq("id", created.data!.id);
+      expect(mine.data).toHaveLength(1);
+    });
+
+    it("suscripción: activar, renovar, cancelar e historial solo para el superadmin", async () => {
+      const until = new Date(Date.now() + 90 * 86400_000).toISOString();
+      expect((await (await signedInClient(env, client)).rpc("admin_set_event_subscription", { p_event_id: eventId, p_active: true, p_until: until })).error?.message).toBe("NOT_FOUND");
+      expect((await aal2.rpc("admin_set_event_subscription", { p_event_id: eventId, p_active: true, p_until: new Date(Date.now() - 86400_000).toISOString() })).error?.message).toBe("INVALID_SUBSCRIPTION_DATE");
+      expect((await aal2.rpc("admin_set_event_subscription", { p_event_id: eventId, p_active: true, p_until: until, p_reference: "Transferencia 1" })).data).toEqual({ action: "activated" });
+      expect((await aal2.rpc("admin_set_event_subscription", { p_event_id: eventId, p_active: true, p_until: until })).data).toEqual({ action: "renewed" });
+      expect((await aal2.rpc("admin_set_event_subscription", { p_event_id: eventId, p_active: false })).data).toEqual({ action: "cancelled" });
+      const subs = await aal2.rpc("admin_event_subscriptions", { p_organization_id: client.organizationId });
+      const row = subs.data?.find((item) => item.event_id === eventId);
+      expect(row?.reference).toBe("Transferencia 1");
+      expect((row?.history as { action: string }[]).map((entry) => entry.action)).toEqual(["cancelled", "renewed", "activated"]);
+      expect((await (await signedInClient(env, client)).from("event_subscription_history").select("id")).data).toEqual([]);
+      const enablement = await (await signedInClient(env, client)).from("event_enablements").select("is_enabled").eq("event_id", eventId).single();
+      expect(enablement.data?.is_enabled).toBe(false);
+    });
+
+    it("contraseña temporal: el cliente lee la marca, no la edita y la limpia solo con complete_password_change", async () => {
+      await adminClient(env).from("profiles").update({ must_change_password: true }).eq("id", client.id);
+      const own = await signedInClient(env, client);
+      expect((await own.from("profiles").select("must_change_password").eq("id", client.id).single()).data?.must_change_password).toBe(true);
+      expect((await own.from("profiles").update({ must_change_password: false } as never).eq("id", client.id)).error).not.toBeNull();
+      expect((await own.rpc("complete_password_change")).error).toBeNull();
+      expect((await own.from("profiles").select("must_change_password").eq("id", client.id).single()).data?.must_change_password).toBe(false);
+    });
   });
 });

@@ -257,6 +257,11 @@
 - **Reemplaza:** D-01 (habilitación por evento) y F-03 (operador mínimo); incorpora suscripciones con cobro externo al MVP.
 - **Decisión (aprobada 2026-11-05):** superadmin con acceso total vía los auxiliares RLS centrales, MFA TOTP obligatoria (`aal2`), bitácora de auditoría de solo inserción, modo soporte en el panel, panel `/admin`; catálogo de planes editable y suscripciones con vigencia asignadas manualmente; alta de clientes con enlace de invitación copiable (`generateLink`); F-02 completa. SA-01 a SA-06 con la recomendación. Detalle: `platform-admin.md`.
 - **Consecuencias:** la política de privacidad debe informar el acceso de soporte; la clave secreta se usa también en un módulo `server-only` de `platform-admin`, restringido por ESLint.
+- **Actualización (2026-11-05):**
+  - el alta de clientes entrega **usuario y contraseña temporal**, con cambio obligatorio al primer inicio de sesión (en lugar del enlace copiable);
+  - **solo el superadmin crea eventos** (los clientes configuran los suyos);
+  - la suscripción es **unitaria por evento** (vigencia + referencia de pago + historial sobre `event_enablements`) en lugar de planes por organización.
+  - Migración 0018. Detalle: `platform-admin.md` §4–5.
 
 ---
 

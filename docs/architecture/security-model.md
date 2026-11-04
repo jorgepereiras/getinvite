@@ -93,6 +93,7 @@ La *secret key* **no** se usa en: panel de organizador, panel de operador, subid
 - Mensajes genéricos en login/registro/recuperación (no revelar existencia de cuentas).
 - La política de contraseñas y la protección de contraseñas filtradas se configuran en Supabase (detalle en `docs/security/`).
 - **Superadministrador (ADR-032):** MFA TOTP obligatoria; el acceso total solo existe con sesión `aal2` (verificado en la base). `/admin` responde 404 a quien no tiene el rol; sin MFA redirige a `/admin/mfa`. Modo soporte con aviso fijo y bitácora de solo inserción (escrituras por trigger; lecturas de invitados, grupos y cuentas bancarias registradas por el servidor). El rol se asigna con `npm run admin:grant` (clave secreta) y nunca desde la API pública.
+- **Alta de clientes (ADR-032, 0018):** el superadmin crea usuarios con la API administrativa de Auth desde `src/lib/supabase/admin.ts` (clave secreta, `server-only`, importable solo desde `src/features/platform-admin` por ESLint). Las contraseñas temporales se generan con `crypto.getRandomValues` (~85 bits), se muestran una sola vez y no se guardan; el cliente debe reemplazarlas al primer inicio de sesión (`must_change_password`). Solo el superadmin crea eventos (RLS).
 
 ## 7. Server Actions y Route Handlers
 

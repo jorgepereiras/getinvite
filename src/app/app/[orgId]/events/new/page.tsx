@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeftIcon } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -23,8 +24,9 @@ export default function NewEventPage({ params }: PageProps<"/app/[orgId]/events/
 
 async function NewEvent({ params }: Pick<PageProps<"/app/[orgId]/events/new">, "params">) {
   const { orgId } = await params;
-  // Solo owner/editor; un viewer recibe 404.
+  // ADR-032: los eventos los crea solo el superadmin (modo soporte); los clientes reciben 404.
   const access = await requireOrganizationAccess(orgId, ["owner", "editor"]);
+  if (!access.supportMode) notFound();
   const suggested = new Set(SUGGESTED_TIMEZONES.map((zone) => zone.id));
   const allTimezones = Intl.supportedValuesOf("timeZone").filter((zone) => !suggested.has(zone));
 

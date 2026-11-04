@@ -11,7 +11,12 @@ export const metadata: Metadata = { title: "Organizaciones" };
 export default function AdminOrganizationsPage({ searchParams }: PageProps<"/admin/organizations">) {
   return (
     <>
-      <PageTitle title="Organizaciones" subtitle="Busca por nombre, correo del propietario o nombre/enlace de un evento." />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <PageTitle title="Organizaciones" subtitle="Busca por nombre, correo del propietario o nombre/enlace de un evento." />
+        <Link href="/admin/clients/new" className="inline-flex h-11 items-center justify-center rounded-md bg-primary px-5 font-semibold text-white">
+          + Nuevo cliente
+        </Link>
+      </div>
       <Suspense fallback={<Skeleton className="h-96 w-full" />}>
         <Results searchParams={searchParams} />
       </Suspense>

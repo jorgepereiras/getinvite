@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildInvitationModel } from "@/templates/schema/invitation";
 import {
   adminClient,
+  createTestEvent,
   createTestUser,
   deleteTestUsers,
   readTestEnv,
@@ -53,13 +54,7 @@ describeIf("editor de invitaciones (Supabase real)", () => {
     users.push(owner, viewer, stranger);
     await adminClient(env).from("organization_members").insert({ organization_id: owner.organizationId, user_id: viewer.id, role: "viewer" });
     const client = await signedInClient(env, owner);
-    const { data, error } = await client
-      .from("events")
-      .insert({ organization_id: owner.organizationId, type: "wedding", name: "Boda editor", slug, timezone: "America/Mexico_City", starts_at_local: `${nextYear}-06-14T18:00` })
-      .select("id")
-      .single();
-    if (error) throw error;
-    eventId = data.id;
+    eventId = await createTestEvent(env, { organization_id: owner.organizationId, type: "wedding", name: "Boda editor", slug, timezone: "America/Mexico_City", starts_at_local: `${nextYear}-06-14T18:00` });
     await client.from("events").update({ template_id: "romantic", rsvp_deadline_local: `${nextYear}-05-15T23:59` }).eq("id", eventId);
     await client.from("event_locations").insert({ event_id: eventId, name: "Jardín", address: "Calle 123 abc" });
     rows = (await client.from("event_sections").select("id, type, is_visible, sort_order").eq("event_id", eventId).order("sort_order")).data!;

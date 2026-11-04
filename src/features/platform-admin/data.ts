@@ -86,6 +86,17 @@ export async function searchUsers(query: string): Promise<AdminUserRow[]> {
   }));
 }
 
+const historySchema = z.array(
+  z.object({
+    action: z.string(),
+    enabledUntil: z.string().nullable(),
+    reference: z.string().nullable(),
+    notes: z.string().nullable(),
+    createdAt: z.string(),
+    actorEmail: z.string().nullable(),
+  }),
+);
+
 export type AdminOrganizationDetail = {
   id: string;
   name: string;
@@ -97,7 +108,14 @@ export type AdminOrganizationDetail = {
     slug: string;
     status: EventStatus;
     startsAtLocal: string;
+    timezone: string;
     enabled: boolean;
+    subscription: {
+      isEnabled: boolean;
+      enabledUntil: string | null;
+      reference: string | null;
+      history: { action: string; enabledUntil: string | null; reference: string | null; notes: string | null; createdAt: string; actorEmail: string | null }[];
+    };
     groups: number;
     passes: number;
     attending: number;
@@ -114,7 +132,7 @@ export async function getOrganizationDetail(organizationId: string): Promise<Adm
     supabase.from("organization_members").select("user_id, role, profiles!inner(email, full_name)").eq("organization_id", org.id),
     supabase
       .from("events")
-      .select("id, name, slug, status, starts_at_local, event_enablements(is_enabled)")
+      .select("id, name, slug, status, starts_at_local, timezone, event_enablements(is_enabled)")
       .eq("organization_id", org.id)
       .is("deleted_at", null)
       .order("starts_at", { ascending: true }),
@@ -127,6 +145,9 @@ export async function getOrganizationDetail(organizationId: string): Promise<Adm
     : { data: [], error: null };
   if (stats.error) throw stats.error;
   const statsById = new Map((stats.data ?? []).map((row) => [row.event_id, row]));
+  const subscriptions = await supabase.rpc("admin_event_subscriptions", { p_organization_id: org.id });
+  if (subscriptions.error) throw subscriptions.error;
+  const subById = new Map(subscriptions.data.map((row) => [row.event_id, row]));
 
   const one = <T,>(value: T | T[] | null): T | null => (Array.isArray(value) ? (value[0] ?? null) : value);
   return {
@@ -142,7 +163,14 @@ export async function getOrganizationDetail(organizationId: string): Promise<Adm
         slug: row.slug,
         status: row.status,
         startsAtLocal: row.starts_at_local,
+        timezone: row.timezone,
         enabled: one(row.event_enablements)?.is_enabled ?? false,
+        subscription: {
+          isEnabled: subById.get(row.id)?.is_enabled ?? false,
+          enabledUntil: subById.get(row.id)?.enabled_until ?? null,
+          reference: subById.get(row.id)?.reference ?? null,
+          history: historySchema.catch([]).parse(subById.get(row.id)?.history ?? []),
+        },
         groups: Number(stats?.groups_total ?? 0),
         passes: Number(stats?.passes_total ?? 0),
         attending: Number(stats?.people_attending ?? 0),

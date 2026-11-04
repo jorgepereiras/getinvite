@@ -13,6 +13,9 @@ const ACTION_LABELS: Record<string, string> = {
   "support.view_bank_accounts": "Vio datos bancarios (editor)",
   "admin.view_organization": "Vio el detalle de la organización",
   "admin.view_user": "Vio el detalle de un usuario",
+  "admin.create_client": "Dio de alta un cliente",
+  "admin.create_event": "Creó un evento para el cliente",
+  "admin.reset_password": "Generó una contraseña temporal",
 };
 
 /** Bitácora de solo lectura (nadie puede editarla ni borrarla). */

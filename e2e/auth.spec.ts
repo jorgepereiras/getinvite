@@ -63,7 +63,7 @@ test.describe("inicio de sesión", () => {
     await signIn(page, owner.email, owner.password);
     await expect(page).toHaveURL(new RegExp(`/app/${owner.organizationId}$`));
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hola, Prueba");
-    await expect(page.getByText("Tu primera celebración empieza aquí")).toBeVisible();
+    await expect(page.getByText("Tu evento está en preparación")).toBeVisible();
 
     // Con sesión, /login redirige al panel (la última redirección es por streaming:
     // en desarrollo la primera compilación puede tardar más de 5 s).
@@ -119,15 +119,11 @@ test.describe("aislamiento", () => {
 });
 
 test.describe("registro", () => {
-  test("muestra errores de validación sin crear la cuenta", async ({ page }) => {
+  test("el registro público está cerrado (las cuentas las crea el superadmin)", async ({ page }) => {
+    await page.goto("/login");
+    await expect(page.getByRole("link", { name: "Crear cuenta" })).toHaveCount(0);
     await page.goto("/signup");
-    await page.getByLabel("Tu nombre").fill("A");
-    await page.getByLabel("Correo electrónico").fill("mal");
-    await page.getByRole("textbox", { name: "Contraseña", exact: true }).fill("corta");
-    await page.getByRole("button", { name: "Crear cuenta" }).click();
-    await expect(page.getByText("Escribe al menos 2 caracteres.").first()).toBeVisible();
-    await expect(page.getByText("Escribe un correo electrónico válido.")).toBeVisible();
-    await expect(page.getByText("Debes aceptar los términos y el aviso de privacidad.")).toBeVisible();
-    await expect(page).toHaveURL(/\/signup$/);
+    await expect(page.getByRole("heading", { name: "El registro está cerrado" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Crear cuenta" })).toHaveCount(0);
   });
 });

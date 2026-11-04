@@ -3,6 +3,7 @@ import { buildInvitationModel } from "@/templates/schema/invitation";
 import {
   adminClient,
   anonClient,
+  createTestEvent,
   createTestUser,
   deleteTestUsers,
   readTestEnv,
@@ -33,21 +34,15 @@ describeIf("motor de invitaciones (Supabase real)", () => {
     stranger = await createTestUser(env, "inv-otro");
     users.push(owner, stranger);
     const client = await signedInClient(env, owner);
-    const { data, error } = await client
-      .from("events")
-      .insert({
-        organization_id: owner.organizationId,
-        type: "wedding",
-        name: "NOMBRE-INTERNO-PRIVADO",
-        slug,
-        timezone: "America/Mexico_City",
-        starts_at_local: `${nextYear}-06-14T18:00`,
-        description: "DESCRIPCION-PRIVADA",
-      })
-      .select("id")
-      .single();
-    if (error) throw error;
-    eventId = data.id;
+    eventId = await createTestEvent(env, {
+      organization_id: owner.organizationId,
+      type: "wedding",
+      name: "NOMBRE-INTERNO-PRIVADO",
+      slug,
+      timezone: "America/Mexico_City",
+      starts_at_local: `${nextYear}-06-14T18:00`,
+      description: "DESCRIPCION-PRIVADA",
+    });
     await client.from("event_sections").update({ content: { title: "Ana & Diego" } }).eq("event_id", eventId).eq("type", "hero");
     await client
       .from("event_sections")

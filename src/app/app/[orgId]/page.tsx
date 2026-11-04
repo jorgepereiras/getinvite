@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getMyProfile } from "@/features/account/data";
 import { EventCard } from "@/features/events/components/event-card";
 import { listOrganizationEvents } from "@/features/events/data/queries";
-import { hasRole, requireOrganizationAccess } from "@/features/organizations/data/queries";
+import { requireOrganizationAccess } from "@/features/organizations/data/queries";
 
 export const metadata: Metadata = { title: "Mis eventos" };
 
@@ -29,7 +29,8 @@ async function OrganizationHome({ params, searchParams }: Pick<PageProps<"/app/[
   const [profile, events] = await Promise.all([getMyProfile(), listOrganizationEvents(access.id)]);
   const { password } = await searchParams;
   const firstName = profile.fullName.split(" ")[0] ?? profile.fullName;
-  const canCreate = hasRole(access, ["owner", "editor"]);
+  // ADR-032: los eventos los crea el equipo de getinvite (superadmin en modo soporte).
+  const canCreate = access.supportMode === true;
   const active = events.filter((event) => event.status !== "archived");
   const archived = events.filter((event) => event.status === "archived");
   const newEventHref = `/app/${access.id}/events/new`;
@@ -54,16 +55,16 @@ async function OrganizationHome({ params, searchParams }: Pick<PageProps<"/app/[
       {events.length === 0 ? (
         <EmptyState
           illustration={<RingsIllustration />}
-          title="Tu primera celebración empieza aquí"
+          title={canCreate ? "Esta organización aún no tiene eventos" : "Tu evento está en preparación"}
           description={
             canCreate
-              ? "Crea tu evento, elige un diseño y compártelo en minutos."
-              : "Cuando se cree un evento en esta organización, podrás consultarlo aquí."
+              ? "Crea el evento contratado por el cliente."
+              : "Cuando el equipo de getinvite dé de alta tu evento, aparecerá aquí para que configures tu invitación."
           }
           action={
             canCreate ? (
               <LinkButton href={newEventHref} variant="primary">
-                Crear mi primer evento
+                Crear evento
               </LinkButton>
             ) : undefined
           }

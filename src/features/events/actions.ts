@@ -68,7 +68,8 @@ export async function createEvent(
   let eventId: string;
   try {
     const access = await getOrganizationAccess(organizationId);
-    if (!access || !hasRole(access, ["owner", "editor"])) return fail("FORBIDDEN", NO_PERMISSION);
+    // ADR-032: solo el superadmin (modo soporte) crea eventos; la base lo exige también.
+    if (!access?.supportMode) return fail("FORBIDDEN", "Los eventos los crea el equipo de getinvite.");
 
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase

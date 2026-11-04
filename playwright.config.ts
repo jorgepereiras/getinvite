@@ -12,6 +12,8 @@ export default defineConfig({
   retries: 0,
   reporter: [["list"]],
   timeout: 45_000,
+  // El servidor de desarrollo compila cada ruta la primera vez que se visita.
+  expect: { timeout: 10_000 },
   globalSetup: "./e2e/global-setup.ts",
   globalTeardown: "./e2e/global-teardown.ts",
   use: {

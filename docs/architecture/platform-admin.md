@@ -44,37 +44,36 @@ Interfaz utilitaria (excepción de estilo ya aprobada para P-20), responsive.
 
 **Clave secreta:** las operaciones de Auth (crear usuario, generar enlaces, bloquear, listar usuarios) requieren la API administrativa. Se crea `src/lib/supabase/admin.ts` (`server-only`), permitido por la regla de ESLint **solo** desde `src/features/platform-admin/**`; cada acción vuelve a verificar `requirePlatformAdmin()` (sesión + tabla + `aal2`) antes de usarla.
 
-## 4. Planes y suscripciones (cobro externo)
+## 4. Suscripción unitaria por evento (cobro externo)
 
-```
-plans                      organization_subscriptions (historial)
-- id (text, p. ej. 'boda')  - id, organization_id
-- name                      - plan_id
-- description               - starts_at, ends_at (vigencia)
-- max_active_events         - status: active | cancelled  (vencida = ends_at pasado, calculado)
-- max_passes_per_event      - payment_reference, notes (privadas)
-- max_media_mb_per_event    - created_by, created_at
-- is_active (archivable)
-```
+> **Actualización 2026-11-05 (decisión del usuario):** las suscripciones son **por evento**, no por organización. Reemplaza el catálogo de planes (SA-02 y SA-04 originales). Implementado en la migración `20261105150001_client_provisioning.sql` (0018).
 
-- **Catálogo editable desde el panel** (sin planes fijos en código). Ejemplo inicial a confirmar: *Evento único* (1 evento activo, 300 pases), *Planner* (10 eventos activos, 1000 pases).
-- **Reglas** (en la base, no solo en la app):
-  - **Publicar** requiere suscripción vigente y no superar `max_active_events` (eventos publicados o pausados).
-  - Los pases del evento no superan `max_passes_per_event` (además del tope técnico de 1000).
-  - **Borradores, edición y vista previa siguen siendo libres** (como D-01).
-- **Vencimiento sin tareas programadas:** la disponibilidad pública (`private.public_event_payload`) consulta la vigencia al leer; no hace falta cron.
-- **Reemplazo de D-01:** la habilitación por evento (`event_enablements`) se retira; los eventos ya habilitados se migran a una suscripción equivalente. *(Alternativa: conservarla como excepción manual por evento.)*
+- **Modelo:** `event_enablements` (habilitación, `enabled_until` y referencia de pago por evento) + `event_subscription_history` (activó, renovó, canceló; vigencia, referencia, notas, autor; solo lectura para el superadmin).
+- **Gestión:** RPC `admin_set_event_subscription(event, activa, vigencia, referencia, notas)` (solo superadmin `aal2`) desde el detalle de la organización en `/admin`.
+- **Vigencia:** hasta el final del día elegido en la zona horaria del evento; por defecto **30 días después del evento** (SA-03).
+- **Reglas** (en la base, ya existentes):
+  - publicar exige suscripción activa y vigente (requisito `enablement` del trigger de publicación);
+  - al cancelar o vencer, el evento publicado se pausa (`enablement_after_update`) y la invitación pública deja de estar disponible (`private.public_event_payload`);
+  - borradores, edición y vista previa siguen libres.
+- Sin límites distintos por evento: rigen los generales (20 pases por grupo, 1000 por evento, 60 MB de fotos).
 
-## 5. Alta de clientes con enlace copiable (sin correo transaccional)
+## 5. Alta de clientes con usuario y contraseña
 
-1. El superadmin captura: correo, nombre, nombre de la organización y, opcionalmente, el plan.
-2. El servidor llama a `auth.admin.generateLink({ type: "invite", email, data: { full_name, organization_name } })`:
-   - crea el usuario **sin enviar correo** y devuelve un enlace de un solo uso y con vigencia;
-   - el trigger existente `handle_new_user` crea la organización con el usuario como owner;
-   - se asigna el plan.
-3. El panel muestra el enlace con "Copiar" y "Enviar por WhatsApp". El cliente lo abre, entra por `/auth/confirm` (flujo `token_hash` ya existente) y define su contraseña en una pantalla nueva "Crea tu contraseña".
-4. Enlace vencido → "Generar nuevo enlace" (mismo flujo con `type: "recovery"` si el usuario ya existe).
-5. Cuando se configure el correo (AP-02), el mismo flujo podrá enviarlo automáticamente.
+> **Actualización 2026-11-05 (decisión del usuario):** el superadmin entrega **usuario y contraseña**. Reemplaza el enlace de invitación copiable (`generateLink`).
+
+1. En `/admin/clients/new` el superadmin captura el nombre y el correo del cliente, el nombre de la organización (opcional) y el evento: tipo, nombre, fecha, hora, zona y enlace (opcional, si no se genera del nombre). Opcionalmente activa la suscripción con vigencia y referencia de pago.
+2. El servidor (`createClientAccount`, módulo `src/lib/supabase/admin.ts` con la clave secreta):
+   - genera una **contraseña temporal** (16 caracteres sin ambiguos, ~85 bits, p. ej. `Kp7v-Rt3m-Wq9x-Hb4n`);
+   - crea el usuario con el correo **confirmado**, sin enviar correos;
+   - el trigger `handle_new_user` crea su organización con el cliente como owner;
+   - marca `profiles.must_change_password`;
+   - crea el evento con la sesión del superadmin. **No queda como miembro**; la operación queda en la bitácora.
+3. El panel muestra las credenciales **una sola vez**, con "Copiar mensaje" y "Enviar por WhatsApp". No se guardan.
+4. Al entrar, `requireUser` envía al cliente a `/reset-password?inicial=1` hasta que cree su propia contraseña (`complete_password_change`).
+5. **Si el cliente olvida la contraseña:** "Nueva contraseña temporal" en el detalle de la organización. Nunca para superadmins.
+6. **Si falla la creación del evento:** se revierte el alta (organización y usuario).
+
+**Solo el superadmin crea eventos:** política `events_insert` = `is_platform_admin()`. El cliente no ve "Nuevo evento", `/app/[org]/events/new` le responde 404 y la acción `createEvent` lo rechaza. El superadmin crea eventos desde `/admin` ("Agregar evento") o con el asistente en modo soporte.
 
 ## 6. Invitaciones de miembros (F-02, ya aprobada)
 
@@ -120,15 +119,17 @@ Cada iteración con migraciones validadas (PGlite + dry-run), pruebas de integra
 | Arranque | `npm run admin:grant -- correo [--revoke]` (no retira al último) |
 | Pruebas | PGlite (30 verificaciones nuevas), integración real con TOTP (`src/test/platform-admin.integration.test.ts`), E2E (`e2e/admin.spec.ts`: 404 sin rol, login → MFA → búsqueda → modo soporte → bitácora) |
 
-Pendiente para B y C: suspender organizaciones, acciones sobre usuarios (bloquear, eliminar, enlaces), otorgar superadmin desde el panel, planes y suscripciones, F-02.
+**Alta de clientes y suscripción por evento — implementada (2026-11-05)**, migración 0018: `/admin/clients/new`, credenciales temporales con cambio obligatorio, "Agregar evento" y suscripción por evento (activar, renovar, cancelar, historial) en el detalle de la organización, "Nueva contraseña temporal" por miembro.
+
+Pendiente: suspender organizaciones (SA-05), bloquear/eliminar usuarios, otorgar superadmin desde el panel, F-02 (invitaciones de miembros).
 
 ## 9. Decisiones (aprobadas 2026-11-05 con la recomendación)
 
 | ID | Pregunta | Recomendación |
 |---|---|---|
 | SA-01 | ¿MFA obligatoria para el superadmin? | **Sí** (TOTP) |
-| SA-02 | ¿Planes iniciales y sus límites? | Catálogo editable; arrancar con *Evento único* y *Planner* (valores por confirmar) |
+| SA-02 | ~~¿Planes iniciales y sus límites?~~ | **Reemplazada (2026-11-05):** suscripción unitaria por evento, sin paquetes ni límites propios |
 | SA-03 | Al vencer el plan, ¿qué pasa con las invitaciones publicadas? | Siguen visibles hasta **30 días después de la fecha del evento**; no se pueden publicar ni crear eventos nuevos |
-| SA-04 | ¿Se retira la habilitación por evento (D-01)? | **Sí**, reemplazada por planes (con migración de lo existente) |
+| SA-04 | ¿Se retira la habilitación por evento (D-01)? | **No (2026-11-05):** se conserva y se convierte en la suscripción por evento (vigencia + referencia + historial) |
 | SA-05 | ¿Suspender una organización qué bloquea? | Panel en solo lectura para sus miembros e invitaciones públicas no disponibles |
 | SA-06 | ¿El modo soporte puede **modificar** o solo leer? | Leer y modificar (acceso total decidido), siempre auditado |

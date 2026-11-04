@@ -52,7 +52,10 @@ export type PlatformAuditAction =
   | "support.view_group"
   | "support.view_bank_accounts"
   | "admin.view_organization"
-  | "admin.view_user";
+  | "admin.view_user"
+  | "admin.create_client"
+  | "admin.create_event"
+  | "admin.reset_password";
 
 /**
  * Registra en la bitácora una lectura sensible o acción del panel. Nunca rompe

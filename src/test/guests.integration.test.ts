@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   adminClient,
   anonClient,
+  createTestEvent,
   createTestUser,
   deleteTestUsers,
   readTestEnv,
@@ -52,21 +53,8 @@ describeIf("invitados (Supabase real)", () => {
     users.push(owner, viewer, stranger);
     await adminClient(env).from("organization_members").insert({ organization_id: owner.organizationId, user_id: viewer.id, role: "viewer" });
 
-    const ownerClient = await client(owner);
-    const created = await ownerClient
-      .from("events")
-      .insert({ organization_id: owner.organizationId, type: "wedding", name: "Boda invitados", slug, timezone: "America/Mexico_City", starts_at_local: `${nextYear}-06-14T18:00` })
-      .select("id")
-      .single();
-    if (created.error) throw created.error;
-    eventId = created.data.id;
-    const other = await (await client(stranger))
-      .from("events")
-      .insert({ organization_id: stranger.organizationId, type: "xv", name: "XV ajenos", slug: `ajenos-${RUN}`, timezone: "America/Mexico_City", starts_at_local: `${nextYear}-08-01T19:00` })
-      .select("id")
-      .single();
-    if (other.error) throw other.error;
-    strangerEventId = other.data.id;
+    eventId = await createTestEvent(env, { organization_id: owner.organizationId, type: "wedding", name: "Boda invitados", slug, timezone: "America/Mexico_City", starts_at_local: `${nextYear}-06-14T18:00` });
+    strangerEventId = await createTestEvent(env, { organization_id: stranger.organizationId, type: "xv", name: "XV ajenos", slug: `ajenos-${RUN}`, timezone: "America/Mexico_City", starts_at_local: `${nextYear}-08-01T19:00` });
 
     hernandez = await createGroup(owner, eventId, "Familia Hernández", 3);
     lopez = await createGroup(owner, eventId, "Familia López", 2);

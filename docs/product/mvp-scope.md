@@ -11,7 +11,7 @@
 | Enlace genérico | **Configurable por evento**: solo visualización por defecto; el RSVP abierto es opcional y sus respuestas quedan "por revisar". |
 | Administradores | Varios miembros por organización con roles **owner / editor / viewer**. |
 | Tipos de evento | Boda y XV años. |
-| D-01 Habilitación | **Reemplazada por ADR-032 (planes con vigencia asignados por el superadmin).** Texto original: Registro libre; edición y vista previa ilimitadas en borrador; **publicar** requiere habilitación **por evento** por un operador desde un panel interno mínimo. Deshabilitar un evento publicado lo pausa. Vigencia opcional. |
+| D-01 Habilitación | **Actualizada por ADR-032 (2026-11-05):** suscripción **unitaria por evento** con vigencia y referencia de pago, gestionada por el superadmin; el superadmin da de alta al cliente (usuario y contraseña temporal) y crea sus eventos. Texto original: Registro libre; edición y vista previa ilimitadas en borrador; **publicar** requiere habilitación **por evento** por un operador desde un panel interno mínimo. Deshabilitar un evento publicado lo pausa. Vigencia opcional. |
 | D-02 Modificar RSVP | El invitado puede modificar su respuesta ilimitadamente hasta la fecha límite, con historial de cambios. |
 | D-03 Importación CSV | **Incluida** en el MVP: CSV con plantilla descargable y vista previa de errores antes de confirmar. |
 | D-04 QR masivo | **Fuera** del MVP; QR solo uno por uno. |

@@ -114,6 +114,28 @@ export default async function globalSetup() {
     .single();
   if (otherGroup.error) throw otherGroup.error;
 
+  // Eventos del flujo de eventos (uno por proyecto: el flujo archiva el suyo). ADR-032:
+  // los crea el equipo (superadmin); aquí, con la clave secreta.
+  const flowEvents: Record<string, string> = {};
+  for (const project of ["escritorio", "movil"]) {
+    const flow = await admin
+      .from("events")
+      .insert({
+        organization_id: planner.organizationId,
+        type: "wedding",
+        name: `Boda E2E ${project}`,
+        slug: `boda-e2e-${project}-${planner.id.slice(0, 8)}`,
+        timezone: "America/Mexico_City",
+        starts_at_local: `${year}-06-14T18:00`,
+        template_id: "romantic",
+        description: "Nota solo para el equipo",
+      })
+      .select("id")
+      .single();
+    if (flow.error) throw flow.error;
+    flowEvents[project] = flow.data.id;
+  }
+
   const grant = await admin.from("platform_operators").insert({ user_id: superadmin.id, note: "E2E" });
   if (grant.error) throw grant.error;
 
@@ -129,5 +151,6 @@ export default async function globalSetup() {
     editorSlug,
     guestsEventId: guestsEvent.data.id,
     otherGroupId: otherGroup.data.id,
+    flowEvents,
   });
 }

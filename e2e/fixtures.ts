@@ -23,7 +23,22 @@ export type E2EUsers = {
   guestsEventId: string;
   /** Grupo del evento de `other` (aislamiento). */
   otherGroupId: string;
+  /** Eventos del planner para el flujo de eventos, por proyecto de Playwright. */
+  flowEvents: Record<string, string>;
 };
+
+const extraFile = () => join(DIR, "extra-users.json");
+
+/** Registra un usuario creado durante una prueba (p. ej. alta de cliente) para borrarlo al final. */
+export function registerExtraUser(email: string): void {
+  if (!existsSync(DIR)) mkdirSync(DIR, { recursive: true });
+  const current = existsSync(extraFile()) ? (JSON.parse(readFileSync(extraFile(), "utf8")) as string[]) : [];
+  writeFileSync(extraFile(), JSON.stringify([...current, email]), "utf8");
+}
+
+export function readExtraUsers(): string[] {
+  return existsSync(extraFile()) ? (JSON.parse(readFileSync(extraFile(), "utf8")) as string[]) : [];
+}
 
 const DIR = join(__dirname, ".auth");
 const FILE = join(DIR, "users.json");

@@ -5,6 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { SignInForm } from "@/features/auth/components/sign-in-form";
 import { ROUTES, safeNextPath } from "@/lib/auth/redirects";
+import { PUBLIC_SIGNUP_ENABLED } from "@/lib/features";
 
 export const metadata: Metadata = { title: "Iniciar sesión" };
 
@@ -20,12 +21,16 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
         <LoginContent searchParams={searchParams} />
       </Suspense>
 
-      <p className="text-body-sm text-ink-muted">
-        ¿No tienes cuenta?{" "}
-        <Link href={ROUTES.signup} className="font-semibold text-primary underline-offset-4 hover:underline">
-          Crear cuenta
-        </Link>
-      </p>
+      {PUBLIC_SIGNUP_ENABLED ? (
+        <p className="text-body-sm text-ink-muted">
+          ¿No tienes cuenta?{" "}
+          <Link href={ROUTES.signup} className="font-semibold text-primary underline-offset-4 hover:underline">
+            Crear cuenta
+          </Link>
+        </p>
+      ) : (
+        <p className="text-body-sm text-ink-muted">¿Aún no tienes cuenta? El equipo de getinvite la crea al contratar tu invitación.</p>
+      )}
     </div>
   );
 }

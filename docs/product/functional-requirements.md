@@ -157,9 +157,11 @@ Requisitos transversales para todas las funcionalidades:
 
 ## F-04 Creación y configuración de eventos
 
+> **Actualización ADR-032 (2026-11-05):** los eventos los crea **solo el superadmin** (alta de cliente o "Agregar evento" en `/admin`, o el asistente en modo soporte). El owner y el editor configuran los eventos existentes; el flujo de creación descrito abajo aplica al superadmin.
+
 **Objetivo:** crear un evento y definir sus datos generales.
 
-**Actor:** owner, editor.
+**Actor:** superadmin (crear); owner, editor (configurar).
 
 **Flujo principal:**
 1. El organizador pulsa "Nuevo evento".

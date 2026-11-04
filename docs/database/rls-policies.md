@@ -92,10 +92,11 @@ Privilegios por columna:
 
 | Tabla | S | I | U | D |
 |---|---|---|---|---|
-| `events` | `deleted_at IS NULL AND is_org_member(organization_id)` | `has_org_role(organization_id, '{owner,editor}')` | `USING deleted_at IS NULL AND status <> 'archived' AND has_org_role(organization_id, '{owner,editor}')`; archivar solo owner (trigger); eliminación lógica solo con la RPC `soft_delete_event` (owner) | — (purga administrativa) |
+| `events` | `deleted_at IS NULL AND is_org_member(organization_id)` | **`is_platform_admin()`** (0018, ADR-032: solo el superadmin crea eventos; antes owner/editor) | `USING deleted_at IS NULL AND status <> 'archived' AND has_org_role(organization_id, '{owner,editor}')`; archivar solo owner (trigger); eliminación lógica solo con la RPC `soft_delete_event` (owner) | — (purga administrativa) |
 | `event_enablements` | `can_read_event(event_id)` **o** `is_platform_operator()` | — (trigger) | `is_platform_operator()` | — |
 | `event_sections` | `can_read_event(event_id)` | — (trigger) | `can_edit_event(event_id)` | — |
 | `event_media` | `can_read_event(event_id)` | `can_edit_event(event_id)` | `can_edit_event(event_id)` | `can_edit_event(event_id)` |
+| `event_subscription_history` (0018) | `is_platform_admin()` | — (RPC `admin_set_event_subscription`) | — | — (cascada) |
 | `platform_audit_log` (0017) | `is_platform_admin()` | — (trigger y RPC `SECURITY DEFINER`) | — | — |
 | `event_publications` (0013) | `can_read_event(event_id)` (columnas sin `payload`) | — (solo RPC `publish_invitation` / trigger) | — | — (cascada al borrar el evento) |
 | `event_locations`, `event_schedule_items`, `gift_registries`, `gift_bank_accounts` | `can_read_event(event_id)` | `can_edit_event(event_id)` | `can_edit_event(event_id)` | `can_edit_event(event_id)` |

@@ -85,6 +85,7 @@ Motivos: integridad referencial (horario→ubicación, portada→imagen; RN-31 s
 | `email` | `text` | no | — | Sincronizado desde `auth.users` por trigger; minúsculas |
 | `full_name` | `text` | no | — | `char_length` 2–80 |
 | `last_organization_id` | `uuid` | sí | — | FK → `organizations(id)` on delete set null |
+| `must_change_password` | `boolean` | no | `false` | Contraseña temporal entregada por el superadmin (0018). Legible por el usuario; solo la limpia `complete_password_change()` y la marca la clave secreta |
 | `created_at`, `updated_at` | `timestamptz` | no | `now()` | |
 
 - **Relaciones:** 1:1 con `auth.users`; 1:N con `organization_members`.
@@ -151,6 +152,21 @@ Motivos: integridad referencial (horario→ubicación, portada→imagen; RN-31 s
 
 - **Escritura:** solo por SQL administrativo o `npm run admin:grant` (clave secreta); sin privilegios para `authenticated`.
 - **Rol (ADR-032, 0017):** superadministrador. `private.is_platform_admin()` exige además sesión con MFA (`aal2`).
+
+### 4.5c `event_subscription_history` (ADR-032, migración 0018)
+**Propósito:** historial de la suscripción unitaria de cada evento (la vigente vive en `event_enablements`).
+
+| Columna | Tipo | Nulo | Default | Restricciones |
+|---|---|---|---|---|
+| `id` | `bigint` identity | no | — | PK |
+| `event_id` | `uuid` | no | — | FK → `events` cascade |
+| `action` | `text` | no | — | `activated`, `renewed`, `cancelled` |
+| `enabled_until` | `timestamptz` | sí | — | Vigencia asignada |
+| `reference`, `notes` | `text` | sí | — | ≤ 200 / ≤ 500 (privadas) |
+| `actor_id` | `uuid` | sí | — | FK → `auth.users` set null |
+| `created_at` | `timestamptz` | no | `now()` | |
+
+- RLS: `SELECT` solo `is_platform_admin()`; escritura solo por `admin_set_event_subscription`.
 
 ### 4.5b `platform_audit_log` (ADR-032, migración 0017)
 **Propósito:** bitácora de solo inserción de accesos y cambios del superadmin en organizaciones de las que no es miembro.
@@ -509,6 +525,8 @@ Solo se proponen funciones con una justificación concreta:
 | `import_guest_groups(event_id, groups)` | `public` | RPC, `authenticated` (DEFINER con `can_edit_event`) | Importación CSV todo o nada con `source = 'csv_import'`. **Implementada en 0016** |
 | `get_group_invitation(token)` | `public` | RPC, solo `service_role` | Enlace personalizado: solo los datos de su grupo. **Implementada en 0016** |
 | `is_platform_admin()`, `is_org_member_strict(org)` | `private` | `SECURITY DEFINER STABLE` | Superadmin con `aal2`; membresía real sin el acceso de soporte (0017). `is_org_member`, `has_org_role`, `shares_organization`, `can_read_event`, `can_edit_event` e `is_event_owner` devuelven verdadero también para el superadmin |
+| `admin_set_event_subscription(event, active, until, reference, notes)`, `admin_event_subscriptions(org)` | `public` | RPC, `authenticated` (solo superadmin `aal2`) | Suscripción unitaria por evento con historial (0018) |
+| `complete_password_change()` | `public` | RPC, `authenticated` | Limpia `must_change_password` del usuario actual tras cambiar su contraseña (0018) |
 | `get_my_platform_role()` | `public` | RPC, `authenticated` | `{ isAdmin, mfa }` del usuario actual (0017) |
 | `log_platform_access(action, org, entity, entity_id, details)` | `public` | RPC, `authenticated` (solo superadmin) | Lecturas sensibles y acciones del panel en la bitácora (0017) |
 | `admin_overview()`, `admin_search_organizations(q)`, `admin_search_users(q)` | `public` | RPC, `authenticated` (solo superadmin `aal2`) | Métricas y búsquedas del panel `/admin` (0017) |

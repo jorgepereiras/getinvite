@@ -84,6 +84,20 @@ export async function createTestUser(
   return { id: data.user.id, email, password, organizationId: profile.last_organization_id };
 }
 
+/**
+ * Crea un evento de prueba con la clave secreta. Desde ADR-032 solo el
+ * superadmin (con MFA) crea eventos; las pruebas que no prueban ese flujo
+ * preparan sus datos así.
+ */
+export async function createTestEvent(
+  env: TestEnv,
+  fields: Database["public"]["Tables"]["events"]["Insert"],
+): Promise<string> {
+  const { data, error } = await adminClient(env).from("events").insert(fields).select("id").single();
+  if (error) throw error;
+  return data.id;
+}
+
 /** Inicia una sesión NUEVA (usar solo cuando la prueba modifica la sesión, p. ej. signOut). */
 export async function freshSignedInClient(env: TestEnv, user: TestUser): Promise<SupabaseClient<Database>> {
   const client = anonClient(env);

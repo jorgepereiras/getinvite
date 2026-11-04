@@ -3,6 +3,7 @@ import { TEMPLATES } from "@/templates/registry";
 import {
   adminClient,
   anonClient,
+  createTestEvent,
   createTestUser,
   deleteTestUsers,
   readTestEnv,
@@ -65,23 +66,33 @@ describeIf("eventos (Supabase real)", () => {
       }
     });
 
-    it("el editor crea un evento en su organización (borrador, 13 secciones, habilitación)", async () => {
-      const client = await signedInClient(env, editorA);
-      const { data, error } = await client
-        .from("events")
-        .insert({
+    it("ADR-032: owner y editor ya no crean eventos (solo el superadmin)", async () => {
+      for (const user of [ownerA, editorA]) {
+        const client = await signedInClient(env, user);
+        const { error } = await client.from("events").insert({
           organization_id: ownerA.organizationId,
           type: "wedding",
-          name: "Boda de prueba",
-          slug,
+          name: "No permitido",
+          slug: `cliente-${user.id.slice(0, 6)}-${RUN}`,
           timezone: "America/Mexico_City",
           starts_at_local: `${nextYear}-06-14T18:00`,
-          description: "Nota interna",
-        })
-        .select("id, status, starts_at, organization_id")
-        .single();
-      expect(error).toBeNull();
-      eventId = data!.id;
+        });
+        expect(error).not.toBeNull();
+      }
+    });
+
+    it("un evento creado para la organización: borrador, 13 secciones y visible para el editor", async () => {
+      eventId = await createTestEvent(env, {
+        organization_id: ownerA.organizationId,
+        type: "wedding",
+        name: "Boda de prueba",
+        slug,
+        timezone: "America/Mexico_City",
+        starts_at_local: `${nextYear}-06-14T18:00`,
+        description: "Nota interna",
+      });
+      const client = await signedInClient(env, editorA);
+      const { data } = await client.from("events").select("id, status, starts_at, organization_id").eq("id", eventId).single();
       expect(data?.status).toBe("draft");
       expect(new Date(data!.starts_at).toISOString()).toBe(`${nextYear}-06-15T00:00:00.000Z`);
 
@@ -93,16 +104,16 @@ describeIf("eventos (Supabase real)", () => {
     });
 
     it("el slug es único en toda la plataforma (otra organización no puede repetirlo)", async () => {
-      const client = await signedInClient(env, ownerB);
-      const { error } = await client.from("events").insert({
-        organization_id: ownerB.organizationId,
-        type: "xv",
-        name: "XV prueba",
-        slug,
-        timezone: "America/Mexico_City",
-        starts_at_local: `${nextYear}-09-20T19:00`,
-      });
-      expect(error?.code).toBe("23505");
+      await expect(
+        createTestEvent(env, {
+          organization_id: ownerB.organizationId,
+          type: "xv",
+          name: "XV prueba",
+          slug,
+          timezone: "America/Mexico_City",
+          starts_at_local: `${nextYear}-09-20T19:00`,
+        }),
+      ).rejects.toMatchObject({ code: "23505" });
     });
 
     it("is_slug_available responde sin revelar a quién pertenece", async () => {

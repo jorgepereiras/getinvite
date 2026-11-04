@@ -4,6 +4,7 @@ import { MEDIA_BUCKET, mediaObjectPaths } from "@/lib/media/storage-paths";
 import {
   adminClient,
   anonClient,
+  createTestEvent,
   createTestUser,
   deleteTestUsers,
   readTestEnv,
@@ -54,14 +55,7 @@ describeIf("Storage event-media (Supabase real)", () => {
     stranger = await createTestUser(env, "st-otro");
     users.push(owner, viewer, stranger);
     await adminClient(env).from("organization_members").insert({ organization_id: owner.organizationId, user_id: viewer.id, role: "viewer" });
-    const client = await signedInClient(env, owner);
-    const { data, error } = await client
-      .from("events")
-      .insert({ organization_id: owner.organizationId, type: "wedding", name: "Boda storage", slug: `storage-${RUN}`, timezone: "America/Mexico_City", starts_at_local: `${nextYear}-06-14T18:00` })
-      .select("id")
-      .single();
-    if (error) throw error;
-    eventId = data.id;
+    eventId = await createTestEvent(env, { organization_id: owner.organizationId, type: "wedding", name: "Boda storage", slug: `storage-${RUN}`, timezone: "America/Mexico_City", starts_at_local: `${nextYear}-06-14T18:00` });
   });
 
   afterAll(async () => {

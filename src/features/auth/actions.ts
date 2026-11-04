@@ -1,9 +1,12 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { resolveDefaultOrganizationId } from "@/features/organizations/data/queries";
 import { ROUTES, safeNextPath } from "@/lib/auth/redirects";
 import { publicEnv } from "@/lib/env";
+import { PUBLIC_SIGNUP_ENABLED } from "@/lib/features";
 import { type FormState, fail, ok } from "@/lib/errors/action-result";
 import { toActionError } from "@/lib/errors/to-action-error";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -31,6 +34,7 @@ function validationError(error: z.ZodError) {
 }
 
 export async function signUp(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (!PUBLIC_SIGNUP_ENABLED) return fail("FORBIDDEN", "El registro está cerrado. El equipo de getinvite crea tu cuenta al contratar tu invitación.");
   const parsed = signUpSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return validationError(parsed.error);
   const { email, password, fullName, organizationName } = parsed.data;
@@ -132,9 +136,17 @@ export async function updatePassword(_prev: FormState, formData: FormData): Prom
     }
     const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
     if (error) return toActionError(error);
+    // Si era una contraseña temporal del superadmin, ya no hace falta cambiarla.
+    const { error: flagError } = await supabase.rpc("complete_password_change");
+    if (flagError) return toActionError(flagError);
   } catch (error) {
     return toActionError(error);
   }
 
-  redirect(`${ROUTES.app}?password=updated`);
+  // Con contraseña temporal, el enrutador del cliente guardó la redirección
+  // /app → esta página; se va directo a la organización (ruta no visitada) y
+  // se invalida la caché del enrutador.
+  revalidatePath("/", "layout");
+  const organizationId = await resolveDefaultOrganizationId().catch(() => null);
+  redirect(organizationId ? `/app/${organizationId}?password=updated` : `${ROUTES.app}?password=updated`);
 }
