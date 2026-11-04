@@ -17,6 +17,10 @@ export type E2EUsers = {
   /** Evento del `planner` para el editor (listo para publicar). */
   editorEventId: string;
   editorSlug: string;
+  /** Evento del `planner` para la gestión de invitados (vacío al inicio). */
+  guestsEventId: string;
+  /** Grupo del evento de `other` (aislamiento). */
+  otherGroupId: string;
 };
 
 const DIR = join(__dirname, ".auth");

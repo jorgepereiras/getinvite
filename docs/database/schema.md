@@ -364,12 +364,14 @@ Máximo 10 por evento. Índice `(event_id, sort_order)`.
 | `responded_at` | `timestamptz` | sí | — | |
 | `response_source` | `rsvp_source` | sí | — | |
 | `sort_order` | `smallint` | no | `0` | |
+| `is_primary` | `boolean` | no | `false` | Invitado principal opcional (0016): máximo uno por grupo (`guests_one_primary_per_group`), solo `named` (`guests_primary_named`) |
 | auditoría completa | | | | |
 
 - **FK:** (`group_id`, `event_id`) → `guest_groups(id, event_id)` **cascade** (impide que un invitado apunte a un grupo de otro evento).
 - **Restricciones:** `CHECK (kind = 'named' OR rsvp_status = 'attending')` (un acompañante existe solo si asiste).
 - **Índices:** `(group_id, sort_order)`; `(event_id, rsvp_status)`.
 - **Trigger:** `private.enforce_group_capacity`: nominales ≤ pases; asistentes (nominales confirmados + acompañantes) ≤ pases (RN-36).
+- **Trigger (0016):** `private.enforce_unique_guest_name`: dos nominales del mismo grupo no pueden tener el mismo nombre normalizado (`DUPLICATE_GUEST_NAME`). Ver `docs/architecture/guests.md` §3.
 - **Columnas escribibles por clientes:** INSERT (`group_id`, `event_id`, `full_name`, `is_child`, `sort_order`) con `kind = 'named'` forzado por política; UPDATE (`full_name`, `is_child`, `sort_order`); DELETE. Los campos RSVP y los acompañantes **solo** cambian mediante funciones (`submit_group_rsvp`, `set_group_rsvp`, `review_open_rsvp`), que además registran historial.
 
 ### 4.17 `rsvp_responses`
@@ -486,6 +488,10 @@ Solo se proponen funciones con una justificación concreta:
 | `create_initial_organization(name)` | `public` | RPC, `authenticated` | Organización inicial solo para usuarios sin ninguna (DB-03). **Migración 0008** |
 | `save_invitation_draft(event_id, expected_version, theme, sections)` | `public` | RPC, `authenticated`, `SECURITY INVOKER` | Guardado atómico del borrador (tema + todas las secciones) con control de versión. **Migración 0013** |
 | `publish_invitation(event_id)` / `get_publication_state(event_id)` | `public` | RPC, `authenticated` (verifican `can_edit_event` / `can_read_event`) | Publicar instantánea y consultar cambios sin publicar (ADR-029). **Migración 0013** |
+| `set_primary_guest(group_id, guest_id)` / `move_guest(guest_id, target_group_id)` | `public` | RPC, `authenticated` (INVOKER / DEFINER con `can_edit_event`) | Principal opcional único y corrección de grupo (0016) |
+| `regenerate_group_token(group_id)` | `public` | RPC, `authenticated` (DEFINER con `can_edit_event`) | RN-43. **Implementada en 0016** |
+| `import_guest_groups(event_id, groups)` | `public` | RPC, `authenticated` (DEFINER con `can_edit_event`) | Importación CSV todo o nada con `source = 'csv_import'`. **Implementada en 0016** |
+| `get_group_invitation(token)` | `public` | RPC, solo `service_role` | Enlace personalizado: solo los datos de su grupo. **Implementada en 0016** |
 | `list_orphan_media(min_age)` | `public` | RPC, solo `service_role` | Archivos de Storage sin registrar ni publicados, para el script de limpieza (ADR-030). **Migración 0014** |
 | `soft_delete_event(event_id)` | `public` | RPC, `authenticated` (verifica owner) | Eliminación lógica (S-09): no puede hacerse con UPDATE directo por la interacción de RLS con la política SELECT. **Implementada en la migración 0005** |
 | `operator_search_events(query)` | `public` | RPC, `authenticated` (verifica operador) | Devuelve **solo** columnas mínimas (organización, correo del owner, evento, estado, habilitación) sin abrir RLS de lectura amplia al operador |

@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { adminClient, createTestUser, readTestEnv } from "../src/test/supabase-test-env";
 import { loadEnvLocal, saveUsers } from "./fixtures";
 
@@ -89,6 +90,28 @@ export default async function globalSetup() {
   await admin.from("event_locations").insert({ event_id: editorEvent.data.id, name: "Salón de pruebas", address: "Calle Ficticia 456" });
   await admin.from("event_enablements").update({ is_enabled: true }).eq("event_id", editorEvent.data.id);
 
+  // Evento del planner para la gestión de invitados + un grupo en el evento de `other` (aislamiento).
+  const guestsEvent = await admin
+    .from("events")
+    .insert({
+      organization_id: planner.organizationId,
+      type: "wedding",
+      name: "Boda invitados E2E",
+      slug: `invitados-${planner.id.slice(0, 8)}`,
+      timezone: "America/Mexico_City",
+      starts_at_local: `${year}-10-10T18:00`,
+    })
+    .select("id")
+    .single();
+  if (guestsEvent.error) throw guestsEvent.error;
+  // service_role no ejecuta private.generate_token (DEFAULT): el token se genera aquí.
+  const otherGroup = await admin
+    .from("guest_groups")
+    .insert({ event_id: data.id, name: "Grupo ajeno E2E", passes: 2, access_token: randomBytes(18).toString("base64url") } as never)
+    .select("id")
+    .single();
+  if (otherGroup.error) throw otherGroup.error;
+
   saveUsers({
     owner,
     other,
@@ -98,5 +121,7 @@ export default async function globalSetup() {
     plannerDraftId: draft.data.id,
     editorEventId: editorEvent.data.id,
     editorSlug,
+    guestsEventId: guestsEvent.data.id,
+    otherGroupId: otherGroup.data.id,
   });
 }

@@ -117,7 +117,7 @@ Privilegios por columna:
 
 Privilegios por columna:
 - `guest_groups`: `SELECT` (todas, incluido `access_token`: los miembros necesitan copiar el enlace); `INSERT (event_id, name, passes, phone_e164, label, internal_notes)`; `UPDATE (name, passes, phone_e164, label, internal_notes, sent_at)`.
-- `guests`: `INSERT (group_id, event_id, full_name, is_child, sort_order)`; `UPDATE (full_name, is_child, sort_order)`. **Sin** `rsvp_status`, `kind`, `responded_at`, `response_source`, `dietary_notes`: solo funciones.
+- `guests`: `INSERT (group_id, event_id, full_name, is_child, sort_order)`; `UPDATE (full_name, is_child, sort_order, is_primary)` (`is_primary` desde 0016; un único principal por índice). `group_id` solo cambia con `move_guest`. **Sin** `rsvp_status`, `kind`, `responded_at`, `response_source`, `dietary_notes`: solo funciones.
 
 ### 4.4 Vistas
 `guest_group_summary` y `event_stats` con `security_invoker = true`: heredan RLS y privilegios de las tablas base. `GRANT SELECT` a `authenticated`.

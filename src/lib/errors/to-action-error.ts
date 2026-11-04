@@ -53,6 +53,32 @@ const DATABASE_ERRORS: Record<string, ActionError> = {
     message: "Llegaste al máximo permitido para este evento.",
   },
   NOT_FOUND: { code: "NOT_FOUND", message: "No encontramos ese elemento." },
+  INVALID_PAYLOAD: { code: "VALIDATION", message: "Los datos enviados no son válidos." },
+  // Invitados (0004 capacidad, 0016 nombres y movimientos)
+  DUPLICATE_GUEST_NAME: {
+    code: "VALIDATION",
+    message: "Ya hay alguien con ese nombre en este grupo. Si son dos personas, distínguelas (p. ej. “(hijo)”).",
+    fieldErrors: { fullName: ["Ya está en este grupo."] },
+  },
+  NAMED_EXCEEDS_PASSES: {
+    code: "CONFLICT",
+    message: "El grupo ya no tiene pases libres. Aumenta sus pases primero.",
+  },
+  PASSES_BELOW_ASSIGNED: {
+    code: "VALIDATION",
+    message: "No puedes asignar menos pases que invitados registrados o confirmados en el grupo.",
+    fieldErrors: { passes: ["Es menor que los invitados del grupo."] },
+  },
+  PASSES_EXCEEDED: {
+    code: "CONFLICT",
+    message: "Habría más personas confirmadas que pases en el grupo.",
+  },
+  EVENT_PASSES_LIMIT: {
+    code: "CONFLICT",
+    message: "El evento llegó al máximo de 1000 pases.",
+    fieldErrors: { passes: ["Supera el máximo de 1000 pases del evento."] },
+  },
+  INVALID_MOVE: { code: "VALIDATION", message: "Solo se pueden mover invitados registrados por los organizadores." },
 };
 
 /** Restricciones nombradas (CHECK/UNIQUE) con mensaje y campo asociado. */
@@ -62,6 +88,7 @@ const CONSTRAINT_ERRORS: Record<string, { message: string; field?: string }> = {
     message: "La fecha límite debe ser anterior al inicio del evento.",
     field: "deadlineDate",
   },
+  guests_one_primary_per_group: { message: "El grupo ya tiene un invitado principal." },
 };
 
 const GENERIC_ERROR: ActionError = {

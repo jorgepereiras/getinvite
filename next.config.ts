@@ -19,6 +19,11 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // ADR-020 (única excepción): importación CSV de hasta 1 MB por Server Action;
+  // el límite por defecto (1 MB) incluye el multipart y no alcanzaría.
+  experimental: {
+    serverActions: { bodySizeLimit: "2mb" },
+  },
   turbopack: {
     rules: {
       "*.css": {

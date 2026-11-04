@@ -240,6 +240,19 @@
 - **Descartadas:** codificador WebP en WASM (dependencia y ~300 KB extra solo para Safari); conversión en servidor con `sharp` (CPU del hosting, dependencia nativa); bucket privado con URLs firmadas para la invitación (rompe la caché y consume solicitudes; las fotos son públicas por naturaleza); bucket de recursos de plantillas (las plantillas son código).
 - **Consecuencias:** en iOS las fotos se guardan como JPEG (~20–30 % más pesadas). Un usuario autorizado puede subir archivos sin registrar hasta el tope de 100 por evento; la limpieza de huérfanos los elimina.
 
+### ADR-031 · Administración de invitados
+- **Contexto:** la iteración de invitados pidió grupo, invitados, invitado principal, acompañantes, restricciones de acceso, estados, CSV, búsqueda, conteos, enlace personalizado, política de duplicados y pruebas de aislamiento y capacidad. Decisiones del usuario (2026-11-05): invitado principal **opcional**; el enlace se genera y copia en esta iteración y la página `/i/[token]` llega con RSVP.
+- **Decisión:**
+  - `guests.is_primary` (máximo uno por grupo, solo nominales) y RPC `set_primary_guest`.
+  - Acompañantes permitidos = pases − invitados registrados (sin columna nueva).
+  - Duplicados: bloqueo dentro del grupo en la base (`private.normalize_person_name` + trigger); homónimos entre grupos y nombres de grupo repetidos solo se advierten.
+  - Correcciones: edición en sitio y `move_guest` (DEFINER, conserva la respuesta, revalida capacidad y duplicados).
+  - `regenerate_group_token` (DEFINER; el token no es escribible por clientes) e `import_guest_groups` (DEFINER para fijar `source = 'csv_import'`, todo o nada).
+  - `get_group_invitation(token)` solo `service_role`, con `private.public_event_payload` compartida con `get_public_invitation` (una sola regla de disponibilidad).
+  - Lista completa del evento en una consulta y filtrado en el cliente (≤ 1000 pases por evento).
+- **Descartadas:** principal obligatorio (decisión del usuario); bloquear homónimos entre grupos (son frecuentes en familias); fusionar grupos del CSV con existentes (riesgo de mezclar familias); búsqueda en servidor con paginación (innecesaria con el tope de 1000).
+- **Consecuencias:** el alta de un grupo con invitados son dos inserciones (si la segunda falla se elimina el grupo). Detalle: `guests.md`.
+
 ---
 
 ## Evaluación de dependencias
@@ -253,7 +266,7 @@
 | `zod` | runtime | Esquemas tipados compartidos (ADR-008) | Validación manual: duplicación y errores |
 | `server-only` | runtime | Error de build si un módulo de servidor llega al cliente | Ninguna equivalente |
 | `qrcode` (+ `@types/qrcode`) | runtime | Generación QR fiable (ADR-013) | Implementación propia: arriesgada |
-| `papaparse` (+ `@types/papaparse`) | runtime | Parseo CSV robusto (ADR-014) | Parser propio: casos límite |
+| `papaparse` (+ `@types/papaparse`) | runtime | Parseo CSV robusto (ADR-014). **Instalado** en la iteración de invitados (5.7.0 / 5.5.2) | Parser propio: casos límite |
 | `supabase` (CLI) | dev | Migraciones, tipos, entorno local, pruebas SQL | — |
 | `vitest` | dev | Pruebas unitarias (obligatorio por stack) | — |
 | `@playwright/test` | dev | Pruebas E2E (obligatorio por stack) | — |

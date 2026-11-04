@@ -1,0 +1,211 @@
+import "server-only";
+import { type EventAccess } from "@/features/events/data/queries";
+import { publicEnv } from "@/lib/env";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { freePasses } from "./domain/labels";
+import { type NamedRef } from "./domain/names";
+
+/**
+ * DAL de invitados (F-09). Siempre filtra por el evento ya verificado
+ * (`EventAccess`: evento + organización del usuario); RLS lo garantiza de nuevo.
+ * El evento admite como máximo 1000 pases, así que grupos e invitados caben en
+ * una consulta (≤ 1000 filas) y la búsqueda/filtrado se hace al instante en el
+ * cliente.
+ */
+
+export type RsvpStatus = "pending" | "attending" | "declined";
+export type GroupRsvpState = "no_response" | "partial" | "responded";
+
+export type GuestDTO = {
+  id: string;
+  groupId: string;
+  fullName: string;
+  kind: "named" | "companion";
+  isChild: boolean;
+  isPrimary: boolean;
+  rsvpStatus: RsvpStatus;
+};
+
+export type GroupListItem = {
+  id: string;
+  name: string;
+  passes: number;
+  label: string | null;
+  phone: string | null;
+  link: string;
+  rsvpState: GroupRsvpState;
+  sentAt: string | null;
+  firstOpenedAt: string | null;
+  namedCount: number;
+  attendingTotal: number;
+  declined: number;
+  pending: number;
+  guests: GuestDTO[];
+};
+
+export type GroupDetail = GroupListItem & {
+  notes: string | null;
+  source: "manual" | "csv_import" | "open_rsvp";
+  tokenRotatedAt: string | null;
+  openCount: number;
+  lastOpenedAt: string | null;
+};
+
+export type GuestListData = {
+  groups: GroupListItem[];
+  totals: { groups: number; passes: number; named: number; attending: number; declined: number; pending: number };
+  labels: string[];
+};
+
+/** Enlace personalizado del grupo (F-10). La página /i/{token} llega con RSVP. */
+export function groupLink(token: string): string {
+  return new URL(`/i/${token}`, publicEnv.siteUrl).toString();
+}
+
+const GUEST_COLUMNS = "id, group_id, full_name, kind, is_child, is_primary, rsvp_status, sort_order, created_at" as const;
+
+type GuestRow = {
+  id: string;
+  group_id: string;
+  full_name: string;
+  kind: "named" | "companion";
+  is_child: boolean;
+  is_primary: boolean;
+  rsvp_status: RsvpStatus;
+};
+
+function toGuest(row: GuestRow): GuestDTO {
+  return {
+    id: row.id,
+    groupId: row.group_id,
+    fullName: row.full_name,
+    kind: row.kind,
+    isChild: row.is_child,
+    isPrimary: row.is_primary,
+    rsvpStatus: row.rsvp_status,
+  };
+}
+
+async function loadEventGroups(eventId: string) {
+  const supabase = await createSupabaseServerClient();
+  const [summary, tokens, guests] = await Promise.all([
+    supabase
+      .from("guest_group_summary")
+      .select("id, name, passes, label, phone_e164, rsvp_state, sent_at, first_opened_at, named_count, attending_total, named_declined, named_pending")
+      .eq("event_id", eventId)
+      .order("name")
+      .range(0, 999),
+    supabase.from("guest_groups").select("id, access_token").eq("event_id", eventId).range(0, 999),
+    supabase
+      .from("guests")
+      .select(GUEST_COLUMNS)
+      .eq("event_id", eventId)
+      .order("is_primary", { ascending: false })
+      .order("sort_order")
+      .order("created_at")
+      .range(0, 1999),
+  ]);
+  if (summary.error) throw summary.error;
+  if (tokens.error) throw tokens.error;
+  if (guests.error) throw guests.error;
+
+  const tokenById = new Map(tokens.data.map((row) => [row.id, row.access_token]));
+  const guestsByGroup = new Map<string, GuestDTO[]>();
+  for (const row of guests.data) {
+    const guest = toGuest(row);
+    guestsByGroup.set(guest.groupId, [...(guestsByGroup.get(guest.groupId) ?? []), guest]);
+  }
+
+  return summary.data.flatMap((row): GroupListItem[] => {
+    const token = row.id ? tokenById.get(row.id) : undefined;
+    if (!row.id || !token) return [];
+    return [
+      {
+        id: row.id,
+        name: row.name ?? "",
+        passes: row.passes ?? 0,
+        label: row.label,
+        phone: row.phone_e164,
+        link: groupLink(token),
+        rsvpState: (row.rsvp_state ?? "no_response") as GroupRsvpState,
+        sentAt: row.sent_at,
+        firstOpenedAt: row.first_opened_at,
+        namedCount: row.named_count ?? 0,
+        attendingTotal: row.attending_total ?? 0,
+        declined: row.named_declined ?? 0,
+        pending: row.named_pending ?? 0,
+        guests: guestsByGroup.get(row.id) ?? [],
+      },
+    ];
+  });
+}
+
+export async function getGuestList(access: EventAccess): Promise<GuestListData> {
+  const groups = await loadEventGroups(access.event.id);
+  const labels = [...new Set(groups.map((group) => group.label).filter((label): label is string => Boolean(label)))].sort(
+    (a, b) => a.localeCompare(b, "es"),
+  );
+  return {
+    groups,
+    labels,
+    totals: {
+      groups: groups.length,
+      passes: groups.reduce((sum, group) => sum + group.passes, 0),
+      named: groups.reduce((sum, group) => sum + group.namedCount, 0),
+      attending: groups.reduce((sum, group) => sum + group.attendingTotal, 0),
+      declined: groups.reduce((sum, group) => sum + group.declined, 0),
+      pending: groups.reduce((sum, group) => sum + group.pending, 0),
+    },
+  };
+}
+
+/** Detalle de un grupo del evento verificado, o null (otro evento/organización). */
+export async function getGroupDetail(
+  access: EventAccess,
+  groupId: string,
+): Promise<{ group: GroupDetail; otherGroups: { id: string; name: string; free: number }[]; eventGuests: NamedRef[]; passesUsed: number } | null> {
+  const supabase = await createSupabaseServerClient();
+  const { data: row, error } = await supabase
+    .from("guest_groups")
+    .select("id, internal_notes, source, token_rotated_at, open_count, last_opened_at")
+    .eq("id", groupId)
+    .eq("event_id", access.event.id)
+    .maybeSingle();
+  if (error) throw error;
+  if (!row) return null;
+
+  const groups = await loadEventGroups(access.event.id);
+  const base = groups.find((group) => group.id === row.id);
+  if (!base) return null;
+  const nameById = new Map(groups.map((group) => [group.id, group.name]));
+
+  return {
+    group: {
+      ...base,
+      notes: row.internal_notes,
+      source: row.source,
+      tokenRotatedAt: row.token_rotated_at,
+      openCount: row.open_count,
+      lastOpenedAt: row.last_opened_at,
+    },
+    otherGroups: groups
+      .filter((group) => group.id !== row.id)
+      .map((group) => ({ id: group.id, name: group.name, free: freePasses(group) })),
+    eventGuests: groups.flatMap((group) =>
+      group.guests
+        .filter((guest) => guest.kind === "named")
+        .map((guest) => ({ id: guest.id, name: guest.fullName, groupId: guest.groupId, groupName: nameById.get(guest.groupId) ?? "" })),
+    ),
+    passesUsed: groups.reduce((sum, group) => sum + group.passes, 0),
+  };
+}
+
+/** Datos para advertencias de la importación (nombres existentes y pases usados). */
+export async function getImportContext(access: EventAccess) {
+  const groups = await loadEventGroups(access.event.id);
+  return {
+    groupNames: groups.map((group) => group.name),
+    guests: groups.flatMap((group) => group.guests.filter((guest) => guest.kind === "named").map((guest) => ({ name: guest.fullName, groupName: group.name }))),
+    passesUsed: groups.reduce((sum, group) => sum + group.passes, 0),
+  };
+}

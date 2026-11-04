@@ -5,8 +5,8 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils/cn";
 
 /**
- * Pestañas del evento (EventNav): Resumen, Invitación (editor) y Ajustes.
- * Invitados y Confirmaciones se agregarán con sus módulos.
+ * Pestañas del evento (EventNav): Resumen, Invitados (también viewer), Invitación
+ * (editor) y Ajustes. Confirmaciones se agregará con su módulo.
  */
 export function EventTabs({
   baseHref,
@@ -20,6 +20,7 @@ export function EventTabs({
   const pathname = usePathname();
   const tabs = [
     { href: baseHref, label: "Resumen", active: pathname === baseHref },
+    { href: `${baseHref}/guests`, label: "Invitados", active: pathname.startsWith(`${baseHref}/guests`) },
     ...(showSettings
       ? [
           { href: `${baseHref}/editor`, label: "Invitación", active: pathname.startsWith(`${baseHref}/editor`) },

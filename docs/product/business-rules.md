@@ -71,6 +71,8 @@
 - **RN-33** Cada grupo tiene un **número de pases** `N ≥ 1` (lugares asignados).
 - **RN-34** Un grupo tiene `M` invitados **nominales** (con nombre registrado por el organizador), con `0 ≤ M ≤ N`. Debe tener al menos 1 nominal o un nombre de grupo que identifique al destinatario.
 - **RN-35** Los `N − M` pases restantes son **pases libres**: el representante puede registrar acompañantes hasta completar `N`. Los acompañantes requieren nombre (S-05).
+- **RN-35a** (ADR-031) Un grupo puede tener **opcionalmente** un invitado principal (máximo uno, entre los nominales).
+- **RN-35b** (ADR-031) Dentro de un grupo no puede haber dos invitados con el mismo nombre (sin distinguir mayúsculas, acentos ni espacios). Entre grupos distintos se permite y se avisa; también se avisa si dos grupos tienen el mismo nombre.
 - **RN-36** Nunca se pueden confirmar más asistentes que pases tiene el grupo.
 - **RN-37** Si el organizador reduce los pases por debajo del número de asistentes ya confirmados, el sistema lo impide y le pide primero ajustar las confirmaciones.
 - **RN-38** El nombre del grupo es visible para el invitado (por ejemplo, "Familia Hernández López"). Las notas internas del grupo nunca se muestran al invitado.

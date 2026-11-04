@@ -123,12 +123,21 @@ export async function deleteTestUsers(env: TestEnv, users: TestUser[]): Promise<
     .eq("role", "owner");
   const orgIds = [...new Set((memberships ?? []).map((row) => row.organization_id))];
   if (orgIds.length) {
-    await removeOrganizationFiles(env, orgIds);
+    // Un fallo de Storage no debe impedir limpiar la base: los archivos que
+    // queden los recoge `npm run storage:orphans` (eventos inexistentes).
+    await removeOrganizationFiles(env, orgIds).catch((error: unknown) => {
+      console.warn(`Limpieza de Storage incompleta: ${error instanceof Error ? error.message : String(error)}`);
+    });
     // Los eventos impiden borrar la organización (FK RESTRICT): se eliminan primero.
-    await admin.from("events").delete().in("organization_id", orgIds);
-    await admin.from("organizations").delete().in("id", orgIds);
+    const events = await admin.from("events").delete().in("organization_id", orgIds);
+    if (events.error) console.warn(`No se eliminaron eventos de prueba: ${events.error.message}`);
+    const orgs = await admin.from("organizations").delete().in("id", orgIds);
+    if (orgs.error) console.warn(`No se eliminaron organizaciones de prueba: ${orgs.error.message}`);
   }
-  for (const id of ids) await admin.auth.admin.deleteUser(id);
+  for (const id of ids) {
+    const { error } = await admin.auth.admin.deleteUser(id);
+    if (error) console.warn(`No se eliminó el usuario de prueba ${id}: ${error.message}`);
+  }
 }
 
 /** Borra los archivos de Storage de las organizaciones de prueba (org/{id}/event/{evento}/…). */

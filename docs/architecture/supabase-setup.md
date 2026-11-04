@@ -87,8 +87,9 @@ Si prefieres, comparte conmigo solo la **Project URL** y la **Publishable key** 
 | `20261104150001_editor_publications.sql` | `event_publications` (instantánea publicada), `snapshot_invitation`, `publish_invitation`, `get_publication_state`, `save_invitation_draft`; `get_public_invitation` lee solo la instantánea (ver `invitation-editor.md`) |
 | `20261104180001_storage_hardening.sql` | Bucket solo WebP ≤ 2 MB, nombre de archivo estricto, tope de 100 archivos por evento, RPC `list_orphan_media` (service_role) (ver `docs/database/storage.md`) |
 | `20261104180002_storage_jpeg_fallback.sql` | Respaldo JPEG (`.jpg`/`image/jpeg`) para navegadores sin codificador WebP; `enforce_media_limits` acepta ambos formatos (ADR-030) |
+| `20261105090001_guests_module.sql` | `guests.is_primary`, duplicados por grupo, `set_primary_guest`, `move_guest`, `regenerate_group_token`, `import_guest_groups`, `get_group_invitation` (service_role), `private.public_event_payload` (ver `guests.md`) |
 
-**Pendientes por diseño** (se agregarán en la iteración de cada funcionalidad, con sus pruebas): RPC públicas de invitación y RSVP, `set_group_rsvp`, `regenerate_group_token`, `import_guest_groups`, `review_open_rsvp`, `accept_organization_invitation`, `operator_search_events`, `check_rate_limit`.
+**Pendientes por diseño** (se agregarán en la iteración de cada funcionalidad, con sus pruebas): RPC públicas de invitación y RSVP, `set_group_rsvp`, `review_open_rsvp`, `accept_organization_invitation`, `operator_search_events`, `check_rate_limit`.
 
 ### Cómo aplicarlas a un proyecto Supabase Free
 

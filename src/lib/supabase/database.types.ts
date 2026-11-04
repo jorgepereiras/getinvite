@@ -650,6 +650,7 @@ export type Database = {
           group_id: string
           id: string
           is_child: boolean
+          is_primary: boolean
           kind: Database["public"]["Enums"]["guest_kind"]
           responded_at: string | null
           response_source: Database["public"]["Enums"]["rsvp_source"] | null
@@ -667,6 +668,7 @@ export type Database = {
           group_id: string
           id?: string
           is_child?: boolean
+          is_primary?: boolean
           kind?: Database["public"]["Enums"]["guest_kind"]
           responded_at?: string | null
           response_source?: Database["public"]["Enums"]["rsvp_source"] | null
@@ -684,6 +686,7 @@ export type Database = {
           group_id?: string
           id?: string
           is_child?: boolean
+          is_primary?: boolean
           kind?: Database["public"]["Enums"]["guest_kind"]
           responded_at?: string | null
           response_source?: Database["public"]["Enums"]["rsvp_source"] | null
@@ -1134,9 +1137,14 @@ export type Database = {
     }
     Functions: {
       create_initial_organization: { Args: { p_name: string }; Returns: string }
+      get_group_invitation: { Args: { p_token: string }; Returns: Json }
       get_invitation_preview: { Args: { p_event_id: string }; Returns: Json }
       get_public_invitation: { Args: { p_slug: string }; Returns: Json }
       get_publication_state: { Args: { p_event_id: string }; Returns: Json }
+      import_guest_groups: {
+        Args: { p_event_id: string; p_groups: Json }
+        Returns: Json
+      }
       is_slug_available: { Args: { p_slug: string }; Returns: boolean }
       list_orphan_media: {
         Args: { p_min_age?: string }
@@ -1145,7 +1153,12 @@ export type Database = {
           name: string
         }[]
       }
+      move_guest: {
+        Args: { p_guest_id: string; p_target_group_id: string }
+        Returns: undefined
+      }
       publish_invitation: { Args: { p_event_id: string }; Returns: string }
+      regenerate_group_token: { Args: { p_group_id: string }; Returns: string }
       save_invitation_draft: {
         Args: {
           p_event_id: string
@@ -1154,6 +1167,10 @@ export type Database = {
           p_theme: Json
         }
         Returns: number
+      }
+      set_primary_guest: {
+        Args: { p_group_id: string; p_guest_id: string }
+        Returns: undefined
       }
       soft_delete_event: { Args: { p_event_id: string }; Returns: undefined }
     }
