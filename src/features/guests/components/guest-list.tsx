@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useDeferredValue, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { WhatsAppButton } from "@/features/sharing/components/share-controls";
+import { type ActionResult } from "@/lib/errors/action-result";
 import { cn } from "@/lib/utils/cn";
 import { type GroupListItem, type GuestListData } from "../data";
 import { freePasses, GROUP_STATE, plural } from "../domain/labels";
@@ -27,7 +29,18 @@ const FILTERS: { id: Filter; label: string; test: (group: GroupListItem) => bool
  * mayúsculas), filtros con conteo y "Cargar más" de 50 en 50. Los datos del
  * evento ya están en memoria (≤ 1000 pases), por lo que filtrar es inmediato.
  */
-export function GuestList({ data, baseHref, initialFilter }: { data: GuestListData; baseHref: string; initialFilter?: string }) {
+export function GuestList({
+  data,
+  baseHref,
+  initialFilter,
+  markSent,
+}: {
+  data: GuestListData;
+  baseHref: string;
+  initialFilter?: string;
+  /** Solo owner/editor: marcar como enviado al abrir WhatsApp (RN-68). */
+  markSent?: (input: unknown) => Promise<ActionResult>;
+}) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>(FILTERS.some((item) => item.id === initialFilter) ? (initialFilter as Filter) : "all");
   const [label, setLabel] = useState("");
@@ -131,7 +144,7 @@ export function GuestList({ data, baseHref, initialFilter }: { data: GuestListDa
       ) : (
         <ul className="flex flex-col gap-3">
           {visible.slice(0, limit).map((group) => (
-            <GroupCard key={group.id} group={group} href={`${baseHref}/${group.id}`} />
+            <GroupCard key={group.id} group={group} href={`${baseHref}/${group.id}`} markSent={markSent} eventId={data.eventId} />
           ))}
         </ul>
       )}
@@ -145,7 +158,17 @@ export function GuestList({ data, baseHref, initialFilter }: { data: GuestListDa
   );
 }
 
-function GroupCard({ group, href }: { group: GroupListItem; href: string }) {
+function GroupCard({
+  group,
+  href,
+  markSent,
+  eventId,
+}: {
+  group: GroupListItem;
+  href: string;
+  markSent?: (input: unknown) => Promise<ActionResult>;
+  eventId: string;
+}) {
   const state = GROUP_STATE[group.rsvpState];
   const named = group.guests.filter((guest) => guest.kind === "named");
   const free = freePasses(group);
@@ -171,7 +194,14 @@ function GroupCard({ group, href }: { group: GroupListItem; href: string }) {
           <p className="text-body-sm text-ink-muted">Sin invitados con nombre</p>
         )}
       </div>
-      <div className="flex shrink-0 gap-2">
+      <div className="flex shrink-0 flex-wrap gap-2">
+        {markSent ? (
+          <WhatsAppButton
+            href={group.whatsappUrl}
+            ariaLabel={`Enviar por WhatsApp a ${group.name}`}
+            markSent={() => markSent({ eventId, groupId: group.id, sent: true })}
+          />
+        ) : null}
         <CopyLinkButton link={group.link} groupName={group.name} />
         <Link
           href={href}

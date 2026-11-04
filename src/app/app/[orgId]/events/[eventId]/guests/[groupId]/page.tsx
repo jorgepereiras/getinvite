@@ -12,6 +12,7 @@ import { canEditEvent, requireEventAccess } from "@/features/events/data/queries
 import {
   deleteGroup,
   deleteGuest,
+  markGroupSent,
   moveGuest,
   recordGroupRsvp,
   regenerateGroupLink,
@@ -27,6 +28,7 @@ import { getGroupDetail, getGuestList } from "@/features/guests/data";
 import { freePasses, GROUP_STATE } from "@/features/guests/domain/labels";
 import { cleanName, findHomonyms, nameKey } from "@/features/guests/domain/names";
 import { formatPhone } from "@/features/guests/domain/phone";
+import { QrPreview, SentToggle, WhatsAppButton } from "@/features/sharing/components/share-controls";
 import { logPlatformAccess } from "@/lib/auth/platform";
 
 export const metadata: Metadata = { title: "Grupo de invitados" };
@@ -172,6 +174,18 @@ async function Group({ params }: Pick<PageProps<"/app/[orgId]/events/[eventId]/g
               canEdit={canEdit}
               regenerate={regenerateGroupLink.bind(null, org)}
             />
+            <QrPreview src={`${base}/${group.id}/qr`} label={`Código QR de la invitación de ${group.name}`} />
+            {canEdit ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <WhatsAppButton
+                  href={group.whatsappUrl}
+                  label={group.phone ? `WhatsApp a ${formatPhone(group.phone)}` : "Compartir por WhatsApp"}
+                  ariaLabel={`Enviar por WhatsApp a ${group.name}`}
+                  markSent={markGroupSent.bind(null, org, { eventId: access.event.id, groupId: group.id, sent: true })}
+                />
+                <SentToggle sent={Boolean(group.sentAt)} eventId={access.event.id} groupId={group.id} action={markGroupSent.bind(null, org)} />
+              </div>
+            ) : null}
             <dl className="flex flex-col gap-1 text-body-sm text-ink-muted">
               <Stat label="Enviado">{group.sentAt ? dateFormat.format(new Date(group.sentAt)) : "No"}</Stat>
               <Stat label="Aperturas">{group.openCount}</Stat>

@@ -11,6 +11,9 @@ import { canEditEvent, getEventDetail, requireEventAccess } from "@/features/eve
 import { daysUntil, formatLocal, timezoneLabel } from "@/features/events/domain/datetime";
 import { publishChecklist, REQUIREMENT_LABELS, type PublishRequirement } from "@/features/events/domain/status";
 import { publicEnv } from "@/lib/env";
+import { CopyLinkButton } from "@/features/guests/components/copy-link-button";
+import { QrPreview, WhatsAppButton } from "@/features/sharing/components/share-controls";
+import { publicWhatsAppUrl } from "@/features/sharing/share";
 import { EventDashboardPanel } from "@/features/stats/components/event-dashboard";
 import { getEventDashboard } from "@/features/stats/data";
 import { getTemplate } from "@/templates/registry";
@@ -48,6 +51,7 @@ async function EventOverview({ params }: Pick<PageProps<"/app/[orgId]/events/[ev
   const done = checklist.filter((item) => item.done).length;
   const rsvpClosed = detail.rsvpDeadline ? new Date(detail.rsvpDeadline) <= new Date() : false;
   const daysToDeadline = detail.rsvpDeadline ? daysUntil(detail.rsvpDeadline) : null;
+  const publicUrl = new URL(`/e/${detail.slug}`, publicEnv.siteUrl).toString();
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_minmax(0,22rem)]">
@@ -131,6 +135,22 @@ async function EventOverview({ params }: Pick<PageProps<"/app/[orgId]/events/[ev
 
       {detail.status !== "archived" ? (
         <aside className="flex flex-col gap-6">
+          <Card className="flex flex-col gap-3" data-testid="public-share">
+            <h2 className="text-title font-semibold text-ink">Compartir invitación</h2>
+            <p className="text-body-sm text-ink-muted">
+              Enlace general (sin confirmación personalizada). Para que cada grupo confirme, comparte su enlace personal desde Invitados.
+            </p>
+            <p className="rounded-md bg-surface-sunken px-3 py-2 font-mono text-body-sm break-all text-ink">{publicUrl}</p>
+            <div className="flex flex-wrap gap-2">
+              <CopyLinkButton link={publicUrl} label="Copiar enlace general" />
+              <WhatsAppButton href={publicWhatsAppUrl(detail, publicUrl)} label="WhatsApp" ariaLabel="Compartir el enlace general por WhatsApp" />
+            </div>
+            <QrPreview src={`${base}/qr`} label="Código QR del enlace general" />
+            {detail.status !== "published" ? (
+              <p className="text-caption text-warning">El enlace y el QR funcionarán cuando publiques la invitación.</p>
+            ) : null}
+          </Card>
+
           <Card className="flex flex-col gap-4">
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-title font-semibold text-ink">Próximos pasos</h2>

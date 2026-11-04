@@ -5,6 +5,7 @@ import { InlineAlert } from "@/components/ui/inline-alert";
 import { LinkButton } from "@/components/ui/link-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { canEditEvent, requireEventAccess } from "@/features/events/data/queries";
+import { markGroupSent } from "@/features/guests/actions";
 import { GuestList } from "@/features/guests/components/guest-list";
 import { getGuestList } from "@/features/guests/data";
 import { plural } from "@/features/guests/domain/labels";
@@ -80,7 +81,12 @@ async function Guests({ params, searchParams }: Pick<PageProps<"/app/[orgId]/eve
           }
         />
       ) : (
-        <GuestList data={data} baseHref={base} initialFilter={typeof estado === "string" ? estado : undefined} />
+        <GuestList
+          data={data}
+          baseHref={base}
+          initialFilter={typeof estado === "string" ? estado : undefined}
+          markSent={canEdit ? markGroupSent.bind(null, access.organization.id) : undefined}
+        />
       )}
     </section>
   );

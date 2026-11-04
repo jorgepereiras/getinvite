@@ -18,6 +18,9 @@ import { ArchiveEventAction, PublicationActions } from "@/features/events/compon
 import { canEditEvent, getEventDetail, requireEventAccess } from "@/features/events/data/queries";
 import { SUGGESTED_TIMEZONES, timezoneLabel } from "@/features/events/domain/datetime";
 import { hasRole } from "@/features/organizations/data/queries";
+import { updateWhatsappTemplate } from "@/features/sharing/actions";
+import { TemplateEditor } from "@/features/sharing/components/template-editor";
+import { deadlineLabel, eventTemplate } from "@/features/sharing/share";
 import { publicEnv } from "@/lib/env";
 import { getTemplate } from "@/templates/registry";
 
@@ -88,6 +91,26 @@ async function EventSettings({ params }: Pick<PageProps<"/app/[orgId]/events/[ev
         <RsvpDeadlineForm
           action={updateRsvpDeadline.bind(null, orgIdVerified)}
           event={{ ...detail, timezoneLabel: timezoneLabel(detail.timezone) }}
+        />
+      </Section>
+
+      <Section
+        id="whatsapp"
+        title="Mensaje de WhatsApp"
+        description="El texto que se prellena al compartir el enlace personal de cada grupo. Tú lo envías desde WhatsApp; no hay envíos automáticos."
+      >
+        <TemplateEditor
+          eventId={detail.id}
+          initial={eventTemplate(detail)}
+          isDefault={detail.whatsappTemplate === null}
+          sample={{
+            grupo: "Familia Hernández López",
+            pases: "4",
+            enlace: new URL("/i/EjemploDeEnlacePersonal1", publicEnv.siteUrl).toString(),
+            evento: detail.name,
+            fecha_limite: deadlineLabel(detail),
+          }}
+          action={updateWhatsappTemplate.bind(null, orgIdVerified)}
         />
       </Section>
 

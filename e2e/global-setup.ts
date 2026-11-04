@@ -168,9 +168,11 @@ export default async function globalSetup() {
     ["sola", "Ana Sola E2E", 1],
     ["movil", "Familia Móvil E2E", 2],
     ["ajena", "Grupo Ajeno RSVP", 2],
+    ["compartir", "Familia Compartir E2E", 2],
   ] as const) {
     const token = randomBytes(18).toString("base64url");
-    const created = await admin.from("guest_groups").insert({ event_id: rsvpEventId, name, passes, access_token: token } as never).select("id").single();
+    const phone = key === "compartir" ? "+525512345678" : null;
+    const created = await admin.from("guest_groups").insert({ event_id: rsvpEventId, name, passes, access_token: token, phone_e164: phone } as never).select("id").single();
     if (created.error) throw created.error;
     rsvpGroups[key] = { id: created.data.id, token };
   }

@@ -280,7 +280,8 @@
 | `@supabase/ssr` | runtime | Sesión en cookies para Next (obligatorio por stack) | — |
 | `zod` | runtime | Esquemas tipados compartidos (ADR-008) | Validación manual: duplicación y errores |
 | `server-only` | runtime | Error de build si un módulo de servidor llega al cliente | Ninguna equivalente |
-| `qrcode` (+ `@types/qrcode`) | runtime | Generación QR fiable (ADR-013) | Implementación propia: arriesgada |
+| `qrcode` (+ `@types/qrcode`) | runtime | Generación QR fiable (ADR-013). **Instalado** en la iteración de distribución (1.5.4) | Implementación propia: arriesgada |
+| `jsqr` + `pngjs` (+ `@types/pngjs`) | dev | Solo pruebas: leer el QR generado y verificar que codifica únicamente la URL (RN-63). No llegan al bundle de la app | Comparar parámetros de entrada: no prueba lo que lee una cámara |
 | `papaparse` (+ `@types/papaparse`) | runtime | Parseo CSV robusto (ADR-014). **Instalado** en la iteración de invitados (5.7.0 / 5.5.2) | Parser propio: casos límite |
 | `supabase` (CLI) | dev | Migraciones, tipos, entorno local, pruebas SQL | — |
 | `vitest` | dev | Pruebas unitarias (obligatorio por stack) | — |

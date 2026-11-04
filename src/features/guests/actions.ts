@@ -363,3 +363,30 @@ export async function recordGroupRsvp(organizationId: string, input: unknown): P
     return toActionError(error);
   }
 }
+
+// ---------------------------------------------------------------------------
+// Envío (RN-68): marca manual o al pulsar WhatsApp; sin garantía de entrega.
+// ---------------------------------------------------------------------------
+const markSentSchema = z.object({ eventId: z.uuid(), groupId: z.uuid(), sent: z.boolean() });
+
+export async function markGroupSent(organizationId: string, input: unknown): Promise<ActionResult> {
+  const parsed = markSentSchema.safeParse(input);
+  if (!parsed.success) return fail("VALIDATION", "Grupo no válido.");
+  try {
+    const access = await editable(organizationId, parsed.data.eventId);
+    if (!access) return fail("FORBIDDEN", NO_PERMISSION);
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase
+      .from("guest_groups")
+      .update({ sent_at: parsed.data.sent ? new Date().toISOString() : null })
+      .eq("id", parsed.data.groupId)
+      .eq("event_id", access.event.id)
+      .select("id");
+    if (error) return toActionError(error);
+    if (!data.length) return fail("NOT_FOUND", "No encontramos ese grupo.");
+    revalidateGuests(access);
+    return ok(undefined, parsed.data.sent ? "Marcado como enviado." : "Marcado como no enviado.");
+  } catch (error) {
+    return toActionError(error);
+  }
+}

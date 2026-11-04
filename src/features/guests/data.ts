@@ -1,5 +1,6 @@
 import "server-only";
-import { type EventAccess } from "@/features/events/data/queries";
+import { type EventAccess, type EventDTO } from "@/features/events/data/queries";
+import { groupWhatsAppUrl } from "@/features/sharing/share";
 import { publicEnv } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { freePasses } from "./domain/labels";
@@ -46,6 +47,8 @@ export type GroupListItem = {
   label: string | null;
   phone: string | null;
   link: string;
+  /** wa.me con el mensaje del evento ya personalizado (F-15). */
+  whatsappUrl: string;
   rsvpState: GroupRsvpState;
   sentAt: string | null;
   firstOpenedAt: string | null;
@@ -66,6 +69,7 @@ export type GroupDetail = GroupListItem & {
 };
 
 export type GuestListData = {
+  eventId: string;
   groups: GroupListItem[];
   totals: { groups: number; passes: number; named: number; attending: number; declined: number; pending: number };
   labels: string[];
@@ -107,7 +111,8 @@ function toGuest(row: GuestRow): GuestDTO {
   };
 }
 
-async function loadEventGroups(eventId: string) {
+async function loadEventGroups(event: EventDTO) {
+  const eventId = event.id;
   const supabase = await createSupabaseServerClient();
   const [summary, tokens, guests] = await Promise.all([
     supabase
@@ -140,6 +145,7 @@ async function loadEventGroups(eventId: string) {
   return summary.data.flatMap((row): GroupListItem[] => {
     const token = row.id ? tokenById.get(row.id) : undefined;
     if (!row.id || !token) return [];
+    const link = groupLink(token);
     return [
       {
         id: row.id,
@@ -147,7 +153,8 @@ async function loadEventGroups(eventId: string) {
         passes: row.passes ?? 0,
         label: row.label,
         phone: row.phone_e164,
-        link: groupLink(token),
+        link,
+        whatsappUrl: groupWhatsAppUrl(event, { name: row.name ?? "", passes: row.passes ?? 0, phone: row.phone_e164, link }),
         rsvpState: (row.rsvp_state ?? "no_response") as GroupRsvpState,
         sentAt: row.sent_at,
         firstOpenedAt: row.first_opened_at,
@@ -162,11 +169,12 @@ async function loadEventGroups(eventId: string) {
 }
 
 export async function getGuestList(access: EventAccess): Promise<GuestListData> {
-  const groups = await loadEventGroups(access.event.id);
+  const groups = await loadEventGroups(access.event);
   const labels = [...new Set(groups.map((group) => group.label).filter((label): label is string => Boolean(label)))].sort(
     (a, b) => a.localeCompare(b, "es"),
   );
   return {
+    eventId: access.event.id,
     groups,
     labels,
     totals: {
@@ -195,7 +203,7 @@ export async function getGroupDetail(
   if (error) throw error;
   if (!row) return null;
 
-  const groups = await loadEventGroups(access.event.id);
+  const groups = await loadEventGroups(access.event);
   const base = groups.find((group) => group.id === row.id);
   if (!base) return null;
   const nameById = new Map(groups.map((group) => [group.id, group.name]));
@@ -243,7 +251,7 @@ export async function getGroupDetail(
 
 /** Datos para advertencias de la importación (nombres existentes y pases usados). */
 export async function getImportContext(access: EventAccess) {
-  const groups = await loadEventGroups(access.event.id);
+  const groups = await loadEventGroups(access.event);
   return {
     groupNames: groups.map((group) => group.name),
     guests: groups.flatMap((group) => group.guests.filter((guest) => guest.kind === "named").map((guest) => ({ name: guest.fullName, groupName: group.name }))),

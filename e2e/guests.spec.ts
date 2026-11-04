@@ -139,6 +139,7 @@ test.describe.serial("administración de invitados", () => {
 
   test("importación CSV: errores por fila y luego importación correcta", async ({ page }) => {
     await page.goto(`${guestsUrl}/import`);
+    await page.waitForLoadState("networkidle");
     await expect(page.getByRole("link", { name: "Descargar plantilla" })).toHaveAttribute("download", "plantilla-invitados.csv");
 
     await page.locator('input[type="file"]').setInputFiles({ name: "malo.csv", mimeType: "text/csv", buffer: Buffer.from(CSV_BAD) });
@@ -159,6 +160,7 @@ test.describe.serial("administración de invitados", () => {
 
   test("un archivo que no es UTF-8 se rechaza con instrucciones", async ({ page }) => {
     await page.goto(`${guestsUrl}/import`);
+    await page.waitForLoadState("networkidle"); // el input se conecta al hidratar
     const latin1 = Buffer.from([...Buffer.from("grupo,pases\nFamilia Pe"), 0xf1, ...Buffer.from("a,2\n")]);
     await page.locator('input[type="file"]').setInputFiles({ name: "excel.csv", mimeType: "text/csv", buffer: latin1 });
     await expect(page.getByText(/no está en UTF-8/)).toBeVisible();
