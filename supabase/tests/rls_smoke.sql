@@ -113,8 +113,8 @@ do $$ begin
   perform pg_temp.logout();
   perform set_config('t.event', (select id::text from public.events
                                  where organization_id = current_setting('t.org_a')::uuid limit 1), true);
-  perform pg_temp.record('evento con 11 secciones y fila de habilitación',
-    (select count(*) from public.event_sections where event_id = current_setting('t.event')::uuid) = 11
+  perform pg_temp.record('evento con 13 secciones y fila de habilitación',
+    (select count(*) from public.event_sections where event_id = current_setting('t.event')::uuid) = 13
     and exists (select 1 from public.event_enablements where event_id = current_setting('t.event')::uuid));
 end $$;
 

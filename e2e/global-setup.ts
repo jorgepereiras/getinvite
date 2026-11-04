@@ -25,5 +25,49 @@ export default async function globalSetup() {
     .single();
   if (error) throw error;
 
-  saveUsers({ owner, other, planner, otherEventId: data.id });
+  // Evento publicado de `other`: plantilla, contenido, ubicación, fecha límite, habilitación.
+  const admin = adminClient(config.env);
+  const year = new Date().getFullYear() + 1;
+  const publishedSlug = `publicada-${other.id.slice(0, 8)}`;
+  const published = await admin
+    .from("events")
+    .insert({
+      organization_id: other.organizationId,
+      type: "wedding",
+      name: "Interno E2E",
+      slug: publishedSlug,
+      timezone: "America/Mexico_City",
+      starts_at_local: `${year}-06-14T18:00`,
+      rsvp_deadline_local: `${year}-05-15T23:59`,
+      template_id: "elegant",
+    })
+    .select("id")
+    .single();
+  if (published.error) throw published.error;
+  const publishedId = published.data.id;
+  await admin.from("event_sections").update({ content: { title: "Lucía & Tomás", subtitle: "Unimos nuestras vidas" } }).eq("event_id", publishedId).eq("type", "hero");
+  await admin.from("event_locations").insert({ event_id: publishedId, name: "Jardín de pruebas", address: "Calle Ficticia 123", maps_url: "https://maps.app.goo.gl/e2e" });
+  await admin.from("event_schedule_items").insert({ event_id: publishedId, starts_at_local: `${year}-06-14T18:00`, title: "Ceremonia" });
+  await admin.from("event_enablements").update({ is_enabled: true }).eq("event_id", publishedId);
+  const publish = await admin.from("events").update({ status: "published" }).eq("id", publishedId);
+  if (publish.error) throw publish.error;
+
+  // Borrador del planner para la vista previa.
+  const draft = await admin
+    .from("events")
+    .insert({
+      organization_id: planner.organizationId,
+      type: "xv",
+      name: "XV vista previa E2E",
+      slug: `xv-preview-${planner.id.slice(0, 8)}`,
+      timezone: "America/Mexico_City",
+      starts_at_local: `${year}-09-20T19:00`,
+      template_id: "celebration",
+    })
+    .select("id")
+    .single();
+  if (draft.error) throw draft.error;
+  await admin.from("event_sections").update({ content: { title: "Mariana" } }).eq("event_id", draft.data.id).eq("type", "hero");
+
+  saveUsers({ owner, other, planner, otherEventId: data.id, publishedSlug, plannerDraftId: draft.data.id });
 }

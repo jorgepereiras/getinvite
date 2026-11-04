@@ -65,7 +65,7 @@ describeIf("eventos (Supabase real)", () => {
       }
     });
 
-    it("el editor crea un evento en su organización (borrador, 11 secciones, habilitación)", async () => {
+    it("el editor crea un evento en su organización (borrador, 13 secciones, habilitación)", async () => {
       const client = await signedInClient(env, editorA);
       const { data, error } = await client
         .from("events")
@@ -89,7 +89,7 @@ describeIf("eventos (Supabase real)", () => {
         .from("event_sections")
         .select("id", { count: "exact", head: true })
         .eq("event_id", eventId);
-      expect(sections).toBe(11);
+      expect(sections).toBe(13);
     });
 
     it("el slug es único en toda la plataforma (otra organización no puede repetirlo)", async () => {

@@ -36,6 +36,7 @@
 | 025 | Hosting gestionado de Node.js en Hostinger | Aceptada |
 | 026 | Desarrollo contra proyecto Supabase en la nube | Aceptada |
 | 027 | Secciones como filas y listas normalizadas (reemplaza parcialmente ADR-006) | Aceptada |
+| 028 | Motor de invitaciones: 13 tipos de sección, esquema versionado y renderizador | Propuesta |
 
 ---
 
@@ -201,6 +202,18 @@
 - **Decisión:** el tema sigue en `events.theme` (`jsonb`); cada sección es una fila de `event_sections` con `content jsonb` para campos simples; ubicaciones, horarios, mesas de regalos, cuentas bancarias e imágenes son tablas propias (ver `docs/database/schema.md` §3.1).
 - **Motivo:** integridad referencial (sin referencias rotas a imágenes o ubicaciones), privacidad por tabla (D-06), restricciones de unicidad de visibilidad y orden, escrituras más pequeñas.
 - **Se mantiene de ADR-006:** contenido estructurado validado por zod con versión de esquema; nunca HTML.
+
+### ADR-028 · Motor de invitaciones
+- **Contexto:** la iteración del motor pidió 13 tipos de sección (Hero, CoupleOrHost, Intro, Story, Countdown, EventDetails, Schedule, Location, DressCode, Gallery, GiftRegistry, RSVP, Footer), cada uno con id, tipo, orden, visibilidad, configuración y versión de esquema.
+- **Decisión:**
+  - Enum `section_type` alineado con esos nombres (migración 0011: `cover→hero`, `hosts→couple_or_host`, `date→event_details`, `gifts→gift_registry`; nuevos `intro` y `footer`). El cierre deja de ser fijo y pasa a ser una sección configurable, siempre última y visible.
+  - `event_sections.schema_version` por sección. Esquemas zod por tipo con migraciones de versión al leer.
+  - Un único constructor SQL del JSON (`private.invitation_payload`) con lista blanca, usado por la RPC pública y por la vista previa: sin lógica duplicada.
+  - Validación **por sección**: una configuración inválida omite esa sección y se registra; la invitación nunca se rompe. `SectionBoundary` aísla además los errores de render.
+  - Plantillas = código versionado (`version`) con paletas, tipografías y variantes de estilo; el renderizador es común.
+  - Demostraciones solo en código, con aviso visible; nunca en Supabase.
+- **Descartadas:** un componente por plantilla y tipo (39 componentes, duplicación); configuración global en un único JSON (ya descartada en ADR-027); HTML o Markdown en la configuración.
+- **Consecuencias:** el editor (F-06) escribirá con los mismos esquemas. Agregar un tipo requiere una migración del enum y su componente.
 
 ---
 

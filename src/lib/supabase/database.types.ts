@@ -253,6 +253,7 @@ export type Database = {
           event_id: string
           id: string
           is_visible: boolean
+          schema_version: number
           sort_order: number
           type: Database["public"]["Enums"]["section_type"]
           updated_at: string
@@ -264,6 +265,7 @@ export type Database = {
           event_id: string
           id?: string
           is_visible: boolean
+          schema_version?: number
           sort_order: number
           type: Database["public"]["Enums"]["section_type"]
           updated_at?: string
@@ -275,6 +277,7 @@ export type Database = {
           event_id?: string
           id?: string
           is_visible?: boolean
+          schema_version?: number
           sort_order?: number
           type?: Database["public"]["Enums"]["section_type"]
           updated_at?: string
@@ -1095,6 +1098,8 @@ export type Database = {
     }
     Functions: {
       create_initial_organization: { Args: { p_name: string }; Returns: string }
+      get_invitation_preview: { Args: { p_event_id: string }; Returns: Json }
+      get_public_invitation: { Args: { p_slug: string }; Returns: Json }
       is_slug_available: { Args: { p_slug: string }; Returns: boolean }
       soft_delete_event: { Args: { p_event_id: string }; Returns: undefined }
     }
@@ -1109,17 +1114,19 @@ export type Database = {
       rsvp_source: "guest" | "organizer" | "open_rsvp"
       rsvp_status: "pending" | "attending" | "declined"
       section_type:
-        | "cover"
-        | "hosts"
+        | "hero"
+        | "couple_or_host"
+        | "intro"
         | "story"
         | "gallery"
-        | "date"
+        | "event_details"
         | "schedule"
         | "location"
         | "countdown"
         | "dress_code"
-        | "gifts"
+        | "gift_registry"
         | "rsvp"
+        | "footer"
       template_status: "active" | "retired"
     }
     CompositeTypes: {
@@ -1258,17 +1265,19 @@ export const Constants = {
       rsvp_source: ["guest", "organizer", "open_rsvp"],
       rsvp_status: ["pending", "attending", "declined"],
       section_type: [
-        "cover",
-        "hosts",
+        "hero",
+        "couple_or_host",
+        "intro",
         "story",
         "gallery",
-        "date",
+        "event_details",
         "schedule",
         "location",
         "countdown",
         "dress_code",
-        "gifts",
+        "gift_registry",
         "rsvp",
+        "footer",
       ],
       template_status: ["active", "retired"],
     },

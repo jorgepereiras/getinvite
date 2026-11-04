@@ -4,7 +4,7 @@ import { readSupabasePublicConfig } from "@/lib/env";
 import { type Database } from "./database.types";
 
 /** Prefijos que requieren sesión (redirección optimista; la autorización real está en el DAL + RLS). */
-const PROTECTED_PREFIXES = ["/app", "/operator"];
+const PROTECTED_PREFIXES = ["/app", "/operator", "/preview"];
 
 /** Páginas solo para visitantes sin sesión: con sesión se envía al panel. */
 const GUEST_ONLY_PATHS = ["/login", "/signup", "/forgot-password"];

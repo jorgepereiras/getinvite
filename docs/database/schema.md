@@ -28,7 +28,7 @@
 | `member_invitation_status` | `pending`, `accepted`, `revoked` | `expirada` se deriva de `expires_at` |
 | `event_type` | `wedding`, `xv` | `boda`, `xv_anos` |
 | `event_status` | `draft`, `published`, `paused`, `archived` | `borrador`, `publicado`, `pausado`, `archivado` (RN-13); *realizado* es derivado |
-| `section_type` | `cover`, `hosts`, `story`, `gallery`, `date`, `schedule`, `location`, `countdown`, `dress_code`, `gifts`, `rsvp` | 11 secciones (RN-23) |
+| `section_type` | `hero`, `couple_or_host`, `intro`, `story`, `gallery`, `event_details`, `schedule`, `location`, `countdown`, `dress_code`, `gift_registry`, `rsvp`, `footer` | 13 secciones (ADR-028, migración 0011; antes 11 con `cover`, `hosts`, `date`, `gifts`) |
 | `template_status` | `active`, `retired` | F-05 |
 | `guest_kind` | `named`, `companion` | nominal / acompañante (RN-34, RN-35) |
 | `rsvp_status` | `pending`, `attending`, `declined` | `pendiente`, `confirmado`, `no_asiste` (RN-47) |
@@ -235,7 +235,8 @@ Motivos: integridad referencial (horario→ubicación, portada→imagen; RN-31 s
 
 - **Restricciones:** único (`event_id`, `type`); único (`event_id`, `sort_order`) **DEFERRABLE INITIALLY DEFERRED** (permite intercambiar posiciones en una transacción); `CHECK (type <> 'cover' OR (is_visible AND sort_order = 0))` (RN-24).
 - **Escritura:** solo UPDATE de `is_visible`, `sort_order`, `content` (las filas las crea el trigger; no hay INSERT/DELETE para clientes).
-- **Contenido por tipo (resumen):** `cover` {title, subtitle, phrase}; `hosts` {items[{role, names}] ≤ 12}; `story` {title, text ≤ 2000, milestones[{date, text}] ≤ 10}; `gallery` {title}; `date` {note}; `schedule` {intro}; `location` {intro}; `countdown` {zeroMessage, afterMessage}; `dress_code` {code, description, suggestedColors[], avoidColors[]}; `gifts` {intro, envelopeText}; `rsvp` {intro}. Las listas relacionales viven en sus tablas.
+- **Actualización ADR-028:** 13 tipos, `schema_version` por sección, `sort_order` 0–12, `hero` primero y `footer` último (ambos visibles). El contenido vigente por tipo está en `docs/architecture/invitation-engine.md` §2.
+- **Contenido por tipo (diseño original, reemplazado por ADR-028):** `cover` {title, subtitle, phrase}; `hosts` {items[{role, names}] ≤ 12}; `story` {title, text ≤ 2000, milestones[{date, text}] ≤ 10}; `gallery` {title}; `date` {note}; `schedule` {intro}; `location` {intro}; `countdown` {zeroMessage, afterMessage}; `dress_code` {code, description, suggestedColors[], avoidColors[]}; `gifts` {intro, envelopeText}; `rsvp` {intro}. Las listas relacionales viven en sus tablas.
 
 ### 4.10 `event_media`
 **Propósito:** imágenes del evento almacenadas en Storage (F-08).

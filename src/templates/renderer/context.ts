@@ -1,0 +1,43 @@
+import { type InvitationModel } from "../schema/invitation";
+
+/** Dónde se renderiza la invitación (cambia textos y acciones, nunca la seguridad). */
+export type RenderMode = "public" | "preview" | "demo";
+
+export type RenderContext = {
+  model: InvitationModel;
+  mode: RenderMode;
+  /** URL pública base del bucket de imágenes (termina en "/"). */
+  mediaBaseUrl: string;
+  /**
+   * Instante de la petición (ms). `null` en páginas prerenderizadas (demos):
+   * no se calcula nada que dependa de la hora en el servidor.
+   */
+  now: number | null;
+};
+
+const DEFAULT_TITLES: Record<string, { wedding: string; xv: string }> = {
+  couple_or_host: { wedding: "Con la bendición de", xv: "Me acompañan" },
+  story: { wedding: "Nuestra historia", xv: "Sobre mí" },
+  countdown: { wedding: "Cuenta regresiva", xv: "Cuenta regresiva" },
+  event_details: { wedding: "¿Cuándo?", xv: "¿Cuándo?" },
+  schedule: { wedding: "Programa", xv: "Programa" },
+  location: { wedding: "¿Dónde?", xv: "¿Dónde?" },
+  dress_code: { wedding: "Código de vestimenta", xv: "Código de vestimenta" },
+  gallery: { wedding: "Galería", xv: "Galería" },
+  gift_registry: { wedding: "Mesa de regalos", xv: "Mesa de regalos" },
+  rsvp: { wedding: "Confirma tu asistencia", xv: "Confirma tu asistencia" },
+};
+
+export function sectionTitle(ctx: RenderContext, type: string, custom?: string): string {
+  return custom ?? DEFAULT_TITLES[type]?.[ctx.model.event.type] ?? "";
+}
+
+export const EVENT_EYEBROW: Record<"wedding" | "xv", string> = {
+  wedding: "Nuestra boda",
+  xv: "Mis XV años",
+};
+
+/** Ancla estable por tipo para la navegación flotante. */
+export function sectionAnchor(type: string): string {
+  return `seccion-${type.replace(/_/g, "-")}`;
+}

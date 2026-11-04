@@ -5,7 +5,7 @@ import { FormStatus, fieldErrorsOf } from "@/components/ui/form-status";
 import { RadioCard } from "@/components/ui/radio-card";
 import { useFormAction } from "@/components/ui/use-form-action";
 import { type FormState } from "@/lib/errors/action-result";
-import { type TemplateManifest } from "@/templates/registry";
+import { type TemplateManifest, templateSwatches } from "@/templates/registry";
 
 /** P-07 Selector de plantillas (sin editor: solo elige el diseño base). */
 export function TemplatePicker({
@@ -49,7 +49,7 @@ export function TemplatePicker({
             }
             media={
               <span className="flex h-24 overflow-hidden rounded-md" aria-hidden="true">
-                {template.swatches.map((color) => (
+                {templateSwatches(template).map((color) => (
                   <span key={color} className="flex-1" style={{ backgroundColor: color }} />
                 ))}
               </span>

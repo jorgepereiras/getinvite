@@ -8,7 +8,15 @@ import { cn } from "@/lib/utils/cn";
  * Pestañas del evento (EventNav). En esta iteración: Resumen y Ajustes.
  * Invitación, Invitados y Confirmaciones se agregarán con sus módulos.
  */
-export function EventTabs({ baseHref, showSettings }: { baseHref: string; showSettings: boolean }) {
+export function EventTabs({
+  baseHref,
+  showSettings,
+  previewHref,
+}: {
+  baseHref: string;
+  showSettings: boolean;
+  previewHref: string;
+}) {
   const pathname = usePathname();
   const tabs = [
     { href: baseHref, label: "Resumen", active: pathname === baseHref },
@@ -34,6 +42,14 @@ export function EventTabs({ baseHref, showSettings }: { baseHref: string; showSe
             </Link>
           </li>
         ))}
+        <li className="ml-auto">
+          <Link
+            href={previewHref}
+            className="inline-flex min-h-11 items-center gap-1 px-1 font-semibold whitespace-nowrap text-primary underline-offset-4 hover:underline"
+          >
+            Vista previa ↗
+          </Link>
+        </li>
       </ul>
     </nav>
   );

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getTemplate } from "@/templates/registry";
+import { getTemplate, templateSwatches } from "@/templates/registry";
 import { type EventDTO } from "../data/queries";
 import { daysUntil, formatLocal } from "../domain/datetime";
 import { EVENT_TYPE_LABELS } from "../domain/status";
@@ -8,7 +8,8 @@ import { EventStatusBadge } from "./event-status-badge";
 /** Tarjeta "álbum" de un evento (design-system.md §8.3 EventCard). */
 export function EventCard({ event, href }: { event: EventDTO; href: string }) {
   const days = daysUntil(event.startsAt);
-  const swatches = getTemplate(event.templateId)?.swatches ?? ["#F1E7EE", "#E3DDD4", "#C6A15B", "#4B2142"];
+  const template = getTemplate(event.templateId);
+  const swatches = template ? templateSwatches(template) : ["#F1E7EE", "#E3DDD4", "#C6A15B", "#4B2142"];
 
   return (
     <Link

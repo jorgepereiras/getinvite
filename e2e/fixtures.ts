@@ -10,6 +10,10 @@ export type E2EUsers = {
   planner: TestUser;
   /** Evento de `other` (para probar el aislamiento). */
   otherEventId: string;
+  /** Evento PUBLICADO de `other` (invitación pública y Open Graph). */
+  publishedSlug: string;
+  /** Borrador del `planner` (vista previa). */
+  plannerDraftId: string;
 };
 
 const DIR = join(__dirname, ".auth");

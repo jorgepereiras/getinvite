@@ -16,6 +16,8 @@ Resultado: **2 plantillas disponibles por tipo** (boda: Romantic, Elegant; XV: E
 
 ## 1. Estructura común de la invitación
 
+> Actualización ADR-028 (2026-11-04): el motor usa 13 tipos de sección. Los bloques de esta tabla corresponden a `hero`, `intro` (nuevo), `couple_or_host`, `event_details`, `story`, `countdown`, `schedule`, `location`, `dress_code`, `gallery`, `gift_registry`, `rsvp` y `footer`. El Cierre ahora es una sección configurable, siempre última.
+
 Orden por defecto (configurable salvo Portada y Cierre):
 
 | # | Bloque (petición de diseño) | Secciones del modelo | Notas |

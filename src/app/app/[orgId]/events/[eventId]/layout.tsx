@@ -8,7 +8,7 @@ import { requireEventAccess } from "@/features/events/data/queries";
 import { daysUntil, formatLocal } from "@/features/events/domain/datetime";
 import { EVENT_TYPE_LABELS } from "@/features/events/domain/status";
 import { hasRole } from "@/features/organizations/data/queries";
-import { getTemplate } from "@/templates/registry";
+import { getTemplate, templateSwatches } from "@/templates/registry";
 
 /** Encabezado del evento (EventCover simplificado) + pestañas. */
 export default function EventLayout({ children, params }: LayoutProps<"/app/[orgId]/events/[eventId]">) {
@@ -26,7 +26,8 @@ async function EventHeader({ params }: Pick<LayoutProps<"/app/[orgId]/events/[ev
   const { orgId, eventId } = await params;
   const { organization, event } = await requireEventAccess(orgId, eventId);
   const days = daysUntil(event.startsAt);
-  const swatches = getTemplate(event.templateId)?.swatches ?? ["#4B2142", "#3A1833", "#C6A15B"];
+  const template = getTemplate(event.templateId);
+  const swatches = template ? templateSwatches(template) : ["#4B2142", "#3A1833", "#C6A15B"];
   const base = `/app/${organization.id}/events/${event.id}`;
 
   return (
@@ -60,7 +61,11 @@ async function EventHeader({ params }: Pick<LayoutProps<"/app/[orgId]/events/[ev
           </p>
         </div>
       </header>
-      <EventTabs baseHref={base} showSettings={hasRole(organization, ["owner", "editor"])} />
+      <EventTabs
+        baseHref={base}
+        showSettings={hasRole(organization, ["owner", "editor"])}
+        previewHref={`/preview/${organization.id}/${event.id}`}
+      />
     </>
   );
 }

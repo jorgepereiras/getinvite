@@ -1,41 +1,15 @@
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { SparklesIcon } from "@/components/ui/icons";
+import Link from "next/link";
+import { EVENT_TYPE_LABELS } from "@/features/events/domain/status";
 import { BRAND_NAME, BRAND_SLOGAN } from "@/lib/brand";
+import { TEMPLATES, templateSwatches } from "@/templates/registry";
 
 /**
  * Página inicial TEMPORAL. Se reemplazará por la landing comercial cuando se
  * defina el canal de ventas (la marca ya está definida, UX-01). No enlaza a rutas que aún no existen.
  */
-
-type Concept = {
-  name: string;
-  forEvents: string;
-  description: string;
-  swatches: string[];
-};
-
-// Muestras de las paletas por defecto de docs/ux/invitation-themes.md.
-const concepts: Concept[] = [
-  {
-    name: "Romantic",
-    forEvents: "Bodas",
-    description: "Papelería de jardín al atardecer: suave, luminosa e íntima.",
-    swatches: ["#FBF6F2", "#F4E9E4", "#D4A9A3", "#94474F", "#3B2A2A"],
-  },
-  {
-    name: "Elegant",
-    forEvents: "Bodas y XV formales",
-    description: "Etiqueta de alto contraste con filetes dorados.",
-    swatches: ["#121417", "#1B1E23", "#A88A4E", "#C9A862", "#F2EDE3"],
-  },
-  {
-    name: "Celebration",
-    forEvents: "XV años",
-    description: "Fiesta luminosa y glamorosa, joven sin ser infantil.",
-    swatches: ["#FFF7FA", "#FCE4EF", "#E7B04B", "#A8195F", "#2A1730"],
-  },
-];
 
 export default function HomePage() {
   return (
@@ -64,11 +38,11 @@ export default function HomePage() {
           Estilos de invitación
         </h2>
         <ul className="grid gap-5 md:grid-cols-3">
-          {concepts.map((concept) => (
-            <li key={concept.name}>
+          {TEMPLATES.map((concept) => (
+            <li key={concept.id}>
               <Card className="flex h-full flex-col gap-4">
                 <div className="flex h-16 overflow-hidden rounded-md" aria-hidden="true">
-                  {concept.swatches.map((color) => (
+                  {templateSwatches(concept).map((color) => (
                     <span
                       key={color}
                       className="flex-1"
@@ -81,12 +55,13 @@ export default function HomePage() {
                     {concept.name}
                   </h3>
                   <p className="text-body-sm font-medium text-primary">
-                    {concept.forEvents}
+                    {concept.eventTypes.map((type) => EVENT_TYPE_LABELS[type]).join(" · ")}
                   </p>
                 </div>
-                <p className="text-body-sm text-ink-muted">
-                  {concept.description}
-                </p>
+                <p className="text-body-sm text-ink-muted">{concept.tagline}</p>
+                <Link href={`/plantillas/${concept.id}`} className="mt-auto text-body-sm font-semibold text-primary underline-offset-4 hover:underline">
+                  Ver ejemplo
+                </Link>
               </Card>
             </li>
           ))}

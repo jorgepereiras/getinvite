@@ -82,6 +82,8 @@ Si prefieres, comparte conmigo solo la **Project URL** y la **Publishable key** 
 | `20261103170008_accounts.sql` | Nombre de organización en el registro; RPC `create_initial_organization` (ver `accounts.md`) |
 | `20261104090001_events_module.sql` | `events.description` (privada); RPC `is_slug_available` (ver `events.md`) |
 | `20261104090002_events_starts_at_default.sql` | `DEFAULT` en `events.starts_at` (calculado por trigger) |
+| `20261104120001_section_types.sql` | Tipos de sección del motor (renombres + `intro`, `footer`) |
+| `20261104120002_invitation_engine.sql` | `schema_version`, 13 secciones, `invitation_payload`, `get_public_invitation` (service_role), `get_invitation_preview` (ver `invitation-engine.md`) |
 
 **Pendientes por diseño** (se agregarán en la iteración de cada funcionalidad, con sus pruebas): RPC públicas de invitación y RSVP, `set_group_rsvp`, `regenerate_group_token`, `import_guest_groups`, `review_open_rsvp`, `accept_organization_invitation`, `operator_search_events`, `check_rate_limit`.
 

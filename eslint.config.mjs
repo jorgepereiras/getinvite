@@ -17,6 +17,28 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  // ADR-005: la clave secreta solo se usa desde la capa de datos de la invitación pública.
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/features/public-invitation/**", "src/lib/supabase/public-rpc.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "@/lib/supabase/public-rpc",
+              message: "Solo src/features/public-invitation puede usar la clave secreta (ADR-005).",
+            },
+            {
+              name: "@/lib/env.server",
+              message: "Variables de servidor: solo módulos de infraestructura autorizados.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
