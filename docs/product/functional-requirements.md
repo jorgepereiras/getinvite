@@ -124,7 +124,7 @@ Requisitos transversales para todas las funcionalidades:
 
 ## F-03 Habilitación comercial por el operador de plataforma
 
-> Decisión D-01 aprobada el 2026-11-03.
+> Decisión D-01 aprobada el 2026-11-03. **Reemplazada por ADR-032** (superadmin y planes, ver `docs/architecture/platform-admin.md`).
 
 **Objetivo:** que solo los clientes que pagaron fuera de la plataforma puedan publicar invitaciones.
 

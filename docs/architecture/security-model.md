@@ -92,6 +92,7 @@ La *secret key* **no** se usa en: panel de organizador, panel de operador, subid
 - Cierre de sesión por `POST` (Route Handler) para evitar cierres por enlaces GET de terceros.
 - Mensajes genéricos en login/registro/recuperación (no revelar existencia de cuentas).
 - La política de contraseñas y la protección de contraseñas filtradas se configuran en Supabase (detalle en `docs/security/`).
+- **Superadministrador (ADR-032):** MFA TOTP obligatoria; el acceso total solo existe con sesión `aal2` (verificado en la base). `/admin` responde 404 a quien no tiene el rol; sin MFA redirige a `/admin/mfa`. Modo soporte con aviso fijo y bitácora de solo inserción (escrituras por trigger; lecturas de invitados, grupos y cuentas bancarias registradas por el servidor). El rol se asigna con `npm run admin:grant` (clave secreta) y nunca desde la API pública.
 
 ## 7. Server Actions y Route Handlers
 

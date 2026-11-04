@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { canEditEvent, type EventAccess, getEventAccess } from "@/features/events/data/queries";
 import { joinLocal } from "@/features/events/domain/datetime";
@@ -314,7 +315,13 @@ export async function deleteMedia(organizationId: string, input: unknown): Promi
       .eq("event_id", access.event.id)
       .maybeSingle();
     if (!publication) {
-      await supabase.storage.from(MEDIA_BUCKET).remove(deleted.flatMap((row) => [row.path_large, row.path_small]));
+      // Después de responder: la fila ya no existe y Storage puede tardar. Si
+      // falla, los archivos quedan huérfanos y los recoge `storage:orphans`.
+      const paths = deleted.flatMap((row) => [row.path_large, row.path_small]);
+      after(async () => {
+        const { error: removeError } = await supabase.storage.from(MEDIA_BUCKET).remove(paths);
+        if (removeError) console.error(JSON.stringify({ level: "warn", event: "media_remove_failed", message: removeError.message }));
+      });
     }
     const { data: event } = await supabase.from("events").select("version").eq("id", access.event.id).single();
     revalidateEditor(organizationId, access.event.id);

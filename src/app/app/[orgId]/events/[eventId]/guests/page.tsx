@@ -8,6 +8,7 @@ import { canEditEvent, requireEventAccess } from "@/features/events/data/queries
 import { GuestList } from "@/features/guests/components/guest-list";
 import { getGuestList } from "@/features/guests/data";
 import { plural } from "@/features/guests/domain/labels";
+import { logPlatformAccess } from "@/lib/auth/platform";
 
 export const metadata: Metadata = { title: "Invitados" };
 
@@ -23,6 +24,9 @@ export default function GuestsPage({ params }: PageProps<"/app/[orgId]/events/[e
 async function Guests({ params }: Pick<PageProps<"/app/[orgId]/events/[eventId]/guests">, "params">) {
   const { orgId, eventId } = await params;
   const access = await requireEventAccess(orgId, eventId);
+  if (access.organization.supportMode) {
+    await logPlatformAccess("support.view_guests", { organizationId: access.organization.id, entity: "events", entityId: access.event.id });
+  }
   const data = await getGuestList(access);
   const canEdit = canEditEvent(access);
   const base = `/app/${access.organization.id}/events/${access.event.id}/guests`;

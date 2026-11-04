@@ -253,6 +253,11 @@
 - **Descartadas:** principal obligatorio (decisión del usuario); bloquear homónimos entre grupos (son frecuentes en familias); fusionar grupos del CSV con existentes (riesgo de mezclar familias); búsqueda en servidor con paginación (innecesaria con el tope de 1000).
 - **Consecuencias:** el alta de un grupo con invitados son dos inserciones (si la segunda falla se elimina el grupo). Detalle: `guests.md`.
 
+### ADR-032 · Superadministrador de plataforma, planes con vigencia manual y aprovisionamiento
+- **Reemplaza:** D-01 (habilitación por evento) y F-03 (operador mínimo); incorpora suscripciones con cobro externo al MVP.
+- **Decisión (aprobada 2026-11-05):** superadmin con acceso total vía los auxiliares RLS centrales, MFA TOTP obligatoria (`aal2`), bitácora de auditoría de solo inserción, modo soporte en el panel, panel `/admin`; catálogo de planes editable y suscripciones con vigencia asignadas manualmente; alta de clientes con enlace de invitación copiable (`generateLink`); F-02 completa. SA-01 a SA-06 con la recomendación. Detalle: `platform-admin.md`.
+- **Consecuencias:** la política de privacidad debe informar el acceso de soporte; la clave secreta se usa también en un módulo `server-only` de `platform-admin`, restringido por ESLint.
+
 ---
 
 ## Evaluación de dependencias

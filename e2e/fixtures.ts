@@ -4,6 +4,8 @@ import { type TestUser } from "../src/test/supabase-test-env";
 
 /** Usuarios creados por global-setup (archivo ignorado por Git). */
 export type E2EUsers = {
+  /** Superadministrador de plataforma (sin MFA al inicio). */
+  superadmin: TestUser;
   owner: TestUser;
   other: TestUser;
   /** Usuario para las pruebas de eventos (organización propia). */

@@ -18,7 +18,8 @@
     "test:watch": "vitest --project unit",
     "test:integration": "vitest run --project integration",
     "test:e2e": "playwright test",
-    "storage:orphans": "node --env-file=.env.local scripts/storage-orphans.mjs"
+    "storage:orphans": "node --env-file=.env.local scripts/storage-orphans.mjs",
+    "admin:grant": "node --env-file=.env.local scripts/admin-grant.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

@@ -14,7 +14,7 @@ export const ROUTES = {
   account: "/app/account",
 } as const;
 
-const ALLOWED_NEXT_PREFIXES = ["/app", ROUTES.resetPassword];
+const ALLOWED_NEXT_PREFIXES = ["/app", "/admin", ROUTES.resetPassword];
 
 /**
  * Devuelve una ruta interna segura a partir de un valor no confiable.

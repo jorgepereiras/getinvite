@@ -5,6 +5,7 @@ import {
   listMyOrganizations,
   requireOrganizationAccess,
 } from "@/features/organizations/data/queries";
+import { getPlatformRole, logPlatformAccess } from "@/lib/auth/platform";
 
 /**
  * Layout de una organización. Verifica pertenencia (404 si no es miembro).
@@ -25,9 +26,15 @@ async function OrganizationShell({
 }: Pick<LayoutProps<"/app/[orgId]">, "params" | "children">) {
   const { orgId } = await params;
   const access = await requireOrganizationAccess(orgId);
-  const organizations = await listMyOrganizations();
+  const [organizations, role] = await Promise.all([listMyOrganizations(), getPlatformRole()]);
+  if (access.supportMode) await logPlatformAccess("support.view", { organizationId: access.id });
   return (
-    <AppShell organizationId={access.id} organizations={organizations}>
+    <AppShell
+      organizationId={access.id}
+      organizations={organizations}
+      showAdminLink={role.isAdmin}
+      supportOrganizationName={access.supportMode ? access.name : undefined}
+    >
       {children}
     </AppShell>
   );

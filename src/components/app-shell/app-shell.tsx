@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { type ReactNode } from "react";
 import { Wordmark } from "@/components/brand/wordmark";
 import { CalendarIcon, MenuIcon, SettingsIcon, UserIcon } from "@/components/ui/icons";
@@ -10,11 +11,14 @@ import { SignOutButton } from "./sign-out-button";
 type AppShellNavProps = {
   organizationId: string;
   organizations: OrganizationSummary[];
+  /** Superadmin (ADR-032): muestra el acceso al panel de plataforma. */
+  showAdminLink?: boolean;
 };
 
 function Navigation({
   organizationId,
   organizations,
+  showAdminLink,
   variant,
 }: AppShellNavProps & { variant: "desktop" | "mobile" }) {
   return (
@@ -34,6 +38,11 @@ function Navigation({
         </NavLink>
       </nav>
       <div className="mt-auto flex flex-col gap-1 border-t border-line pt-4">
+        {showAdminLink ? (
+          <NavLink href="/admin" icon={<SettingsIcon />}>
+            Administración
+          </NavLink>
+        ) : null}
         <NavLink href={ROUTES.account} icon={<UserIcon />}>
           Mi cuenta
         </NavLink>
@@ -51,13 +60,15 @@ function Navigation({
 export function AppShell({
   organizationId,
   organizations,
+  showAdminLink,
+  supportOrganizationName,
   children,
-}: AppShellNavProps & { children: ReactNode }) {
+}: AppShellNavProps & { children: ReactNode; supportOrganizationName?: string }) {
   return (
     <div className="flex min-h-full flex-1 flex-col lg:flex-row">
       <aside className="sticky top-0 hidden h-svh w-[264px] shrink-0 flex-col gap-8 border-r border-line bg-paper px-3 py-6 lg:flex">
         <Wordmark size="sm" className="px-3 text-primary" />
-        <Navigation organizationId={organizationId} organizations={organizations} variant="desktop" />
+        <Navigation organizationId={organizationId} organizations={organizations} showAdminLink={showAdminLink} variant="desktop" />
       </aside>
 
       <header className="sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur lg:hidden">
@@ -71,12 +82,20 @@ export function AppShell({
             </span>
           </summary>
           <div className="border-t border-line px-3 py-4">
-            <Navigation organizationId={organizationId} organizations={organizations} variant="mobile" />
+            <Navigation organizationId={organizationId} organizations={organizations} showAdminLink={showAdminLink} variant="mobile" />
           </div>
         </details>
       </header>
 
       <main id="contenido" className="flex min-w-0 flex-1 flex-col">
+        {supportOrganizationName ? (
+          <div role="status" className="sticky top-14 z-20 flex flex-wrap items-center justify-between gap-2 bg-warning px-4 py-2 text-body-sm font-semibold text-white lg:top-0 lg:px-10">
+            <span>Modo soporte · estás viendo “{supportOrganizationName}”. Tus cambios quedan registrados.</span>
+            <Link href="/admin/organizations" className="underline underline-offset-4">
+              Volver a Administración
+            </Link>
+          </div>
+        ) : null}
         {children}
       </main>
     </div>

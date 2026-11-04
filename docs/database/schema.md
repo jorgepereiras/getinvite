@@ -149,7 +149,23 @@ Motivos: integridad referencial (horario→ubicación, portada→imagen; RN-31 s
 | `note` | `text` | sí | — | ≤ 200 |
 | `created_at` | `timestamptz` | no | `now()` | |
 
-- **Escritura:** solo por SQL administrativo (sin privilegios para `authenticated`).
+- **Escritura:** solo por SQL administrativo o `npm run admin:grant` (clave secreta); sin privilegios para `authenticated`.
+- **Rol (ADR-032, 0017):** superadministrador. `private.is_platform_admin()` exige además sesión con MFA (`aal2`).
+
+### 4.5b `platform_audit_log` (ADR-032, migración 0017)
+**Propósito:** bitácora de solo inserción de accesos y cambios del superadmin en organizaciones de las que no es miembro.
+
+| Columna | Tipo | Nulo | Default | Restricciones |
+|---|---|---|---|---|
+| `id` | `bigint` identity | no | — | PK |
+| `created_at` | `timestamptz` | no | `now()` | |
+| `actor_id` | `uuid` | sí | — | FK → `auth.users` set null |
+| `action` | `text` | no | — | `^[a-z_.]{3,60}$` (`write.insert/update/delete`, `support.*`, `admin.*`) |
+| `organization_id` | `uuid` | sí | — | Sin FK (sobrevive a la organización) |
+| `entity`, `entity_id` | `text` | sí | — | Tabla e id afectados |
+| `details` | `jsonb` | no | `{}` | Objeto ≤ 4 KB; en escrituras solo **nombres** de columnas modificadas (sin valores) |
+
+- RLS: `SELECT` solo `is_platform_admin()`. Sin `INSERT/UPDATE/DELETE` para clientes: escriben el trigger `private.audit_platform_write` (en 16 tablas de negocio; omite cascadas y efectos de otros triggers) y la RPC `log_platform_access`.
 
 ### 4.6 `templates`
 **Propósito:** catálogo de plantillas disponibles (espejo del registro en código).
@@ -492,6 +508,10 @@ Solo se proponen funciones con una justificación concreta:
 | `regenerate_group_token(group_id)` | `public` | RPC, `authenticated` (DEFINER con `can_edit_event`) | RN-43. **Implementada en 0016** |
 | `import_guest_groups(event_id, groups)` | `public` | RPC, `authenticated` (DEFINER con `can_edit_event`) | Importación CSV todo o nada con `source = 'csv_import'`. **Implementada en 0016** |
 | `get_group_invitation(token)` | `public` | RPC, solo `service_role` | Enlace personalizado: solo los datos de su grupo. **Implementada en 0016** |
+| `is_platform_admin()`, `is_org_member_strict(org)` | `private` | `SECURITY DEFINER STABLE` | Superadmin con `aal2`; membresía real sin el acceso de soporte (0017). `is_org_member`, `has_org_role`, `shares_organization`, `can_read_event`, `can_edit_event` e `is_event_owner` devuelven verdadero también para el superadmin |
+| `get_my_platform_role()` | `public` | RPC, `authenticated` | `{ isAdmin, mfa }` del usuario actual (0017) |
+| `log_platform_access(action, org, entity, entity_id, details)` | `public` | RPC, `authenticated` (solo superadmin) | Lecturas sensibles y acciones del panel en la bitácora (0017) |
+| `admin_overview()`, `admin_search_organizations(q)`, `admin_search_users(q)` | `public` | RPC, `authenticated` (solo superadmin `aal2`) | Métricas y búsquedas del panel `/admin` (0017) |
 | `list_orphan_media(min_age)` | `public` | RPC, solo `service_role` | Archivos de Storage sin registrar ni publicados, para el script de limpieza (ADR-030). **Migración 0014** |
 | `soft_delete_event(event_id)` | `public` | RPC, `authenticated` (verifica owner) | Eliminación lógica (S-09): no puede hacerse con UPDATE directo por la interacción de RLS con la política SELECT. **Implementada en la migración 0005** |
 | `operator_search_events(query)` | `public` | RPC, `authenticated` (verifica operador) | Devuelve **solo** columnas mínimas (organización, correo del owner, evento, estado, habilitación) sin abrir RLS de lectura amplia al operador |

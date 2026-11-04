@@ -1,6 +1,7 @@
 import "server-only";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { hasPlatformAccess } from "@/lib/auth/platform";
 import { getSessionUser, requireUser } from "@/lib/auth/session";
 import { AppError } from "@/lib/errors/app-error";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -21,6 +22,11 @@ export type OrganizationSummary = {
 
 export type OrganizationAccess = OrganizationSummary & {
   userId: string;
+  /**
+   * Modo soporte (ADR-032): superadmin con MFA que NO es miembro. Recibe acceso
+   * de owner (la base lo concede vía RLS) y sus escrituras quedan auditadas.
+   */
+  supportMode?: true;
 };
 
 export type OrganizationMemberDTO = {
@@ -65,7 +71,7 @@ export const getOrganizationAccess = cache(
       .eq("user_id", user.id)
       .maybeSingle();
     if (error) throw error;
-    if (!data) return null;
+    if (!data) return supportAccess(parsedId.data, user.id);
 
     return {
       id: data.organizations.id,
@@ -75,6 +81,16 @@ export const getOrganizationAccess = cache(
     };
   },
 );
+
+/** Acceso de soporte del superadmin a una organización de la que no es miembro. */
+async function supportAccess(organizationId: string, userId: string): Promise<OrganizationAccess | null> {
+  if (!(await hasPlatformAccess())) return null;
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.from("organizations").select("id, name").eq("id", organizationId).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return { id: data.id, name: data.name, role: "owner", userId, supportMode: true };
+}
 
 /** `true` si la membresía tiene alguno de los roles indicados. */
 export function hasRole(access: OrganizationAccess, roles: readonly OrgRole[]): boolean {

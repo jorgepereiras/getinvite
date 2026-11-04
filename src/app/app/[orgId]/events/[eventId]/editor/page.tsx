@@ -22,6 +22,7 @@ import {
 } from "@/features/invitation-editor/actions";
 import { InvitationEditor } from "@/features/invitation-editor/components/invitation-editor";
 import { getEditorData } from "@/features/invitation-editor/data";
+import { logPlatformAccess } from "@/lib/auth/platform";
 
 export const metadata: Metadata = { title: "Editor de invitación" };
 
@@ -37,6 +38,10 @@ export default function EditorPage({ params }: PageProps<"/app/[orgId]/events/[e
 async function Editor({ params }: Pick<PageProps<"/app/[orgId]/events/[eventId]/editor">, "params">) {
   const { orgId, eventId } = await params;
   const data = await getEditorData(orgId, eventId);
+  if (data.access.organization.supportMode) {
+    // El editor carga las cuentas bancarias del evento (dato sensible, D-06).
+    await logPlatformAccess("support.view_bank_accounts", { organizationId: data.access.organization.id, entity: "events", entityId: data.access.event.id });
+  }
   const org = data.access.organization.id;
   const base = `/app/${org}/events/${data.access.event.id}`;
 

@@ -917,6 +917,39 @@ export type Database = {
         }
         Relationships: []
       }
+      platform_audit_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          details: Json
+          entity: string | null
+          entity_id: string | null
+          id: number
+          organization_id: string | null
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          details?: Json
+          entity?: string | null
+          entity_id?: string | null
+          id?: never
+          organization_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          details?: Json
+          entity?: string | null
+          entity_id?: string | null
+          id?: never
+          organization_id?: string | null
+        }
+        Relationships: []
+      }
       platform_operators: {
         Row: {
           created_at: string
@@ -1136,9 +1169,37 @@ export type Database = {
       }
     }
     Functions: {
+      admin_overview: { Args: never; Returns: Json }
+      admin_search_organizations: {
+        Args: { p_limit?: number; p_query?: string }
+        Returns: {
+          created_at: string
+          events_published: number
+          events_total: number
+          id: string
+          members: number
+          name: string
+          owner_email: string
+          owner_name: string
+        }[]
+      }
+      admin_search_users: {
+        Args: { p_limit?: number; p_query?: string }
+        Returns: {
+          banned: boolean
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          is_admin: boolean
+          last_sign_in_at: string
+          organizations: Json
+        }[]
+      }
       create_initial_organization: { Args: { p_name: string }; Returns: string }
       get_group_invitation: { Args: { p_token: string }; Returns: Json }
       get_invitation_preview: { Args: { p_event_id: string }; Returns: Json }
+      get_my_platform_role: { Args: never; Returns: Json }
       get_public_invitation: { Args: { p_slug: string }; Returns: Json }
       get_publication_state: { Args: { p_event_id: string }; Returns: Json }
       import_guest_groups: {
@@ -1152,6 +1213,16 @@ export type Database = {
           created_at: string
           name: string
         }[]
+      }
+      log_platform_access: {
+        Args: {
+          p_action: string
+          p_details?: Json
+          p_entity?: string
+          p_entity_id?: string
+          p_organization_id?: string
+        }
+        Returns: undefined
       }
       move_guest: {
         Args: { p_guest_id: string; p_target_group_id: string }

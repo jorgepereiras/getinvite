@@ -25,6 +25,7 @@ import { getGroupDetail, getGuestList } from "@/features/guests/data";
 import { freePasses, GROUP_STATE } from "@/features/guests/domain/labels";
 import { cleanName, findHomonyms, nameKey } from "@/features/guests/domain/names";
 import { formatPhone } from "@/features/guests/domain/phone";
+import { logPlatformAccess } from "@/lib/auth/platform";
 
 export const metadata: Metadata = { title: "Grupo de invitados" };
 
@@ -45,6 +46,9 @@ async function Group({ params }: Pick<PageProps<"/app/[orgId]/events/[eventId]/g
   const access = await requireEventAccess(orgId, eventId);
   const detail = await getGroupDetail(access, groupId);
   if (!detail) notFound();
+  if (access.organization.supportMode) {
+    await logPlatformAccess("support.view_group", { organizationId: access.organization.id, entity: "guest_groups", entityId: groupId });
+  }
   const { group, otherGroups, eventGuests } = detail;
   const canEdit = canEditEvent(access);
   const org = access.organization.id;

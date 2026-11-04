@@ -7,6 +7,8 @@ describe("safeNextPath (prevención de redirecciones abiertas)", () => {
     ["/app/123/settings", "/app/123/settings"],
     ["/app?tab=1", "/app?tab=1"],
     ["/reset-password", "/reset-password"],
+    ["/admin", "/admin"],
+    ["/admin/organizations?q=boda", "/admin/organizations?q=boda"],
   ])("acepta la ruta interna %s", (input, expected) => {
     expect(safeNextPath(input)).toBe(expected);
   });
@@ -18,6 +20,7 @@ describe("safeNextPath (prevención de redirecciones abiertas)", () => {
     ["javascript:", "javascript:alert(1)"],
     ["ruta no permitida", "/operator"],
     ["prefijo engañoso", "/application"],
+    ["prefijo engañoso de admin", "/administrador"],
     ["salto de línea", "/app\r\nSet-Cookie: x=1"],
     ["vacía", ""],
     ["no string", 42],

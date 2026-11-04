@@ -96,6 +96,7 @@ Privilegios por columna:
 | `event_enablements` | `can_read_event(event_id)` **o** `is_platform_operator()` | — (trigger) | `is_platform_operator()` | — |
 | `event_sections` | `can_read_event(event_id)` | — (trigger) | `can_edit_event(event_id)` | — |
 | `event_media` | `can_read_event(event_id)` | `can_edit_event(event_id)` | `can_edit_event(event_id)` | `can_edit_event(event_id)` |
+| `platform_audit_log` (0017) | `is_platform_admin()` | — (trigger y RPC `SECURITY DEFINER`) | — | — |
 | `event_publications` (0013) | `can_read_event(event_id)` (columnas sin `payload`) | — (solo RPC `publish_invitation` / trigger) | — | — (cascada al borrar el evento) |
 | `event_locations`, `event_schedule_items`, `gift_registries`, `gift_bank_accounts` | `can_read_event(event_id)` | `can_edit_event(event_id)` | `can_edit_event(event_id)` | `can_edit_event(event_id)` |
 
@@ -231,3 +232,8 @@ Escenario base: organizaciones **A** (owner A1, editor A2, viewer A3) y **B** (o
 | 16 | Último owner intenta salir o degradarse | Error |
 | 17 | Reducir pases por debajo de confirmados | Error (RN-37) |
 | 18 | Evento eliminado lógicamente: invisible para miembros y para RPC públicas | Cumple |
+
+## Superadministrador (ADR-032, migración 0017)
+
+Los auxiliares centrales (`is_org_member`, `has_org_role`, `shares_organization`, `can_read_event`, `can_edit_event`, `is_event_owner`) devuelven verdadero también cuando `private.is_platform_admin()` es verdadero (usuario en `platform_operators` **y** sesión `aal2`). Por eso todas las políticas de esta tabla conceden al superadmin el acceso de owner sin políticas adicionales. Siguen aplicando los privilegios por columna, los triggers de invariantes y las RPC con sus validaciones. Sin MFA el superadmin es un usuario normal.
+

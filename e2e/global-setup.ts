@@ -10,6 +10,8 @@ export default async function globalSetup() {
   const owner = await createTestUser(config.env, "e2e-owner", { organizationName: "Boda E2E" });
   const other = await createTestUser(config.env, "e2e-otro");
   const planner = await createTestUser(config.env, "e2e-planner", { organizationName: "Planner E2E" });
+  // Superadmin (ADR-032): activa la verificación en dos pasos durante la prueba.
+  const superadmin = await createTestUser(config.env, "e2e-admin", { organizationName: "Equipo getinvite E2E" });
 
   // Evento de otra organización, creado con la API administrativa (solo pruebas).
   const { data, error } = await adminClient(config.env)
@@ -112,7 +114,11 @@ export default async function globalSetup() {
     .single();
   if (otherGroup.error) throw otherGroup.error;
 
+  const grant = await admin.from("platform_operators").insert({ user_id: superadmin.id, note: "E2E" });
+  if (grant.error) throw grant.error;
+
   saveUsers({
+    superadmin,
     owner,
     other,
     planner,
