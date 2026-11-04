@@ -52,7 +52,7 @@ flowchart TD
 
 1. Desde **Invitación → Fotografías** o desde el inspector de Portada/Galería → "Subir fotos".
 2. Selección múltiple → cada archivo muestra miniatura, barra de progreso ("Optimizando…" → "Subiendo…" → ✓).
-3. Errores por archivo: "Formato no compatible", "Supera 5 MB tras optimizar", "Llegaste al límite de 60 MB" (con medidor de cuota visible: "18,4 MB de 60 MB").
+3. Errores por archivo: "Formato no compatible", "La foto supera 20 MB" / "La foto optimizada sigue superando 2 MB", "Llegaste al límite de 60 MB" (con medidor de cuota visible: "18,4 MB de 60 MB").
 4. Asignar: en Portada "Elegir foto" abre la biblioteca en modo selección; en Galería, casillas de selección + orden con subir/bajar.
 5. Texto alternativo: campo por foto con ayuda "Describe la foto para personas que usan lector de pantalla".
 6. Eliminar: confirmación indicando "Se usa en: Portada" cuando aplica.

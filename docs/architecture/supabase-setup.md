@@ -77,7 +77,7 @@ Si prefieres, comparte conmigo solo la **Project URL** y la **Publishable key** 
 | `20261103170003_events.sql` | `templates` (+ catálogo `romantic`, `elegant`, `celebration`), `events`, `event_enablements`, `event_sections`, `event_media`, `event_locations`, `event_schedule_items`, `gift_registries`, `gift_bank_accounts`; invariantes del evento (zona horaria, transiciones, requisitos de publicación, slug, owner); secciones por defecto; pausa al deshabilitar |
 | `20261103170004_guests.sql` | `guest_groups`, `guests`, `rsvp_responses`, `open_rsvp_submissions`, `rate_limit_buckets`; capacidad de pases; vistas `guest_group_summary` y `event_stats` |
 | `20261103170005_rls_and_grants.sql` | Revoca privilegios por defecto de `anon`/`authenticated`; privilegios por columna; RLS en todas las tablas; políticas; RPC `soft_delete_event` |
-| `20261103170006_storage.sql` | Bucket `event-media` (público, 5 MB, WebP/JPEG/PNG) y políticas por ruta `org/{org}/event/{event}/…` |
+| `20261103170006_storage.sql` | Bucket `event-media` (público; 5 MB y WebP/JPEG/PNG, ajustado en 0014/0015) y políticas por ruta `org/{org}/event/{event}/…` |
 | `20261103170007_fk_indexes.sql` | Índices de 7 claves foráneas usadas en borrados habituales (recomendación del asesor de rendimiento) |
 | `20261103170008_accounts.sql` | Nombre de organización en el registro; RPC `create_initial_organization` (ver `accounts.md`) |
 | `20261104090001_events_module.sql` | `events.description` (privada); RPC `is_slug_available` (ver `events.md`) |
@@ -85,6 +85,8 @@ Si prefieres, comparte conmigo solo la **Project URL** y la **Publishable key** 
 | `20261104120001_section_types.sql` | Tipos de sección del motor (renombres + `intro`, `footer`) |
 | `20261104120002_invitation_engine.sql` | `schema_version`, 13 secciones, `invitation_payload`, `get_public_invitation` (service_role), `get_invitation_preview` (ver `invitation-engine.md`) |
 | `20261104150001_editor_publications.sql` | `event_publications` (instantánea publicada), `snapshot_invitation`, `publish_invitation`, `get_publication_state`, `save_invitation_draft`; `get_public_invitation` lee solo la instantánea (ver `invitation-editor.md`) |
+| `20261104180001_storage_hardening.sql` | Bucket solo WebP ≤ 2 MB, nombre de archivo estricto, tope de 100 archivos por evento, RPC `list_orphan_media` (service_role) (ver `docs/database/storage.md`) |
+| `20261104180002_storage_jpeg_fallback.sql` | Respaldo JPEG (`.jpg`/`image/jpeg`) para navegadores sin codificador WebP; `enforce_media_limits` acepta ambos formatos (ADR-030) |
 
 **Pendientes por diseño** (se agregarán en la iteración de cada funcionalidad, con sus pruebas): RPC públicas de invitación y RSVP, `set_group_rsvp`, `regenerate_group_token`, `import_guest_groups`, `review_open_rsvp`, `accept_organization_invitation`, `operator_search_events`, `check_rate_limit`.
 

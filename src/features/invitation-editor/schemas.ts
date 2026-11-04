@@ -52,8 +52,7 @@ export function validateSectionOrder(sections: DraftSection[]): string | null {
 export const registerMediaSchema = z.object({
   eventId,
   mediaId: z.uuid(),
-  width: z.number().int().min(1).max(4000),
-  height: z.number().int().min(1).max(4000),
+  format: z.enum(["webp", "jpeg"]),
   alt: z.string().trim().max(150).optional(),
 });
 

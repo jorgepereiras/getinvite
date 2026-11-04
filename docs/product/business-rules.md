@@ -60,7 +60,7 @@
 
 ## 6. Imágenes
 
-- **RN-28** (D-05) Formatos permitidos: JPG, PNG y WebP. Tamaño máximo por archivo: 5 MB. Máximo 20 imágenes en la galería y 1 portada por evento. Cuota total de 60 MB por evento.
+- **RN-28** (D-05) Formatos permitidos: JPG, PNG y WebP. El original puede pesar hasta 20 MB: se optimiza en el navegador y cada archivo guardado pesa como máximo 2 MB (ADR-030). Máximo 20 imágenes en la galería y 1 portada por evento. Cuota total de 60 MB por evento.
 - **RN-29** El tipo de archivo se valida en el servidor por su contenido, no solo por la extensión.
 - **RN-30** Las imágenes pertenecen a un evento. Solo los miembros owner y editor de la organización pueden subirlas o eliminarlas.
 - **RN-31** Al eliminar una imagen usada en una sección, la sección deja de mostrarla (no queda una referencia rota).

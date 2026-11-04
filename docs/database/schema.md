@@ -486,6 +486,7 @@ Solo se proponen funciones con una justificación concreta:
 | `create_initial_organization(name)` | `public` | RPC, `authenticated` | Organización inicial solo para usuarios sin ninguna (DB-03). **Migración 0008** |
 | `save_invitation_draft(event_id, expected_version, theme, sections)` | `public` | RPC, `authenticated`, `SECURITY INVOKER` | Guardado atómico del borrador (tema + todas las secciones) con control de versión. **Migración 0013** |
 | `publish_invitation(event_id)` / `get_publication_state(event_id)` | `public` | RPC, `authenticated` (verifican `can_edit_event` / `can_read_event`) | Publicar instantánea y consultar cambios sin publicar (ADR-029). **Migración 0013** |
+| `list_orphan_media(min_age)` | `public` | RPC, solo `service_role` | Archivos de Storage sin registrar ni publicados, para el script de limpieza (ADR-030). **Migración 0014** |
 | `soft_delete_event(event_id)` | `public` | RPC, `authenticated` (verifica owner) | Eliminación lógica (S-09): no puede hacerse con UPDATE directo por la interacción de RLS con la política SELECT. **Implementada en la migración 0005** |
 | `operator_search_events(query)` | `public` | RPC, `authenticated` (verifica operador) | Devuelve **solo** columnas mínimas (organización, correo del owner, evento, estado, habilitación) sin abrir RLS de lectura amplia al operador |
 

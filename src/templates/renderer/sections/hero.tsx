@@ -12,6 +12,18 @@ export function HeroSection({ ctx, config }: { ctx: RenderContext; config: Secti
   const date = formatLocal(model.event.startsAtLocal).split(" · ")[0] ?? "";
   const cover = model.media.cover;
   const coverUrl = cover ? `${mediaBaseUrl}${cover.pathLarge}` : null;
+  // Variantes pregeneradas (800/1600): el teléfono descarga la ligera. Es la
+  // imagen LCP de la invitación: prioridad alta y sin carga diferida.
+  const coverImg = cover
+    ? {
+        src: coverUrl ?? undefined,
+        srcSet: `${mediaBaseUrl}${cover.pathSmall} 800w, ${mediaBaseUrl}${cover.pathLarge} 1600w`,
+        width: cover.width,
+        height: cover.height,
+        fetchPriority: "high" as const,
+        decoding: "async" as const,
+      }
+    : null;
   const titleFont = model.theme.fonts.accent ? "inv-accent" : "inv-display";
   const onPhoto = Boolean(coverUrl) && style.heroLayout !== "arch";
 
@@ -24,7 +36,8 @@ export function HeroSection({ ctx, config }: { ctx: RenderContext; config: Secti
         <>
           {/* eslint-disable-next-line @next/next/no-img-element -- imagen de Storage ya optimizada (ADR-011) */}
           <img
-            src={coverUrl}
+            {...coverImg}
+            sizes="100vw"
             alt=""
             className={`absolute inset-0 h-full w-full object-cover ${model.theme.monochromeCover ? "grayscale" : ""}`}
           />
@@ -45,7 +58,7 @@ export function HeroSection({ ctx, config }: { ctx: RenderContext; config: Secti
             <div className="flex aspect-[3/4] w-full items-end justify-center overflow-hidden rounded-t-full border-4 border-(--inv-surface) bg-(--inv-surface-alt) shadow-lg">
               {coverUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element -- imagen de Storage ya optimizada (ADR-011)
-                <img src={coverUrl} alt="" className="h-full w-full object-cover" />
+                <img {...coverImg} sizes="(min-width: 640px) 320px, 60vw" alt="" className="h-full w-full object-cover" />
               ) : (
                 <svg aria-hidden="true" viewBox="0 0 120 120" className="mb-10 h-28 w-28 text-(--inv-decor)" fill="none" stroke="currentColor" strokeWidth="1.5">
                   <path d="M20 90l12-48 22 26 6-38 6 38 22-26 12 48z" />

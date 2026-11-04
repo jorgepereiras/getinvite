@@ -1138,6 +1138,13 @@ export type Database = {
       get_public_invitation: { Args: { p_slug: string }; Returns: Json }
       get_publication_state: { Args: { p_event_id: string }; Returns: Json }
       is_slug_available: { Args: { p_slug: string }; Returns: boolean }
+      list_orphan_media: {
+        Args: { p_min_age?: string }
+        Returns: {
+          created_at: string
+          name: string
+        }[]
+      }
       publish_invitation: { Args: { p_event_id: string }; Returns: string }
       save_invitation_draft: {
         Args: {

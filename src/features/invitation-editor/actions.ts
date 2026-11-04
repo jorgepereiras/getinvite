@@ -7,6 +7,8 @@ import { joinLocal } from "@/features/events/domain/datetime";
 import { parseMissingRequirements, REQUIREMENT_LABELS } from "@/features/events/domain/status";
 import { type ActionResult, type FormState, fail, ok } from "@/lib/errors/action-result";
 import { toActionError } from "@/lib/errors/to-action-error";
+import { sameAspect, verifyVariant } from "@/lib/media/image-file";
+import { MEDIA_BUCKET, mediaObjectPaths } from "@/lib/media/storage-paths";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isSectionType, parseSectionConfig } from "@/templates/schema/sections";
 import {
@@ -32,7 +34,6 @@ import {
  */
 
 const NO_PERMISSION = "No tienes permiso para editar este evento.";
-const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
 async function editable(organizationId: string, eventId: string): Promise<EventAccess | null> {
   const access = await getEventAccess(organizationId, eventId);
@@ -155,57 +156,52 @@ export async function publishInvitation(
 // ---------------------------------------------------------------------------
 // Imágenes
 // ---------------------------------------------------------------------------
-function mediaPaths(access: EventAccess, mediaId: string) {
-  const prefix = `org/${access.organization.id}/event/${access.event.id}/${mediaId}`;
-  return { large: `${prefix}-1600.webp`, small: `${prefix}-800.webp` };
-}
-
-/** WebP real: "RIFF" .... "WEBP" (no se confía en la extensión ni en el tipo declarado). */
-function isWebp(bytes: Uint8Array): boolean {
-  const ascii = (start: number, length: number) => String.fromCharCode(...bytes.slice(start, start + length));
-  return bytes.length > 12 && ascii(0, 4) === "RIFF" && ascii(8, 4) === "WEBP";
-}
-
 /**
- * Registra una imagen ya subida por el navegador a Storage (ADR-011).
- * Las rutas las calcula el servidor; verifica existencia, tamaño y firma WebP.
- * Si algo falla, elimina los archivos subidos.
+ * Registra una imagen ya subida por el navegador a Storage (ADR-011, ADR-030).
+ * Las rutas las calcula el servidor. Verifica con los bytes reales (no con el
+ * nombre ni el tipo declarado): formato, tamaño ≤ 2 MB, dimensiones (1600/800)
+ * y que ambas variantes sean la misma imagen. Si algo falla, borra lo subido.
  */
 export async function registerMedia(organizationId: string, input: unknown): Promise<ActionResult<{ mediaId: string }>> {
   const parsed = registerMediaSchema.safeParse(input);
   if (!parsed.success) return fail("VALIDATION", "Imagen no válida.");
-  const { eventId, mediaId, width, height, alt } = parsed.data;
+  const { eventId, mediaId, format, alt } = parsed.data;
 
   const access = await editable(organizationId, eventId).catch(() => null);
   if (!access) return fail("FORBIDDEN", NO_PERMISSION);
   const supabase = await createSupabaseServerClient();
-  const paths = mediaPaths(access, mediaId);
-  const cleanup = () => supabase.storage.from("event-media").remove([paths.large, paths.small]);
+  const storage = supabase.storage.from(MEDIA_BUCKET);
+  const paths = mediaObjectPaths(access.organization.id, access.event.id, mediaId, format);
+  const cleanup = () => storage.remove([paths.large, paths.small]);
+  const invalid = async () => {
+    await cleanup();
+    return fail("VALIDATION", "El archivo no es una imagen válida o supera 2 MB. Intenta con otra foto.");
+  };
 
   try {
-    let total = 0;
-    for (const path of [paths.large, paths.small]) {
-      const { data, error } = await supabase.storage.from("event-media").download(path);
+    const variants = [];
+    for (const [path, maxSide] of [[paths.large, 1600], [paths.small, 800]] as const) {
+      const { data, error } = await storage.download(path);
       if (error || !data) {
         await cleanup();
         return fail("VALIDATION", "No encontramos la imagen subida. Intenta de nuevo.");
       }
       const bytes = new Uint8Array(await data.arrayBuffer());
-      if (bytes.length > MAX_FILE_BYTES || !isWebp(bytes)) {
-        await cleanup();
-        return fail("VALIDATION", "El archivo no es una imagen válida o supera 5 MB.");
-      }
-      total += bytes.length;
+      const size = verifyVariant(bytes, format, maxSide);
+      if (!size) return invalid();
+      variants.push({ ...size, bytes: bytes.length });
     }
+    const [large, small] = variants as [(typeof variants)[number], (typeof variants)[number]];
+    if (!sameAspect(large, small)) return invalid();
 
     const { error } = await supabase.from("event_media").insert({
       id: mediaId,
       event_id: access.event.id,
       path_large: paths.large,
       path_small: paths.small,
-      width,
-      height,
-      bytes: total,
+      width: large.width,
+      height: large.height,
+      bytes: large.bytes + small.bytes,
       alt_text: alt || null,
     });
     if (error) {
@@ -318,7 +314,7 @@ export async function deleteMedia(organizationId: string, input: unknown): Promi
       .eq("event_id", access.event.id)
       .maybeSingle();
     if (!publication) {
-      await supabase.storage.from("event-media").remove(deleted.flatMap((row) => [row.path_large, row.path_small]));
+      await supabase.storage.from(MEDIA_BUCKET).remove(deleted.flatMap((row) => [row.path_large, row.path_small]));
     }
     const { data: event } = await supabase.from("events").select("version").eq("id", access.event.id).single();
     revalidateEditor(organizationId, access.event.id);

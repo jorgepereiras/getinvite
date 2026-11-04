@@ -78,8 +78,10 @@ La *secret key* **no** se usa en: panel de organizador, panel de operador, subid
 - Errores con códigos propios (p. ej. `RSVP_CLOSED`, `PASSES_EXCEEDED`) que `toActionError()` traduce.
 
 ### 5.3 Storage
-- Bucket `event-media`: **público para lectura** (las imágenes se muestran en invitaciones públicas; rutas con UUID no adivinables), `file_size_limit` = 5 MB, `allowed_mime_types` = `image/webp, image/jpeg, image/png`.
-- Políticas sobre `storage.objects`: `insert`/`delete` solo si la ruta `org/{orgId}/event/{eventId}/…` corresponde a un evento donde `can_edit_event` es verdadero; sin `update` (las imágenes son inmutables).
+- Bucket `event-media`: **público para lectura** (las imágenes se muestran en invitaciones públicas; rutas con UUID no adivinables, `anon` no puede listar), `file_size_limit` = 2 MB, `allowed_mime_types` = `image/webp, image/jpeg` (ADR-030).
+- Políticas sobre `storage.objects`: `insert` solo con nombre `{uuid}-(1600|800).(webp|jpg)` en la ruta `org/{orgId}/event/{eventId}/` de un evento donde `can_edit_event` es verdadero y con menos de 100 archivos; `delete` con la misma verificación de ruta; sin `update` (inmutables).
+- El servidor verifica cada imagen con sus bytes (firma, dimensiones, tamaño) antes de registrarla. La recodificación en el navegador elimina metadatos EXIF (incluida la ubicación GPS).
+- Sin archivos privados en el MVP; si se necesitan, bucket privado aparte con URLs firmadas. Detalle: `docs/database/storage.md`.
 - Riesgo aceptado: una imagen eliminada de la invitación sigue siendo accesible si alguien conserva su URL hasta que se borra el objeto; al eliminar una imagen se borra el objeto de inmediato.
 
 ## 6. Autenticación y sesión

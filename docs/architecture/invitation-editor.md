@@ -55,8 +55,8 @@ src/features/invitation-editor/
 
 ## Imágenes
 
-- El navegador redimensiona a WebP (1600 px y 800 px de ancho) con `canvas` y sube directo a Storage (`org/{org}/event/{event}/{media}-{w}.webp`); las políticas de Storage limitan la ruta al evento propio.
-- `registerMedia` verifica en el servidor que ambos archivos existan, sean WebP (bytes mágicos), respeten el tamaño máximo y la cuota (`enforce_media_limits`); si algo falla elimina los archivos subidos.
+- El navegador valida el original (extensión + tipo + firma real), lo redimensiona a 1600 px y 800 px (WebP, o JPEG en Safari/iOS) y sube directo a Storage (`org/{org}/event/{event}/{media}-{1600|800}.{webp|jpg}`); las políticas de Storage limitan nombre y ruta al evento propio. Cola con vista previa y estado por archivo (`use-media-uploads.ts`).
+- `registerMedia` verifica en el servidor, con los bytes, formato, tamaño (≤ 2 MB), dimensiones y proporción de ambas variantes, y la cuota (`enforce_media_limits`); si algo falla elimina los archivos subidos. Detalle: `docs/database/storage.md`.
 - `deleteMedia` conserva los archivos si el evento se publicó alguna vez (la instantánea puede referenciarlos).
 
 ## Pruebas

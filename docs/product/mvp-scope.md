@@ -15,7 +15,7 @@
 | D-02 Modificar RSVP | El invitado puede modificar su respuesta ilimitadamente hasta la fecha límite, con historial de cambios. |
 | D-03 Importación CSV | **Incluida** en el MVP: CSV con plantilla descargable y vista previa de errores antes de confirmar. |
 | D-04 QR masivo | **Fuera** del MVP; QR solo uno por uno. |
-| D-05 Imágenes | JPG/PNG/WebP, 5 MB por archivo, máx. 20 en galería + 1 portada, cuota 60 MB por evento. |
+| D-05 Imágenes | JPG/PNG/WebP; original ≤ 20 MB, optimizado ≤ 2 MB por archivo (ADR-030, antes 5 MB), máx. 20 en galería + 1 portada, cuota 60 MB por evento. |
 | D-06 Datos bancarios | Solo visibles en enlaces personalizados, nunca en el enlace genérico. |
 
 ## 2. Dentro del MVP

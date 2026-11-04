@@ -132,7 +132,7 @@ MediaUploader (Client)
        .upload(`…/${uuid}-800.webp`)
   4. action registerImage({ eventId, uuid, width, height, alt })
         ├─ requireEventRole(eventId, editor+)
-        ├─ storage list/download parcial → existe, tamaño ≤ 5 MB, magic bytes WebP/JPEG/PNG
+        ├─ storage list/download parcial → existe, tamaño ≤ 2 MB, firma y dimensiones WebP/JPEG (ADR-030)
         ├─ cuota: suma de bytes del evento + nuevos ≤ 60 MB; galería ≤ 20
         ├─ insert registro de imagen (rutas, dimensiones, bytes, alt)
         └─ cualquier fallo → elimina los objetos subidos → { ok:false, code }

@@ -331,7 +331,7 @@ Requisitos transversales para todas las funcionalidades:
 **Reglas de negocio:** RN-28 a RN-31.
 
 **Validaciones:**
-- Tipo real (por contenido) JPG, PNG o WebP; tamaño ≤ 5 MB (RN-28).
+- Tipo real (por contenido) JPG, PNG o WebP; original ≤ 20 MB, archivo optimizado ≤ 2 MB (RN-28, ADR-030).
 - Máximo 20 imágenes en la galería + 1 portada; cuota de 60 MB por evento (RN-28).
 - Texto alternativo de hasta 150 caracteres (recomendado y, si falta, se sugiere completarlo).
 

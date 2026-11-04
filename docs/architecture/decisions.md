@@ -106,6 +106,7 @@
 - **Decisión:** el navegador redimensiona (canvas / `createImageBitmap`) a WebP en 2 variantes (1600 px y 800 px), sube directamente a Storage con el JWT del usuario (políticas de Storage por organización), y luego `registerImage` (Server Action) verifica y registra. Las imágenes se sirven desde la CDN de Storage con `next/image` usando un *loader* propio que elige la variante (sin optimizador del servidor).
 - **Descartadas:** subida a través de Server Action/Route Handler (doble tráfico, límite de cuerpo); transformaciones de Supabase (plan de pago); `sharp` en servidor (CPU en serverless, dependencia nativa).
 - **Consecuencias:** la validación del navegador es solo UX; el servidor revalida tamaño, tipo real (magic bytes) y cuota, y el bucket limita tamaño y MIME.
+- **Actualización (ADR-030):** en lugar de `next/image` con *loader* propio se usa `<img>` con `srcset` de las variantes (mismo efecto, sin componente ni configuración extra). Respaldo JPEG para navegadores sin codificador WebP.
 
 ### ADR-012 · Tokens de invitación generados en PostgreSQL
 - **Decisión:** `gen_random_bytes(18)` → base64url (24 caracteres, 144 bits). Se guardan en texto plano protegido por RLS (solo miembros de la organización), porque el organizador necesita volver a copiar el enlace. Regenerar = nuevo valor (RN-43).
@@ -226,6 +227,18 @@
   - Imágenes optimizadas en el navegador (WebP 1600/800) y verificadas en el servidor; sin dependencias nuevas (sin `sharp`).
 - **Descartadas:** editor libre tipo lienzo (contradice el principio 7); duplicar todas las tablas en versión "publicada" (mucha complejidad); historial de versiones (fuera del MVP).
 - **Consecuencias:** los datos privados nunca entran en la instantánea (mismas reglas de lista blanca). Las listas (ubicaciones, programa, regalos) también requieren "Publicar cambios" para verse. Borrar una imagen de un evento ya publicado conserva sus archivos. Ver `invitation-editor.md`.
+
+### ADR-030 · Storage endurecido y respaldo JPEG
+- **Contexto:** la iteración de Storage pidió validación MIME real y de extensión, nombres únicos, rutas por organización/evento, límites y estados de carga. Además, Safari (y todo navegador en iOS) no codifica WebP desde `<canvas>`: devuelve PNG, por lo que la subida fallaba en iPhone.
+- **Decisión:**
+  - Bucket `event-media` solo `image/webp` e `image/jpeg`, 2 MB por archivo (migraciones 0014 y 0015).
+  - Política INSERT con nombre exacto `{uuid}-(1600|800).(webp|jpg)`, evento editable y tope de 100 archivos por evento.
+  - Validación con bytes reales (firma + dimensiones de cabecera) en navegador y servidor (`src/lib/media/image-file.ts`), sin dependencias.
+  - Respaldo JPEG automático cuando el navegador no produce WebP; calidad decreciente hasta 2 MB.
+  - Archivos inmutables con caché de 1 año; `srcset` + `fetchpriority` en la portada pública.
+  - Huérfanos: RPC `list_orphan_media` (solo `service_role`) + script con simulación por defecto.
+- **Descartadas:** codificador WebP en WASM (dependencia y ~300 KB extra solo para Safari); conversión en servidor con `sharp` (CPU del hosting, dependencia nativa); bucket privado con URLs firmadas para la invitación (rompe la caché y consume solicitudes; las fotos son públicas por naturaleza); bucket de recursos de plantillas (las plantillas son código).
+- **Consecuencias:** en iOS las fotos se guardan como JPEG (~20–30 % más pesadas). Un usuario autorizado puede subir archivos sin registrar hasta el tope de 100 por evento; la limpieza de huérfanos los elimina.
 
 ---
 

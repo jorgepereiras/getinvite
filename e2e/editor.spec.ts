@@ -93,6 +93,46 @@ test.describe.serial("editor de invitaciones", () => {
     await expect(page.getByText("Foto agregada.")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText("★ Portada")).toBeVisible();
     await expect(preview(page).locator("#portada img")).toHaveAttribute("src", /event-media\/org\/.+-1600\.webp$/);
+    await expect(preview(page).locator("#portada img")).toHaveAttribute("srcset", /-800\.webp 800w, .+-1600\.webp 1600w/);
+  });
+
+  test("un archivo que no es imagen se rechaza con su mensaje y no se sube", async ({ page }) => {
+    await page.goto(editorUrl);
+    await page.getByRole("button", { name: /^Portada/ }).click();
+    const before = await page.getByRole("button", { name: /como portada/ }).count();
+    await page.locator('input[type="file"]').setInputFiles({ name: "foto.jpg", mimeType: "image/jpeg", buffer: Buffer.from("<?php echo 'no soy una imagen'; ?>") });
+    const queue = page.getByRole("list", { name: "Fotos en proceso" });
+    await expect(queue.getByText("Usa una foto JPG, PNG o WebP.")).toBeVisible();
+    await queue.getByRole("button", { name: "Descartar foto.jpg" }).click();
+    await expect(queue).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /como portada/ })).toHaveCount(before);
+  });
+
+  test("respaldo JPEG cuando el navegador no codifica WebP (Safari/iOS)", async ({ page }) => {
+    // Emula Safari: toBlob("image/webp") devuelve PNG.
+    await page.addInitScript(() => {
+      const original = HTMLCanvasElement.prototype.toBlob;
+      HTMLCanvasElement.prototype.toBlob = function (callback, type, quality) {
+        return original.call(this, callback, type === "image/webp" ? "image/png" : type, quality);
+      };
+    });
+    await page.goto(editorUrl);
+    await page.getByRole("button", { name: /^Portada/ }).click();
+    await page.locator('input[type="file"]').setInputFiles({ name: "iphone.png", mimeType: "image/png", buffer: PNG });
+    await expect(page.getByText("Foto agregada.")).toBeVisible({ timeout: 30_000 });
+    await expect(preview(page).locator("#portada img")).toHaveAttribute("src", /-1600\.jpg$/);
+  });
+
+  test("eliminar una foto desde la portada", async ({ page }) => {
+    await page.goto(editorUrl);
+    await page.getByRole("button", { name: /^Portada/ }).click();
+    const photos = page.getByRole("button", { name: "Eliminar foto" });
+    const before = await photos.count();
+    expect(before).toBeGreaterThan(0);
+    page.once("dialog", (dialog) => dialog.accept());
+    await photos.first().click();
+    await expect(page.getByText("Foto eliminada.")).toBeVisible();
+    await expect(photos).toHaveCount(before - 1);
   });
 
   test("confirma antes de salir con cambios sin guardar", async ({ page }) => {
