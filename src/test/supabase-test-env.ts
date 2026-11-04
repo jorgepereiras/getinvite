@@ -84,12 +84,28 @@ export async function createTestUser(
   return { id: data.user.id, email, password, organizationId: profile.last_organization_id };
 }
 
-/** Cliente autenticado como el usuario indicado (clave publishable + sesión real). */
-export async function signedInClient(env: TestEnv, user: TestUser): Promise<SupabaseClient<Database>> {
+/** Inicia una sesión NUEVA (usar solo cuando la prueba modifica la sesión, p. ej. signOut). */
+export async function freshSignedInClient(env: TestEnv, user: TestUser): Promise<SupabaseClient<Database>> {
   const client = anonClient(env);
   const { error } = await client.auth.signInWithPassword({ email: user.email, password: user.password });
   if (error) throw error;
   return client;
+}
+
+const sessions = new Map<string, Promise<SupabaseClient<Database>>>();
+
+/**
+ * Cliente autenticado como el usuario indicado (clave publishable + sesión real).
+ * Se reutiliza una sesión por usuario: Supabase Auth limita los inicios de sesión
+ * por IP, y crear uno por prueba agota ese límite.
+ */
+export function signedInClient(env: TestEnv, user: TestUser): Promise<SupabaseClient<Database>> {
+  let session = sessions.get(user.id);
+  if (!session) {
+    session = freshSignedInClient(env, user);
+    sessions.set(user.id, session);
+  }
+  return session;
 }
 
 /**
@@ -106,6 +122,10 @@ export async function deleteTestUsers(env: TestEnv, users: TestUser[]): Promise<
     .in("user_id", ids)
     .eq("role", "owner");
   const orgIds = [...new Set((memberships ?? []).map((row) => row.organization_id))];
-  if (orgIds.length) await admin.from("organizations").delete().in("id", orgIds);
+  if (orgIds.length) {
+    // Los eventos impiden borrar la organización (FK RESTRICT): se eliminan primero.
+    await admin.from("events").delete().in("organization_id", orgIds);
+    await admin.from("organizations").delete().in("id", orgIds);
+  }
   for (const id of ids) await admin.auth.admin.deleteUser(id);
 }

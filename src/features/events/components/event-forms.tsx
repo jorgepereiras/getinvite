@@ -1,0 +1,153 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import { Field, TextInput } from "@/components/ui/field";
+import { fieldErrorsOf, FormStatus } from "@/components/ui/form-status";
+import { useFormAction } from "@/components/ui/use-form-action";
+import { type FormState } from "@/lib/errors/action-result";
+import { SUGGESTED_TIMEZONES, splitLocal } from "../domain/datetime";
+
+type Action = (prev: FormState, formData: FormData) => Promise<FormState>;
+
+const selectClass = "h-12 w-full rounded-md border border-line-strong bg-surface px-3 text-body text-ink";
+
+/** P-15 · General: nombre, descripción interna, fecha/hora, zona y enlace (solo en borrador). */
+export function EventGeneralForm({
+  action,
+  event,
+  slugEditable,
+  siteHost,
+  allTimezones,
+}: {
+  action: Action;
+  event: {
+    id: string;
+    version: number;
+    name: string;
+    description: string | null;
+    slug: string;
+    timezone: string;
+    startsAtLocal: string;
+  };
+  slugEditable: boolean;
+  siteHost: string;
+  allTimezones: string[];
+}) {
+  const { state, formAction, pending, values } = useFormAction(action);
+  const start = splitLocal(event.startsAtLocal);
+
+  return (
+    <form action={formAction} noValidate className="flex flex-col gap-5">
+      <FormStatus state={state} />
+      <input type="hidden" name="eventId" value={event.id} />
+      <input type="hidden" name="version" value={event.version} />
+
+      <Field label="Nombre del evento" hint="Solo lo ves tú y tu equipo." errors={fieldErrorsOf(state, "name")} required>
+        {(control) => <TextInput {...control} name="name" maxLength={100} defaultValue={values.name ?? event.name} />}
+      </Field>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Fecha" errors={fieldErrorsOf(state, "date")} required>
+          {(control) => <TextInput {...control} name="date" type="date" defaultValue={values.date ?? start.date} />}
+        </Field>
+        <Field label="Hora de inicio" errors={fieldErrorsOf(state, "time")} required>
+          {(control) => <TextInput {...control} name="time" type="time" defaultValue={values.time ?? start.time} />}
+        </Field>
+      </div>
+
+      <Field label="Zona horaria" errors={fieldErrorsOf(state, "timezone")} required>
+        {(control) => (
+          <select {...control} name="timezone" defaultValue={values.timezone ?? event.timezone} className={selectClass}>
+            <optgroup label="México">
+              {SUGGESTED_TIMEZONES.map((zone) => (
+                <option key={zone.id} value={zone.id}>
+                  {zone.label}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="Otras zonas">
+              {allTimezones.map((zone) => (
+                <option key={zone} value={zone}>
+                  {zone.replace(/_/g, " ")}
+                </option>
+              ))}
+            </optgroup>
+          </select>
+        )}
+      </Field>
+
+      {slugEditable ? (
+        <Field
+          label="Enlace de tu invitación"
+          hint={`${siteHost}/e/… · Solo puede cambiar mientras el evento esté en borrador.`}
+          errors={fieldErrorsOf(state, "slug")}
+          required
+        >
+          {(control) => (
+            <TextInput {...control} name="slug" maxLength={60} autoCapitalize="none" spellCheck={false} defaultValue={values.slug ?? event.slug} />
+          )}
+        </Field>
+      ) : (
+        <div className="flex flex-col gap-1">
+          <span className="text-body-sm font-semibold text-ink">Enlace de tu invitación</span>
+          <span className="text-ink">
+            {siteHost}/e/{event.slug}
+          </span>
+          <span className="text-body-sm text-ink-muted">🔒 El enlace no puede cambiar después de publicar.</span>
+        </div>
+      )}
+
+      <Field label="Descripción interna" hint="Notas para tu equipo. Tus invitados no la verán." errors={fieldErrorsOf(state, "description")}>
+        {(control) => (
+          <textarea
+            {...control}
+            name="description"
+            maxLength={500}
+            rows={3}
+            defaultValue={values.description ?? event.description ?? ""}
+            className="w-full rounded-md border border-line-strong bg-surface px-4 py-3 text-body text-ink"
+          />
+        )}
+      </Field>
+
+      <Button type="submit" loading={pending} className="self-start">
+        Guardar cambios
+      </Button>
+    </form>
+  );
+}
+
+/** P-15 · Confirmaciones: fecha límite (RN-55). */
+export function RsvpDeadlineForm({
+  action,
+  event,
+}: {
+  action: Action;
+  event: { id: string; version: number; rsvpDeadlineLocal: string | null; timezoneLabel: string };
+}) {
+  const { state, formAction, pending, values } = useFormAction(action);
+  const current = event.rsvpDeadlineLocal ? splitLocal(event.rsvpDeadlineLocal) : { date: "", time: "" };
+
+  return (
+    <form action={formAction} noValidate className="flex flex-col gap-5">
+      <FormStatus state={state} />
+      <input type="hidden" name="eventId" value={event.id} />
+      <input type="hidden" name="version" value={event.version} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Fecha límite" errors={fieldErrorsOf(state, "deadlineDate")}>
+          {(control) => <TextInput {...control} name="deadlineDate" type="date" defaultValue={values.deadlineDate ?? current.date} />}
+        </Field>
+        <Field label="Hora límite" hint={`Hora de ${event.timezoneLabel}`} errors={fieldErrorsOf(state, "deadlineTime")}>
+          {(control) => <TextInput {...control} name="deadlineTime" type="time" defaultValue={values.deadlineTime ?? (current.time || "23:59")} />}
+        </Field>
+      </div>
+      <p className="text-body-sm text-ink-muted">
+        Después de esta fecha tus invitados ya no podrán confirmar; tú sí podrás registrar respuestas.
+        Si eliges una fecha que ya pasó, la confirmación se cerrará de inmediato.
+      </p>
+      <Button type="submit" loading={pending} className="self-start">
+        Guardar fecha límite
+      </Button>
+    </form>
+  );
+}

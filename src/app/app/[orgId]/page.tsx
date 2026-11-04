@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { PlusIcon } from "@/components/ui/icons";
 import { InlineAlert } from "@/components/ui/inline-alert";
+import { LinkButton } from "@/components/ui/link-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getMyProfile } from "@/features/account/data";
-import { requireOrganizationAccess } from "@/features/organizations/data/queries";
+import { EventCard } from "@/features/events/components/event-card";
+import { listOrganizationEvents } from "@/features/events/data/queries";
+import { hasRole, requireOrganizationAccess } from "@/features/organizations/data/queries";
 
 export const metadata: Metadata = { title: "Mis eventos" };
 
-/** P-05 Mis eventos. Los eventos llegan en la siguiente iteración (F-04). */
+/** P-05 Mis eventos. */
 export default function OrganizationHomePage({ params, searchParams }: PageProps<"/app/[orgId]">) {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
@@ -23,40 +26,71 @@ export default function OrganizationHomePage({ params, searchParams }: PageProps
 async function OrganizationHome({ params, searchParams }: Pick<PageProps<"/app/[orgId]">, "params" | "searchParams">) {
   const { orgId } = await params;
   const access = await requireOrganizationAccess(orgId);
-  const profile = await getMyProfile();
+  const [profile, events] = await Promise.all([getMyProfile(), listOrganizationEvents(access.id)]);
   const { password } = await searchParams;
   const firstName = profile.fullName.split(" ")[0] ?? profile.fullName;
-  const canCreate = access.role !== "viewer";
+  const canCreate = hasRole(access, ["owner", "editor"]);
+  const active = events.filter((event) => event.status !== "archived");
+  const archived = events.filter((event) => event.status === "archived");
+  const newEventHref = `/app/${access.id}/events/new`;
 
   return (
     <>
       {password === "updated" ? <InlineAlert tone="success" title="Tu contraseña se actualizó." /> : null}
-      <header className="flex flex-col gap-2">
-        <p className="text-label font-semibold tracking-[0.06em] text-ink-muted uppercase">{access.name}</p>
-        <h1 className="font-display text-display-lg font-medium text-ink">Hola, {firstName}</h1>
-        <p className="text-ink-muted">Tus celebraciones aparecerán aquí.</p>
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-2">
+          <p className="text-label font-semibold tracking-[0.06em] text-ink-muted uppercase">{access.name}</p>
+          <h1 className="font-display text-display-lg font-medium text-ink">Hola, {firstName}</h1>
+          <p className="text-ink-muted">Tus celebraciones</p>
+        </div>
+        {canCreate && events.length > 0 ? (
+          <LinkButton href={newEventHref} variant="primary">
+            <PlusIcon />
+            Nuevo evento
+          </LinkButton>
+        ) : null}
       </header>
 
-      <EmptyState
-        illustration={<RingsIllustration />}
-        title="Tu primera celebración empieza aquí"
-        description={
-          canCreate
-            ? "Crea tu evento, elige un diseño y compártelo en minutos."
-            : "Cuando se cree un evento en esta organización, podrás consultarlo aquí."
-        }
-        action={
-          canCreate ? (
-            <Button disabled aria-describedby="crear-evento-pronto">
-              Crear mi primer evento
-            </Button>
-          ) : undefined
-        }
-      />
-      {canCreate ? (
-        <p id="crear-evento-pronto" className="-mt-4 text-center text-body-sm text-ink-muted">
-          La creación de eventos estará disponible muy pronto.
-        </p>
+      {events.length === 0 ? (
+        <EmptyState
+          illustration={<RingsIllustration />}
+          title="Tu primera celebración empieza aquí"
+          description={
+            canCreate
+              ? "Crea tu evento, elige un diseño y compártelo en minutos."
+              : "Cuando se cree un evento en esta organización, podrás consultarlo aquí."
+          }
+          action={
+            canCreate ? (
+              <LinkButton href={newEventHref} variant="primary">
+                Crear mi primer evento
+              </LinkButton>
+            ) : undefined
+          }
+        />
+      ) : (
+        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {active.map((event) => (
+            <li key={event.id}>
+              <EventCard event={event} href={`/app/${access.id}/events/${event.id}`} />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {archived.length > 0 ? (
+        <details className="group">
+          <summary className="cursor-pointer text-body font-semibold text-ink-muted">
+            Archivados ({archived.length})
+          </summary>
+          <ul className="mt-5 grid gap-5 opacity-80 sm:grid-cols-2 lg:grid-cols-3">
+            {archived.map((event) => (
+              <li key={event.id}>
+                <EventCard event={event} href={`/app/${access.id}/events/${event.id}`} />
+              </li>
+            ))}
+          </ul>
+        </details>
       ) : null}
     </>
   );
@@ -67,7 +101,11 @@ function HomeSkeleton() {
     <div className="flex flex-col gap-8" aria-hidden="true">
       <Skeleton className="h-4 w-40" />
       <Skeleton className="h-10 w-72" />
-      <Skeleton className="h-64 w-full" />
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <Skeleton className="h-80 w-full" />
+        <Skeleton className="h-80 w-full" />
+        <Skeleton className="h-80 w-full" />
+      </div>
     </div>
   );
 }

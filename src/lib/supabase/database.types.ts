@@ -304,6 +304,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           deleted_at: string | null
+          description: string | null
           id: string
           name: string
           open_rsvp_enabled: boolean
@@ -333,6 +334,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           deleted_at?: string | null
+          description?: string | null
           id?: string
           name: string
           open_rsvp_enabled?: boolean
@@ -344,7 +346,7 @@ export type Database = {
           rsvp_deadline?: string | null
           rsvp_deadline_local?: string | null
           slug: string
-          starts_at: string
+          starts_at?: string
           starts_at_local: string
           status?: Database["public"]["Enums"]["event_status"]
           template_id?: string | null
@@ -362,6 +364,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           deleted_at?: string | null
+          description?: string | null
           id?: string
           name?: string
           open_rsvp_enabled?: boolean
@@ -1091,6 +1094,8 @@ export type Database = {
       }
     }
     Functions: {
+      create_initial_organization: { Args: { p_name: string }; Returns: string }
+      is_slug_available: { Args: { p_slug: string }; Returns: boolean }
       soft_delete_event: { Args: { p_event_id: string }; Returns: undefined }
     }
     Enums: {

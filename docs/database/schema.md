@@ -189,6 +189,7 @@ Motivos: integridad referencial (horario→ubicación, portada→imagen; RN-31 s
 | `rsvp_ask_message` | `boolean` | no | `false` | S-06 |
 | `rsvp_ask_dietary` | `boolean` | no | `false` | S-06 |
 | `whatsapp_template` | `text` | sí | — | ≤ 1000; debe contener `{enlace}`; nulo = texto por defecto del tipo |
+| `description` | `text` | sí | — | ≤ 500. **Nota interna privada** (migración 0009, decisión 2026-11-04); nunca se publica |
 | `published_at` | `timestamptz` | sí | — | Primera publicación (fija el slug) |
 | `archived_at` | `timestamptz` | sí | — | |
 | `deleted_at` | `timestamptz` | sí | — | Eliminación lógica (S-09) |
@@ -469,6 +470,8 @@ Solo se proponen funciones con una justificación concreta:
 | `import_guest_groups(event_id, payload)` | `public` | RPC, `authenticated`, `SECURITY INVOKER` | Inserción todo-o-nada de grupos e invitados enlazados (RN-40); PostgREST no puede insertar padres e hijos con ids nuevos en una sola petición |
 | `review_open_rsvp(submission_id, decision, target_group_id)` | `public` | RPC, `authenticated` | Aprobar crea grupo/invitados confirmados y actualiza la solicitud de forma atómica |
 | `accept_organization_invitation(token)` | `public` | RPC, `authenticated` | Crea la membresía de un usuario que aún no es miembro (RLS no puede permitirlo) verificando correo del JWT, hash y expiración |
+| `is_slug_available(slug)` | `public` | RPC, `authenticated` | El slug es único global pero RLS solo deja ver eventos propios; responde únicamente sí/no. **Migración 0009** |
+| `create_initial_organization(name)` | `public` | RPC, `authenticated` | Organización inicial solo para usuarios sin ninguna (DB-03). **Migración 0008** |
 | `soft_delete_event(event_id)` | `public` | RPC, `authenticated` (verifica owner) | Eliminación lógica (S-09): no puede hacerse con UPDATE directo por la interacción de RLS con la política SELECT. **Implementada en la migración 0005** |
 | `operator_search_events(query)` | `public` | RPC, `authenticated` (verifica operador) | Devuelve **solo** columnas mínimas (organización, correo del owner, evento, estado, habilitación) sin abrir RLS de lectura amplia al operador |
 

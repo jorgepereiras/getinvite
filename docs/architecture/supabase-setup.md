@@ -79,6 +79,9 @@ Si prefieres, comparte conmigo solo la **Project URL** y la **Publishable key** 
 | `20261103170005_rls_and_grants.sql` | Revoca privilegios por defecto de `anon`/`authenticated`; privilegios por columna; RLS en todas las tablas; políticas; RPC `soft_delete_event` |
 | `20261103170006_storage.sql` | Bucket `event-media` (público, 5 MB, WebP/JPEG/PNG) y políticas por ruta `org/{org}/event/{event}/…` |
 | `20261103170007_fk_indexes.sql` | Índices de 7 claves foráneas usadas en borrados habituales (recomendación del asesor de rendimiento) |
+| `20261103170008_accounts.sql` | Nombre de organización en el registro; RPC `create_initial_organization` (ver `accounts.md`) |
+| `20261104090001_events_module.sql` | `events.description` (privada); RPC `is_slug_available` (ver `events.md`) |
+| `20261104090002_events_starts_at_default.sql` | `DEFAULT` en `events.starts_at` (calculado por trigger) |
 
 **Pendientes por diseño** (se agregarán en la iteración de cada funcionalidad, con sus pruebas): RPC públicas de invitación y RSVP, `set_group_rsvp`, `regenerate_group_token`, `import_guest_groups`, `review_open_rsvp`, `accept_organization_invitation`, `operator_search_events`, `check_rate_limit`.
 

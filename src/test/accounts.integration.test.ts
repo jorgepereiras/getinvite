@@ -4,6 +4,7 @@ import {
   anonClient,
   createTestUser,
   deleteTestUsers,
+  freshSignedInClient,
   readTestEnv,
   signedInClient,
   type TestEnv,
@@ -89,7 +90,8 @@ describeIf("cuentas y organizaciones (Supabase real)", () => {
     });
 
     it("tras cerrar sesión no hay acceso a datos", async () => {
-      const client = await signedInClient(env, ownerA);
+      // Sesión propia: cerrarla no debe afectar a la sesión compartida de las demás pruebas.
+      const client = await freshSignedInClient(env, ownerA);
       await client.auth.signOut({ scope: "local" });
       const { data, error } = await client.from("organizations").select("id");
       expect(error ?? data?.length === 0).toBeTruthy();
@@ -238,7 +240,7 @@ describeIf("cuentas y organizaciones (Supabase real)", () => {
   describe("organización inicial", () => {
     it("no permite crear otra organización si ya pertenece a una", async () => {
       const client = await signedInClient(env, ownerB);
-      const { error } = await client.rpc("create_initial_organization" as never, { p_name: "Otra" } as never);
+      const { error } = await client.rpc("create_initial_organization", { p_name: "Otra" });
       expect(error?.message).toBe("ORGANIZATION_EXISTS");
     });
   });

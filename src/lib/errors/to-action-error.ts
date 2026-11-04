@@ -26,6 +26,42 @@ const DATABASE_ERRORS: Record<string, ActionError> = {
     code: "UNAUTHENTICATED",
     message: "Tu sesión expiró. Vuelve a iniciar sesión.",
   },
+  // Eventos (trigger events_before_write y relacionados)
+  PUBLISH_REQUIREMENTS: {
+    code: "CONFLICT",
+    message: "Aún faltan requisitos para publicar.",
+  },
+  SLUG_LOCKED: {
+    code: "CONFLICT",
+    message: "El enlace no puede cambiar después de publicar.",
+  },
+  INVALID_STATUS_TRANSITION: {
+    code: "CONFLICT",
+    message: "Esa acción no está disponible en el estado actual del evento.",
+  },
+  TEMPLATE_NOT_COMPATIBLE: {
+    code: "VALIDATION",
+    message: "Ese diseño no está disponible para este tipo de evento.",
+  },
+  INVALID_TIMEZONE: { code: "VALIDATION", message: "Zona horaria no válida." },
+  IMMUTABLE_FIELD: {
+    code: "FORBIDDEN",
+    message: "Ese dato no se puede modificar.",
+  },
+  MAX_ROWS_EXCEEDED: {
+    code: "CONFLICT",
+    message: "Llegaste al máximo permitido para este evento.",
+  },
+  NOT_FOUND: { code: "NOT_FOUND", message: "No encontramos ese elemento." },
+};
+
+/** Restricciones nombradas (CHECK/UNIQUE) con mensaje y campo asociado. */
+const CONSTRAINT_ERRORS: Record<string, { message: string; field?: string }> = {
+  events_slug_key: { message: "Ese enlace ya está en uso. Prueba con otro.", field: "slug" },
+  events_rsvp_deadline_before_start: {
+    message: "La fecha límite debe ser anterior al inicio del evento.",
+    field: "deadlineDate",
+  },
 };
 
 const GENERIC_ERROR: ActionError = {
@@ -33,7 +69,7 @@ const GENERIC_ERROR: ActionError = {
   message: "Ocurrió un error inesperado. Intenta de nuevo en un momento.",
 };
 
-type PostgrestLikeError = { code?: string; message?: string };
+type PostgrestLikeError = { code?: string; message?: string; details?: string | null };
 
 function isPostgrestError(error: unknown): error is PostgrestLikeError {
   return (
@@ -100,6 +136,19 @@ export function toActionError(error: unknown): { ok: false; error: ActionError }
   if (isPostgrestError(error) && error.message && error.message in DATABASE_ERRORS) {
     const mapped = DATABASE_ERRORS[error.message];
     if (mapped) return { ok: false, error: mapped };
+  }
+  if (isPostgrestError(error) && (error.code === "23505" || error.code === "23514")) {
+    const constraint = Object.keys(CONSTRAINT_ERRORS).find((name) =>
+      `${error.message} ${error.details ?? ""}`.includes(name),
+    );
+    const mapped = constraint ? CONSTRAINT_ERRORS[constraint] : undefined;
+    if (mapped) {
+      return fail(
+        error.code === "23505" ? "CONFLICT" : "VALIDATION",
+        mapped.message,
+        mapped.field ? { [mapped.field]: [mapped.message] } : undefined,
+      );
+    }
   }
 
   console.error(

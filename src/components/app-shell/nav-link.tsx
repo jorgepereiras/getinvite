@@ -9,16 +9,21 @@ import { cn } from "@/lib/utils/cn";
 export function NavLink({
   href,
   exact = false,
+  alsoActiveFor = [],
   icon,
   children,
 }: {
   href: string;
   exact?: boolean;
+  /** Prefijos adicionales que marcan el enlace como activo. */
+  alsoActiveFor?: string[];
   icon?: ReactNode;
   children: ReactNode;
 }) {
   const pathname = usePathname();
-  const active = exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+  const active =
+    (exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`)) ||
+    alsoActiveFor.some((prefix) => pathname.startsWith(prefix));
 
   return (
     <Link

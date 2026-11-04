@@ -21,7 +21,12 @@ function Navigation({
     <div className="flex h-full flex-col gap-6">
       <OrganizationSwitcher organizations={organizations} currentId={organizationId} idSuffix={variant} />
       <nav aria-label="Principal" className="flex flex-col gap-1">
-        <NavLink href={`/app/${organizationId}`} exact icon={<CalendarIcon />}>
+        <NavLink
+          href={`/app/${organizationId}`}
+          exact
+          alsoActiveFor={[`/app/${organizationId}/events`]}
+          icon={<CalendarIcon />}
+        >
           Mis eventos
         </NavLink>
         <NavLink href={`/app/${organizationId}/settings`} icon={<SettingsIcon />}>

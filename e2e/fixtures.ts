@@ -3,10 +3,19 @@ import { join } from "node:path";
 import { type TestUser } from "../src/test/supabase-test-env";
 
 /** Usuarios creados por global-setup (archivo ignorado por Git). */
-export type E2EUsers = { owner: TestUser; other: TestUser };
+export type E2EUsers = {
+  owner: TestUser;
+  other: TestUser;
+  /** Usuario para las pruebas de eventos (organización propia). */
+  planner: TestUser;
+  /** Evento de `other` (para probar el aislamiento). */
+  otherEventId: string;
+};
 
 const DIR = join(__dirname, ".auth");
 const FILE = join(DIR, "users.json");
+/** Sesión guardada del usuario `planner` (proyecto `setup` de Playwright). */
+export const PLANNER_STATE = join(DIR, "planner.json");
 
 export function loadEnvLocal(): void {
   const envFile = join(__dirname, "..", ".env.local");

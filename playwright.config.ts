@@ -20,8 +20,10 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [
-    { name: "escritorio", use: { ...devices["Desktop Chrome"] } },
-    { name: "movil", use: { ...devices["Pixel 7"] } },
+    // Inicia sesión una sola vez (límite de inicios de sesión de Supabase Auth).
+    { name: "setup", testMatch: /.*\.setup\.ts/ },
+    { name: "escritorio", use: { ...devices["Desktop Chrome"] }, dependencies: ["setup"] },
+    { name: "movil", use: { ...devices["Pixel 7"] }, dependencies: ["setup"] },
   ],
   webServer: {
     command: "npm run dev",

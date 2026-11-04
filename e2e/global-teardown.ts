@@ -8,7 +8,7 @@ export default async function globalTeardown() {
   const config = readTestEnv();
   const users = readUsers();
   if ("env" in config && users) {
-    await deleteTestUsers(config.env, [users.owner, users.other]);
+    await deleteTestUsers(config.env, [users.owner, users.other, users.planner]);
   }
   rmSync(join(__dirname, ".auth"), { recursive: true, force: true });
 }
