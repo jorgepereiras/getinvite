@@ -30,6 +30,14 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // Vista previa del borrador: solo el propio panel puede incrustarla (editor).
+      {
+        source: "/preview/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+        ],
+      },
       // Enlaces personales: el token no debe filtrarse por Referer (ADR-012).
       {
         source: "/i/:path*",

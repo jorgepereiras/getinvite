@@ -69,5 +69,34 @@ export default async function globalSetup() {
   if (draft.error) throw draft.error;
   await admin.from("event_sections").update({ content: { title: "Mariana" } }).eq("event_id", draft.data.id).eq("type", "hero");
 
-  saveUsers({ owner, other, planner, otherEventId: data.id, publishedSlug, plannerDraftId: draft.data.id });
+  // Evento del planner para el editor: con ubicación, fecha límite y habilitación (aún borrador).
+  const editorSlug = `editor-${planner.id.slice(0, 8)}`;
+  const editorEvent = await admin
+    .from("events")
+    .insert({
+      organization_id: planner.organizationId,
+      type: "xv",
+      name: "XV editor E2E",
+      slug: editorSlug,
+      timezone: "America/Mexico_City",
+      starts_at_local: `${year}-09-20T19:00`,
+      rsvp_deadline_local: `${year}-08-30T23:59`,
+      template_id: "celebration",
+    })
+    .select("id")
+    .single();
+  if (editorEvent.error) throw editorEvent.error;
+  await admin.from("event_locations").insert({ event_id: editorEvent.data.id, name: "Salón de pruebas", address: "Calle Ficticia 456" });
+  await admin.from("event_enablements").update({ is_enabled: true }).eq("event_id", editorEvent.data.id);
+
+  saveUsers({
+    owner,
+    other,
+    planner,
+    otherEventId: data.id,
+    publishedSlug,
+    plannerDraftId: draft.data.id,
+    editorEventId: editorEvent.data.id,
+    editorSlug,
+  });
 }

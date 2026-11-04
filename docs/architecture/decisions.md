@@ -215,6 +215,18 @@
 - **Descartadas:** un componente por plantilla y tipo (39 componentes, duplicación); configuración global en un único JSON (ya descartada en ADR-027); HTML o Markdown en la configuración.
 - **Consecuencias:** el editor (F-06) escribirá con los mismos esquemas. Agregar un tipo requiere una migración del enum y su componente.
 
+### ADR-029 · Editor estructurado con borrador y versión publicada separados
+- **Reemplaza:** S-08 (cambios visibles de inmediato) y RN-22.
+- **Contexto:** la iteración del editor pidió separar borrador y publicación; se aprobó "versión publicada aparte" (2026-11-04).
+- **Decisión:**
+  - El borrador sigue en `events.theme` + `event_sections` (+ listas). Se guarda de forma atómica con la RPC `save_invitation_draft` (`SECURITY INVOKER`, RLS aplica) con control optimista por `events.version`.
+  - La versión pública es una instantánea JSON en `event_publications`, generada con la misma lista blanca (`private.snapshot_invitation`). `get_public_invitation` solo lee la instantánea: sin instantánea no hay invitación pública.
+  - `publish_invitation` publica y toma la instantánea; `get_publication_state` indica si hay cambios sin publicar.
+  - Vista previa en vivo: iframe del mismo origen que recibe el borrador por `postMessage` y usa el renderizador común.
+  - Imágenes optimizadas en el navegador (WebP 1600/800) y verificadas en el servidor; sin dependencias nuevas (sin `sharp`).
+- **Descartadas:** editor libre tipo lienzo (contradice el principio 7); duplicar todas las tablas en versión "publicada" (mucha complejidad); historial de versiones (fuera del MVP).
+- **Consecuencias:** los datos privados nunca entran en la instantánea (mismas reglas de lista blanca). Las listas (ubicaciones, programa, regalos) también requieren "Publicar cambios" para verse. Borrar una imagen de un evento ya publicado conserva sus archivos. Ver `invitation-editor.md`.
+
 ---
 
 ## Evaluación de dependencias

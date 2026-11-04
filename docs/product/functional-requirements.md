@@ -255,7 +255,7 @@ Requisitos transversales para todas las funcionalidades:
 **Estados:** cambios `sin_guardar` → `guardando` → `guardado` | `error`. Se avisa al intentar salir con cambios sin guardar.
 
 **Casos alternativos:**
-- Dos miembros editan a la vez → en el MVP prevalece el último guardado, con aviso si la versión cambió desde que se abrió (control optimista, S-08).
+- Dos miembros editan a la vez → se rechaza el guardado con versión obsoleta y se avisa que recargue (control optimista, ADR-029).
 - Error al guardar → se conservan los cambios locales y se ofrece reintentar.
 
 **Criterios de aceptación:**

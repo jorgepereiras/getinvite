@@ -63,7 +63,7 @@ export const getPublicInvitation = cache(async (rawSlug: string): Promise<Public
 export async function getInvitationPreview(
   organizationId: string,
   eventId: string,
-): Promise<{ model: InvitationModel; requestTime: number } | null> {
+): Promise<{ model: InvitationModel; payload: unknown; requestTime: number } | null> {
   await requireUser(`/preview/${organizationId}/${eventId}`);
   const access = await getEventAccess(organizationId, eventId);
   if (!access) return null;
@@ -72,7 +72,7 @@ export async function getInvitationPreview(
   if (error) throw error;
   const model = buildInvitationModel(data);
   logIssues(`preview:${access.event.id}`, model);
-  return { model, requestTime: Date.now() };
+  return { model, payload: data, requestTime: Date.now() };
 }
 
 /** Base pública del bucket de imágenes (event-media). */

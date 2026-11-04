@@ -14,6 +14,9 @@ export type E2EUsers = {
   publishedSlug: string;
   /** Borrador del `planner` (vista previa). */
   plannerDraftId: string;
+  /** Evento del `planner` para el editor (listo para publicar). */
+  editorEventId: string;
+  editorSlug: string;
 };
 
 const DIR = join(__dirname, ".auth");

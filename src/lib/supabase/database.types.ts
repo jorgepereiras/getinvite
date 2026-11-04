@@ -182,6 +182,42 @@ export type Database = {
           },
         ]
       }
+      event_publications: {
+        Row: {
+          event_id: string
+          payload: Json
+          published_at: string
+          published_by: string | null
+        }
+        Insert: {
+          event_id: string
+          payload: Json
+          published_at?: string
+          published_by?: string | null
+        }
+        Update: {
+          event_id?: string
+          payload?: Json
+          published_at?: string
+          published_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_publications_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: true
+            referencedRelation: "event_stats"
+            referencedColumns: ["event_id"]
+          },
+          {
+            foreignKeyName: "event_publications_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: true
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_schedule_items: {
         Row: {
           created_at: string
@@ -1100,7 +1136,18 @@ export type Database = {
       create_initial_organization: { Args: { p_name: string }; Returns: string }
       get_invitation_preview: { Args: { p_event_id: string }; Returns: Json }
       get_public_invitation: { Args: { p_slug: string }; Returns: Json }
+      get_publication_state: { Args: { p_event_id: string }; Returns: Json }
       is_slug_available: { Args: { p_slug: string }; Returns: boolean }
+      publish_invitation: { Args: { p_event_id: string }; Returns: string }
+      save_invitation_draft: {
+        Args: {
+          p_event_id: string
+          p_expected_version: number
+          p_sections: Json
+          p_theme: Json
+        }
+        Returns: number
+      }
       soft_delete_event: { Args: { p_event_id: string }; Returns: undefined }
     }
     Enums: {

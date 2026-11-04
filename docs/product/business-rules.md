@@ -48,7 +48,7 @@
 - **RN-19** (S-07) Los textos libres se muestran como texto plano, conservando solo los saltos de línea. No hay negritas, cursivas ni enlaces en el MVP.
 - **RN-20** La personalización se limita a: paleta de colores (presets y colores con contraste validado), tipografías de un catálogo cerrado, imágenes propias, textos de sección, visibilidad y orden de secciones.
 - **RN-21** Cambiar de plantilla conserva el contenido de las secciones y solo cambia la presentación visual.
-- **RN-22** Los cambios de un evento publicado se reflejan en la invitación pública al guardar. (S-08) No hay versión publicada separada de un borrador de cambios en el MVP.
+- **RN-22** Los cambios guardados en el editor quedan en el borrador; la invitación pública muestra la última versión publicada hasta que el organizador pulsa "Publicar cambios". (ADR-029, reemplaza S-08)
 
 ## 5. Secciones
 

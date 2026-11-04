@@ -48,6 +48,7 @@
 | `templates` | ✅ Tabla catálogo | Las plantillas son código (ADR-007), pero una tabla catálogo permite FK, verificar compatibilidad con el tipo de evento en la base y retirar plantillas. Se llena por migración, no por usuarios. |
 | `event_sections` | ✅ Tabla | Una fila por sección y evento: visibilidad, orden y contenido simple (`jsonb`). |
 | `event_media` | ✅ Tabla | Metadatos de imágenes, cuota y galería. |
+| — (nueva, ADR-029) `event_publications` | ✅ Tabla | Instantánea JSON de la versión publicada; separa borrador y publicación. **Migración 0013** |
 | `guest_groups` | ✅ Tabla | Grupos con pases y enlace personalizado. |
 | `guests` | ✅ Tabla | Nominales y acompañantes con su estado RSVP. |
 | `invitation_tokens` | ❌ **Columna `guest_groups.access_token`** | Relación 1:1 con el grupo, sin historial requerido (un token revocado responde igual que uno inexistente). Una tabla aparte no aporta seguridad: el aislamiento se logra con privilegios por columna y RPC. |
@@ -200,7 +201,7 @@ Motivos: integridad referencial (horario→ubicación, portada→imagen; RN-31 s
 - **Relaciones:** N:1 `organizations`, `templates`; 1:1 `event_enablements`; 1:N con todas las tablas del evento.
 - **Triggers:**
   - `private.events_before_write` (BEFORE INSERT/UPDATE): normaliza slug; calcula `starts_at`/`rsvp_deadline`; valida zona; inmutabilidad (`organization_id`, `type`, `slug` tras publicar); transiciones `draft→published`, `published⇄paused`, `{draft,published,paused}→archived` (archivado es final); **requisitos de publicación** (RN-11: plantilla, ≥ 1 ubicación, fecha límite si la sección RSVP es visible, habilitación vigente); archivar y `deleted_at` solo por owner; fija `published_at`/`archived_at`; incrementa `version`.
-  - `private.events_after_insert`: crea las 11 filas de `event_sections` con valores por defecto del tipo y la fila de `event_enablements` (`is_enabled = false`).
+  - `private.events_after_insert`: crea las 13 filas de `event_sections` (migración 0012) con valores por defecto del tipo y la fila de `event_enablements` (`is_enabled = false`).
 - **Columnas escribibles por `authenticated`:** INSERT (`organization_id`, `type`, `name`, `slug`, `timezone`, `starts_at_local`); UPDATE (`name`, `slug`, `status`, `timezone`, `starts_at_local`, `rsvp_deadline_local`, `template_id`, `theme`, `cover_media_id`, `open_rsvp_enabled`, `open_rsvp_max_attendees`, `rsvp_ask_message`, `rsvp_ask_dietary`, `whatsapp_template`). `deleted_at` solo mediante `soft_delete_event` (RLS exige que la fila resultante de un UPDATE siga siendo visible por la política SELECT, que oculta los eventos eliminados).
 - **Disponibilidad pública efectiva:** `status = 'published' AND deleted_at IS NULL AND` habilitación vigente.
 
@@ -419,6 +420,16 @@ Máximo 10 por evento. Índice `(event_id, sort_order)`.
 
 PK (`key`, `window_start`). Sin acceso para `anon`/`authenticated`; solo `private.check_rate_limit` (vía RPC de `service_role`). Limpieza de ventanas expiradas con `purge_rate_limit_buckets()`.
 
+### 4.20 `event_publications` (ADR-029, migración 0013)
+| Columna | Tipo | Nulo | Default | Restricciones |
+|---|---|---|---|---|
+| `event_id` | `uuid` | no | — | PK, FK → `events(id)` on delete cascade |
+| `payload` | `jsonb` | no | — | Instantánea de `private.invitation_payload(event_id, true)` (lista blanca) |
+| `published_at` | `timestamptz` | no | `now()` | |
+| `published_by` | `uuid` | sí | — | FK → `auth.users` set null |
+
+- RLS: `SELECT` con `can_read_event`; `GRANT SELECT` solo de `event_id`, `published_at`, `published_by` (el `payload` solo lo lee `get_public_invitation`). Sin escritura directa: solo `publish_invitation` y el trigger `events_after_publish` (borrador → publicado sin instantánea).
+
 ## 5. Vistas (`security_invoker = true`, respetan RLS)
 
 | Vista | Propósito | Columnas principales |
@@ -473,6 +484,8 @@ Solo se proponen funciones con una justificación concreta:
 | `accept_organization_invitation(token)` | `public` | RPC, `authenticated` | Crea la membresía de un usuario que aún no es miembro (RLS no puede permitirlo) verificando correo del JWT, hash y expiración |
 | `is_slug_available(slug)` | `public` | RPC, `authenticated` | El slug es único global pero RLS solo deja ver eventos propios; responde únicamente sí/no. **Migración 0009** |
 | `create_initial_organization(name)` | `public` | RPC, `authenticated` | Organización inicial solo para usuarios sin ninguna (DB-03). **Migración 0008** |
+| `save_invitation_draft(event_id, expected_version, theme, sections)` | `public` | RPC, `authenticated`, `SECURITY INVOKER` | Guardado atómico del borrador (tema + todas las secciones) con control de versión. **Migración 0013** |
+| `publish_invitation(event_id)` / `get_publication_state(event_id)` | `public` | RPC, `authenticated` (verifican `can_edit_event` / `can_read_event`) | Publicar instantánea y consultar cambios sin publicar (ADR-029). **Migración 0013** |
 | `soft_delete_event(event_id)` | `public` | RPC, `authenticated` (verifica owner) | Eliminación lógica (S-09): no puede hacerse con UPDATE directo por la interacción de RLS con la política SELECT. **Implementada en la migración 0005** |
 | `operator_search_events(query)` | `public` | RPC, `authenticated` (verifica operador) | Devuelve **solo** columnas mínimas (organización, correo del owner, evento, estado, habilitación) sin abrir RLS de lectura amplia al operador |
 

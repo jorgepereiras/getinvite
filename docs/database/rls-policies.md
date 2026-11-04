@@ -96,6 +96,7 @@ Privilegios por columna:
 | `event_enablements` | `can_read_event(event_id)` **o** `is_platform_operator()` | — (trigger) | `is_platform_operator()` | — |
 | `event_sections` | `can_read_event(event_id)` | — (trigger) | `can_edit_event(event_id)` | — |
 | `event_media` | `can_read_event(event_id)` | `can_edit_event(event_id)` | `can_edit_event(event_id)` | `can_edit_event(event_id)` |
+| `event_publications` (0013) | `can_read_event(event_id)` (columnas sin `payload`) | — (solo RPC `publish_invitation` / trigger) | — | — (cascada al borrar el evento) |
 | `event_locations`, `event_schedule_items`, `gift_registries`, `gift_bank_accounts` | `can_read_event(event_id)` | `can_edit_event(event_id)` | `can_edit_event(event_id)` | `can_edit_event(event_id)` |
 
 Privilegios por columna:

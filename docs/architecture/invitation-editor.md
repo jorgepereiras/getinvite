@@ -1,0 +1,71 @@
+# Editor de invitaciones (F-06)
+
+Editor estructurado que escribe con los mismos esquemas del motor (ver `invitation-engine.md`). **No es un editor libre**: solo permite textos, imágenes, paletas y tipografías del catálogo de la plantilla, mostrar/ocultar y reordenar secciones predefinidas. Decisión: ADR-029.
+
+## Ruta y acceso
+
+| Ruta | Quién | Notas |
+|---|---|---|
+| `/app/[orgId]/events/[eventId]/editor` | owner / editor | `viewer` o evento ajeno → 404 (`requireEventAccess`). Evento archivado → aviso de solo lectura. Sin plantilla → enlace a "Elegir diseño". |
+| `/preview/[orgId]/[eventId]?embed=1` | miembros | Vista previa embebida en el editor (iframe del mismo origen). Encabezados: `X-Frame-Options: SAMEORIGIN`, `frame-ancestors 'self'`. |
+
+## Estructura
+
+```
+src/features/invitation-editor/
+  domain/clabe.ts          dígito verificador de CLABE
+  schemas.ts               saveDraftSchema, validateSectionOrder, medios, programa, regalos, cuentas
+  data.ts                  getEditorData (acceso + secciones + medios + listas + estado de publicación)
+  actions.ts               Server Actions (todas reciben organizationId enlazado en el servidor)
+  components/
+    invitation-editor.tsx  barra de guardado, pestañas Secciones/Diseño, lista de secciones, alternancia móvil
+    section-inspector.tsx  formulario por tipo de sección (campos de los esquemas zod)
+    design-panel.tsx       paleta, color de acento validado (contraste WCAG) y tipografías permitidas
+    media-panel.tsx        portada y galería (subida optimizada, texto alternativo)
+    list-editors.tsx       ubicaciones, programa, mesas de regalos, cuentas bancarias
+    fields.tsx             campos reutilizables con contador y errores
+    preview-frame.tsx      iframe móvil (390×844) o escritorio (1280×800) escalado
+    live-preview.tsx       receptor de postMessage dentro del iframe
+    use-unsaved-guard.ts   confirmación al salir con cambios sin guardar
+```
+
+## Flujo de edición
+
+1. `getEditorData` carga el borrador (`get_invitation_preview`), las filas de secciones, medios, listas y `get_publication_state`.
+2. El estado del borrador vive en el cliente. Cada cambio se valida por sección con `parseSectionConfig` (los errores se marcan en la lista: "Revisa esta sección") y se envía al iframe por `postMessage` (mismo origen, tipo `PREVIEW_MESSAGE`); el iframe renderiza con el **mismo** `InvitationRenderer`.
+3. **Guardar** → `saveInvitationDraft`:
+   - zod (`saveDraftSchema`): tipos conocidos, tema solo con ids del catálogo y colores hex, orden válido (portada primera y cierre último, ambos visibles; sin posiciones repetidas).
+   - Revalida cada configuración contra el tipo **real** de la fila en la base (no el que envía el cliente).
+   - RPC `save_invitation_draft` (SECURITY INVOKER, RLS aplica): bloquea el evento, compara `version` (`VERSION_CONFLICT`), exige todas las secciones del evento y actualiza tema + secciones en una transacción.
+4. Indicador: "Cambios sin guardar" / "Borrador guardado"; **Descartar** pide confirmación y restaura el último borrador guardado. Salir con cambios pendientes pide confirmación (`beforeunload` + enlaces internos).
+5. Las listas (ubicaciones, programa, regalos, cuentas) y las imágenes se guardan al momento con sus propias acciones; no forman parte del borrador en memoria.
+
+## Borrador y publicación
+
+| | Borrador | Versión publicada |
+|---|---|---|
+| Dónde | `events.theme`, `event_sections`, tablas de listas | `event_publications.payload` (instantánea JSON) |
+| Quién la lee | editor y vista previa (miembros) | `/e/[slug]` vía `get_public_invitation` (solo `service_role`) |
+| Cuándo cambia | al guardar | al pulsar **Publicar** / **Publicar cambios** |
+
+- `publish_invitation(event_id)`: verifica `can_edit_event`; si el evento está en borrador lo publica (las reglas de publicación del trigger siguen aplicando) y toma la instantánea con `private.snapshot_invitation` (misma lista blanca de `invitation_payload`).
+- `get_publication_state(event_id)` → `{ publishedAt, hasUnpublishedChanges }` comparando la instantánea con el borrador actual. El editor muestra "Hay cambios sin publicar".
+- Un evento **no publicado no es público** (la RPC pública devuelve `null` sin instantánea, aunque esté habilitado).
+- El `payload` no tiene `GRANT` de columna para `authenticated`: los miembros solo ven fecha y autor de la publicación.
+
+## Imágenes
+
+- El navegador redimensiona a WebP (1600 px y 800 px de ancho) con `canvas` y sube directo a Storage (`org/{org}/event/{event}/{media}-{w}.webp`); las políticas de Storage limitan la ruta al evento propio.
+- `registerMedia` verifica en el servidor que ambos archivos existan, sean WebP (bytes mágicos), respeten el tamaño máximo y la cuota (`enforce_media_limits`); si algo falla elimina los archivos subidos.
+- `deleteMedia` conserva los archivos si el evento se publicó alguna vez (la instantánea puede referenciarlos).
+
+## Pruebas
+
+- Unitarias: `src/features/invitation-editor/editor.test.ts` (orden de secciones, tema, listas, CLABE).
+- Integración (Supabase real): `src/test/editor.integration.test.ts` — guardado atómico, renderizado después de guardar, orden/visibilidad, `VERSION_CONFLICT`, viewer y ajeno sin permiso, no publicado = no público, separación borrador/publicación, rutas de Storage.
+- E2E: `e2e/editor.spec.ts` — vista previa en vivo, validación, descartar, reordenar/ocultar, paleta y tipografía, portada, guardia de salida, publicación, 404 de evento ajeno y alternancia móvil.
+
+## Pendiente
+
+- Edición simultánea: hoy gana el primero; el segundo recibe "Alguien más actualizó este evento…" y debe recargar (sin fusión).
+- Recorte de imágenes y orden de galería por arrastre: fuera del MVP.

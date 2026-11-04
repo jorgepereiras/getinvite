@@ -36,7 +36,22 @@ export type FontKey =
   | "jost"
   | "dmSerif"
   | "sacramento"
-  | "outfit";
+  | "outfit"
+  | "playfair"
+  | "greatVibes"
+  | "lato"
+  | "lora"
+  | "parisienne"
+  | "sourceSans"
+  | "cinzel"
+  | "montserrat"
+  | "marcellus"
+  | "abril"
+  | "allura"
+  | "poppins"
+  | "fraunces"
+  | "dancing"
+  | "nunitoRound";
 
 export type FontPairing = {
   id: string;
@@ -82,7 +97,11 @@ export const TEMPLATES: readonly TemplateManifest[] = [
       { id: "terracotta", name: "Terracota", bg: "#FBF4EE", surface: "#FFFFFF", surfaceAlt: "#F3E2D6", text: "#3A2620", textMuted: "#76574B", accent: "#9A4A2C", accentContrast: "#FFFFFF", decor: "#D9A587", line: "#EBD3C4", overlay: "rgba(58,38,32,0.55)" },
       { id: "lavender", name: "Lavanda", bg: "#F8F6FB", surface: "#FFFFFF", surfaceAlt: "#ECE7F3", text: "#2E2738", textMuted: "#685F75", accent: "#644E86", accentContrast: "#FFFFFF", decor: "#B9A8D3", line: "#E0D8EA", overlay: "rgba(46,39,56,0.55)" },
     ],
-    fontPairings: [{ id: "garden", name: "Jardín", display: "cormorant", accent: "pinyon", body: "nunito" }],
+    fontPairings: [
+      { id: "garden", name: "Jardín", display: "cormorant", accent: "pinyon", body: "nunito" },
+      { id: "classic", name: "Clásica", display: "playfair", accent: "greatVibes", body: "lato" },
+      { id: "watercolor", name: "Acuarela", display: "lora", accent: "parisienne", body: "sourceSans" },
+    ],
     style: {
       heroLayout: "veil",
       headingCase: "normal",
@@ -106,7 +125,11 @@ export const TEMPLATES: readonly TemplateManifest[] = [
       { id: "emerald", name: "Esmeralda", bg: "#0E2A25", surface: "#143630", surfaceAlt: "#11302A", text: "#F1EEE4", textMuted: "#B7C2B9", accent: "#D2B26E", accentContrast: "#0E2A25", decor: "#B89657", line: "#21463F", overlay: "rgba(14,42,37,0.65)" },
       { id: "midnight", name: "Azul medianoche", bg: "#0E1626", surface: "#152036", surfaceAlt: "#121B2E", text: "#EEF0F4", textMuted: "#AEB6C6", accent: "#CDB077", accentContrast: "#0E1626", decor: "#B39A68", line: "#24304A", overlay: "rgba(14,22,38,0.65)" },
     ],
-    fontPairings: [{ id: "etiquette", name: "Etiqueta", display: "bodoni", accent: null, body: "jost" }],
+    fontPairings: [
+      { id: "etiquette", name: "Etiqueta", display: "bodoni", accent: null, body: "jost" },
+      { id: "imperial", name: "Imperial", display: "cinzel", accent: null, body: "montserrat" },
+      { id: "gallery", name: "Galería", display: "marcellus", accent: null, body: "lato" },
+    ],
     style: {
       heroLayout: "framed",
       headingCase: "upper",
@@ -131,7 +154,11 @@ export const TEMPLATES: readonly TemplateManifest[] = [
       { id: "champagne", name: "Champagne", bg: "#FBF8F2", surface: "#FFFFFF", surfaceAlt: "#F2E8D5", text: "#2E2416", textMuted: "#6E604B", accent: "#7D5F2C", accentContrast: "#FFFFFF", decor: "#C9A45C", line: "#E8DCC5", overlay: "rgba(46,36,22,0.5)" },
       { id: "emerald", name: "Esmeralda", bg: "#F4FAF7", surface: "#FFFFFF", surfaceAlt: "#DDF0E7", text: "#123027", textMuted: "#4D6A5F", accent: "#0E6B4E", accentContrast: "#FFFFFF", decor: "#D4B25E", line: "#CDE6DA", overlay: "rgba(18,48,39,0.5)" },
     ],
-    fontPairings: [{ id: "gala", name: "Gala", display: "dmSerif", accent: "sacramento", body: "outfit" }],
+    fontPairings: [
+      { id: "gala", name: "Gala", display: "dmSerif", accent: "sacramento", body: "outfit" },
+      { id: "pop", name: "Pop", display: "abril", accent: "allura", body: "poppins" },
+      { id: "sparkle", name: "Brillo", display: "fraunces", accent: "dancing", body: "nunitoRound" },
+    ],
     style: {
       heroLayout: "arch",
       headingCase: "normal",

@@ -123,9 +123,29 @@ export async function deleteTestUsers(env: TestEnv, users: TestUser[]): Promise<
     .eq("role", "owner");
   const orgIds = [...new Set((memberships ?? []).map((row) => row.organization_id))];
   if (orgIds.length) {
+    await removeOrganizationFiles(env, orgIds);
     // Los eventos impiden borrar la organización (FK RESTRICT): se eliminan primero.
     await admin.from("events").delete().in("organization_id", orgIds);
     await admin.from("organizations").delete().in("id", orgIds);
   }
   for (const id of ids) await admin.auth.admin.deleteUser(id);
+}
+
+/** Borra los archivos de Storage de las organizaciones de prueba (org/{id}/event/{evento}/…). */
+export async function removeOrganizationFiles(env: TestEnv, orgIds: string[]): Promise<number> {
+  const storage = adminClient(env).storage.from("event-media");
+  let removed = 0;
+  for (const orgId of orgIds) {
+    const { data: events } = await storage.list(`org/${orgId}/event`, { limit: 1000 });
+    for (const folder of events ?? []) {
+      const prefix = `org/${orgId}/event/${folder.name}`;
+      const { data: files } = await storage.list(prefix, { limit: 1000 });
+      const paths = (files ?? []).map((file) => `${prefix}/${file.name}`);
+      if (paths.length) {
+        await storage.remove(paths);
+        removed += paths.length;
+      }
+    }
+  }
+  return removed;
 }

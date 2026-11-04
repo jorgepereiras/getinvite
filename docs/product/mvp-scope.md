@@ -80,7 +80,7 @@ No hay decisiones pendientes. D-01 a D-06 se resolvieron el 2026-11-03 y están 
 | S-05 | Los acompañantes (pases libres) requieren nombre; no se aceptan "+1" anónimos. |
 | S-06 | Campos opcionales del RSVP, activables por evento: mensaje a los anfitriones y restricciones alimentarias por asistente. |
 | S-07 | Los textos libres son texto plano con saltos de línea; sin negritas ni enlaces en el MVP. |
-| S-08 | Los cambios de un evento publicado se ven de inmediato (sin borrador separado ni versiones). En ediciones simultáneas prevalece el último guardado, con aviso de conflicto. |
+| S-08 | ~~Los cambios de un evento publicado se ven de inmediato.~~ **Reemplazada por ADR-029 (2026-11-04):** el editor guarda un borrador y la invitación pública muestra la última versión publicada hasta pulsar "Publicar cambios". Sin historial de versiones. En ediciones simultáneas se rechaza el guardado obsoleto con aviso de conflicto. |
 | S-09 | Eliminar un evento es una eliminación lógica, con purga definitiva a los 30 días. |
 | S-10 | Ninguna invitación es indexable por buscadores (`noindex` también en el enlace genérico). |
 | S-11 | La ubicación usa botones a Google Maps y Waze (URLs de esos dominios), sin mapa embebido. |
