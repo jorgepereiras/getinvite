@@ -1,0 +1,23 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { type TestUser } from "../src/test/supabase-test-env";
+
+/** Usuarios creados por global-setup (archivo ignorado por Git). */
+export type E2EUsers = { owner: TestUser; other: TestUser };
+
+const DIR = join(__dirname, ".auth");
+const FILE = join(DIR, "users.json");
+
+export function loadEnvLocal(): void {
+  const envFile = join(__dirname, "..", ".env.local");
+  if (existsSync(envFile)) process.loadEnvFile(envFile);
+}
+
+export function saveUsers(users: E2EUsers): void {
+  if (!existsSync(DIR)) mkdirSync(DIR, { recursive: true });
+  writeFileSync(FILE, JSON.stringify(users), "utf8");
+}
+
+export function readUsers(): E2EUsers | null {
+  return existsSync(FILE) ? (JSON.parse(readFileSync(FILE, "utf8")) as E2EUsers) : null;
+}

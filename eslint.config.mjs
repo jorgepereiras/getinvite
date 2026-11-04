@@ -24,6 +24,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Artefactos de pruebas y de Supabase CLI
+    "test-results/**",
+    "playwright-report/**",
+    "supabase/.temp/**",
   ]),
 ]);
 

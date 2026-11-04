@@ -65,8 +65,9 @@ Flujo de migraciones: `supabase migration new` → SQL → `supabase db push` al
 |---|---|---|
 | `dev` / `build` / `start` / `lint` | existentes | — |
 | `typecheck` | `next typegen && tsc --noEmit` | Base técnica (implementado) |
-| `test` | `vitest run` | Base técnica |
-| `test:e2e` | `playwright test` | Cuando haya flujos navegables |
+| `test` / `test:watch` | `vitest run --project unit` | Implementado (cuentas) |
+| `test:integration` | `vitest run --project integration` (Supabase dev; requiere `INTEGRATION_ALLOWED_PROJECT_REF`) | Implementado (cuentas) |
+| `test:e2e` | `playwright test` (levanta `npm run dev`; escritorio + móvil) | Implementado (cuentas) |
 | `db:link` / `db:new` / `db:push` | `supabase link` / `supabase migration new` / `supabase db push --remote` | Implementado (ver `supabase-setup.md`) |
 | `db:types` | `supabase gen types --lang typescript --remote --schema public > src/lib/supabase/database.types.ts` | Implementado |
 | `db:test` | pruebas pgTAP contra `dev` (comando exacto según versión del CLI) | Base de datos |

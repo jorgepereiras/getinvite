@@ -1,6 +1,7 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { getSupabasePublicConfig } from "@/lib/env";
 import { type Database } from "./database.types";
 
@@ -14,9 +15,14 @@ import { type Database } from "./database.types";
  * - Con `cacheComponents`, leer cookies hace dinámica la petición: llamar a
  *   esta función dentro de un <Suspense> (ADR-003).
  *
+ * - `connection()`: excluye del prerender (y del prefetch parcial) todo lo que use
+ *   este cliente; supabase-js consulta la hora para validar tokens, lo que Next
+ *   no permite durante el prerender con `cacheComponents`.
+ *
  * Lanza `SupabaseConfigError` si faltan variables de entorno.
  */
 export async function createSupabaseServerClient() {
+  await connection();
   const { url, publishableKey } = getSupabasePublicConfig();
   const cookieStore = await cookies();
 

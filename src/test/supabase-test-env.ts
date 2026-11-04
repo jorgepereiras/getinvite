@@ -1,0 +1,111 @@
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { type Database } from "@/lib/supabase/database.types";
+
+/**
+ * Utilidades para pruebas de integración y E2E contra el proyecto Supabase de
+ * DESARROLLO. Usan la clave secreta SOLO en el proceso de pruebas (nunca en la app)
+ * para crear y eliminar usuarios de prueba.
+ */
+
+export type TestEnv = {
+  url: string;
+  publishableKey: string;
+  secretKey: string;
+};
+
+/** Devuelve la configuración o un motivo para omitir las pruebas. */
+export function readTestEnv(): { env: TestEnv } | { skip: string } {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const secretKey = process.env.SUPABASE_SECRET_KEY;
+  const allowedRef = process.env.INTEGRATION_ALLOWED_PROJECT_REF;
+
+  if (!url || !publishableKey || !secretKey) {
+    return { skip: "Faltan NEXT_PUBLIC_SUPABASE_URL, la clave publishable o SUPABASE_SECRET_KEY." };
+  }
+  if (!allowedRef) {
+    return { skip: "Define INTEGRATION_ALLOWED_PROJECT_REF con el ref del proyecto de desarrollo." };
+  }
+  const ref = new URL(url).hostname.split(".")[0];
+  if (ref !== allowedRef) {
+    throw new Error(
+      `Protección: la URL apunta al proyecto "${ref}", distinto de INTEGRATION_ALLOWED_PROJECT_REF. No se ejecutan pruebas.`,
+    );
+  }
+  return { env: { url, publishableKey, secretKey } };
+}
+
+const clientOptions = {
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+} as const;
+
+export function adminClient(env: TestEnv): SupabaseClient<Database> {
+  return createClient<Database>(env.url, env.secretKey, clientOptions);
+}
+
+export function anonClient(env: TestEnv): SupabaseClient<Database> {
+  return createClient<Database>(env.url, env.publishableKey, clientOptions);
+}
+
+export type TestUser = {
+  id: string;
+  email: string;
+  password: string;
+  organizationId: string;
+};
+
+const RUN_ID = Math.random().toString(36).slice(2, 8);
+
+/** Crea un usuario de prueba (correo confirmado salvo que se indique) y devuelve su organización. */
+export async function createTestUser(
+  env: TestEnv,
+  label: string,
+  { confirmed = true, organizationName }: { confirmed?: boolean; organizationName?: string } = {},
+): Promise<TestUser> {
+  const admin = adminClient(env);
+  const email = `test.${label}.${RUN_ID}@example.test`;
+  const password = `Prueba-${RUN_ID}-123`;
+  const { data, error } = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: confirmed,
+    user_metadata: { full_name: `Prueba ${label}`, organization_name: organizationName },
+  });
+  if (error || !data.user) throw error ?? new Error("No se creó el usuario de prueba");
+
+  const { data: profile, error: profileError } = await admin
+    .from("profiles")
+    .select("last_organization_id")
+    .eq("id", data.user.id)
+    .single();
+  if (profileError || !profile.last_organization_id) {
+    throw profileError ?? new Error("El trigger no creó la organización");
+  }
+  return { id: data.user.id, email, password, organizationId: profile.last_organization_id };
+}
+
+/** Cliente autenticado como el usuario indicado (clave publishable + sesión real). */
+export async function signedInClient(env: TestEnv, user: TestUser): Promise<SupabaseClient<Database>> {
+  const client = anonClient(env);
+  const { error } = await client.auth.signInWithPassword({ email: user.email, password: user.password });
+  if (error) throw error;
+  return client;
+}
+
+/**
+ * Elimina usuarios de prueba y sus organizaciones. Primero las organizaciones
+ * (si no, la regla del último owner impediría borrar el usuario).
+ */
+export async function deleteTestUsers(env: TestEnv, users: TestUser[]): Promise<void> {
+  const admin = adminClient(env);
+  const ids = users.map((user) => user.id);
+  if (ids.length === 0) return;
+  const { data: memberships } = await admin
+    .from("organization_members")
+    .select("organization_id")
+    .in("user_id", ids)
+    .eq("role", "owner");
+  const orgIds = [...new Set((memberships ?? []).map((row) => row.organization_id))];
+  if (orgIds.length) await admin.from("organizations").delete().in("id", orgIds);
+  for (const id of ids) await admin.auth.admin.deleteUser(id);
+}

@@ -6,6 +6,9 @@ import { type Database } from "./database.types";
 /** Prefijos que requieren sesión (redirección optimista; la autorización real está en el DAL + RLS). */
 const PROTECTED_PREFIXES = ["/app", "/operator"];
 
+/** Páginas solo para visitantes sin sesión: con sesión se envía al panel. */
+const GUEST_ONLY_PATHS = ["/login", "/signup", "/forgot-password"];
+
 let warnedMissingConfig = false;
 
 /**
@@ -80,18 +83,29 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     loginUrl.pathname = "/login";
     loginUrl.search = "";
     loginUrl.searchParams.set("next", `${pathname}${search}`);
+    return redirectPreservingSession(loginUrl, response);
+  }
 
-    const redirect = NextResponse.redirect(loginUrl);
-    // Conservar cookies (p. ej. limpieza de una sesión inválida) y cabeceras anti-caché.
-    for (const cookie of response.cookies.getAll()) {
-      redirect.cookies.set(cookie);
-    }
-    for (const header of ["cache-control", "expires", "pragma"]) {
-      const value = response.headers.get(header);
-      if (value) redirect.headers.set(header, value);
-    }
-    return redirect;
+  // Solo navegaciones GET: las Server Actions (POST) de estas páginas no se interceptan.
+  if (isAuthenticated && request.method === "GET" && GUEST_ONLY_PATHS.includes(pathname)) {
+    const appUrl = request.nextUrl.clone();
+    appUrl.pathname = "/app";
+    appUrl.search = "";
+    return redirectPreservingSession(appUrl, response);
   }
 
   return response;
+}
+
+/** Redirección que conserva las cookies de sesión y las cabeceras anti-caché de `response`. */
+function redirectPreservingSession(url: URL, response: NextResponse): NextResponse {
+  const redirect = NextResponse.redirect(url);
+  for (const cookie of response.cookies.getAll()) {
+    redirect.cookies.set(cookie);
+  }
+  for (const header of ["cache-control", "expires", "pragma"]) {
+    const value = response.headers.get(header);
+    if (value) redirect.headers.set(header, value);
+  }
+  return redirect;
 }
