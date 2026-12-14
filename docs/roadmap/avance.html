@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avance del desarrollo — Invitaciones digitales</title>
+<!--
+  Documento local de seguimiento. Para actualizarlo, edita solo el arreglo PHASES
+  (estado: "done" | "progress" | "next" | "planned" | "dropped").
+  Fuente de verdad del alcance: docs/product/mvp-scope.md y docs/roadmap/mvp-plus.md.
+-->
+<style>
+  :root {
+    --bg: #faf8f5; --surface: #fff; --ink: #1f1d1a; --muted: #6b665e; --line: #e7e2da;
+    --done: #2f7d4f; --done-bg: #e6f3ea; --progress: #9a5b00; --progress-bg: #fdf0d9;
+    --next: #2958a8; --next-bg: #e5edfa; --planned: #6b665e; --planned-bg: #efece7;
+    --dropped: #9b2c2c; --dropped-bg: #f8e4e4;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  main { max-width: 1040px; margin: 0 auto; padding: 32px 20px 64px; }
+  header h1 { margin: 0 0 4px; font-size: 26px; }
+  header p { margin: 0; color: var(--muted); }
+  .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 24px 0 8px; }
+  .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .stat b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--muted); font-size: 13px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 24px; }
+  section.phase { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-bottom: 18px; }
+  .phase-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .phase-head h2 { margin: 0; font-size: 19px; }
+  .phase-head .pct { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 14px; }
+  .phase > p { margin: 4px 0 12px; color: var(--muted); }
+  .bar { height: 8px; border-radius: 99px; background: var(--planned-bg); overflow: hidden; margin: 8px 0 14px; display: flex; }
+  .bar i { display: block; height: 100%; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 6px; border-top: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); border-top: 0; }
+  td.id { white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; width: 70px; }
+  td.state { width: 120px; }
+  td.ref { white-space: nowrap; color: var(--muted); font-size: 13px; width: 120px; }
+  td small { display: block; color: var(--muted); }
+  .badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+  .done { color: var(--done); background: var(--done-bg); }
+  .progress { color: var(--progress); background: var(--progress-bg); }
+  .next { color: var(--next); background: var(--next-bg); }
+  .planned { color: var(--planned); background: var(--planned-bg); }
+  .dropped { color: var(--dropped); background: var(--dropped-bg); }
+  footer { color: var(--muted); font-size: 13px; margin-top: 28px; }
+  @media (max-width: 640px) { td.ref { display: none; } th.ref { display: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Avance del desarrollo</h1>
+    <p>Plataforma SaaS de invitaciones digitales · Next.js + Supabase · <span id="updated"></span></p>
+  </header>
+  <div class="summary" id="summary"></div>
+  <div class="legend" id="legend"></div>
+  <div id="phases"></div>
+  <footer>
+    Alcance: <code>docs/product/mvp-scope.md</code> · Roadmap: <code>docs/roadmap/mvp-plus.md</code> · Decisiones: <code>docs/architecture/decisions.md</code>
+  </footer>
+</main>
+<script>
+const UPDATED = "2026-12-14";
+
+const LABELS = { done: "Terminado", progress: "En curso", next: "Siguiente", planned: "Planeado", dropped: "Descartado" };
+
+const PHASES = [
+  {
+    name: "Fase 0 · Fundaciones",
+    desc: "Reglas, especificación, arquitectura, modelo de datos, UX y proyecto base.",
+    items: [
+      { id: "0.1", title: "Reglas del proyecto y especificación funcional del MVP", state: "done", ref: "a17814b" },
+      { id: "0.2", title: "Arquitectura, modelo de datos y diseño UX aprobados", state: "done", ref: "02e9d26" },
+      { id: "0.3", title: "Proyecto base (Next.js, TypeScript estricto, Tailwind, Vitest, Playwright)", state: "done", ref: "84f4267" },
+      { id: "0.4", title: "Integración de Supabase, migraciones y RLS validado en proyecto real", state: "done", ref: "5bb0def" },
+    ],
+  },
+  {
+    name: "Fase 1 · MVP",
+    desc: "Funcionalidades aprobadas en docs/product/mvp-scope.md (F-01 a F-16).",
+    items: [
+      { id: "F-01/02", title: "Autenticación y organizaciones con roles", state: "done", ref: "2644223" },
+      { id: "F-04", title: "Gestión de eventos (ubicaciones, itinerario, ciclo de vida)", state: "done", ref: "413b71f" },
+      { id: "F-05/07", title: "Motor de plantillas: 3 plantillas, 13 secciones, Open Graph", state: "done", ref: "bf90cf6" },
+      { id: "F-06", title: "Editor de invitaciones con vista previa y publicación de cambios", state: "done", ref: "1b2335b" },
+      { id: "F-08", title: "Imágenes en Supabase Storage (portada y galería)", state: "done", ref: "a6a620a" },
+      { id: "F-09", title: "Administración de invitados, grupos e importación CSV", state: "done", ref: "17323e8" },
+      { id: "F-03", title: "Superadministrador, alta de clientes y suscripción por evento", state: "done", ref: "25cebb4" },
+      { id: "F-10/11/12", title: "Enlaces personales, confirmación de asistencia y fecha límite", state: "done", ref: "a327856" },
+      { id: "F-14/15/16", title: "QR, WhatsApp y dashboard de estadísticas", state: "done", ref: "134ad50" },
+    ],
+  },
+  {
+    name: "Fase 2 · Cierre del MVP",
+    desc: "Pendientes del alcance original antes de iniciar MVP+.",
+    items: [
+      { id: "C-1", title: "Exportación CSV de invitados y confirmaciones", note: "S-13", state: "next" },
+      { id: "C-2", title: "Pantalla “Confirmaciones” con filtros", note: "P-14", state: "planned" },
+      { id: "C-3", title: "RSVP abierto con revisión", note: "F-13 · Should", state: "planned" },
+      { id: "C-4", title: "“Agregar a mi calendario” (.ics)", note: "UX-04 · Should", state: "planned" },
+      { id: "C-5", title: "Documentación de seguridad y guía de despliegue", note: "docs/security, docs/deployment", state: "planned" },
+    ],
+  },
+  {
+    name: "Fase 3 · MVP+",
+    desc: "Ampliación acordada el 2026-12-14 (docs/roadmap/mvp-plus.md).",
+    items: [
+      { id: "MP+1", title: "Imágenes por sección con slots y límites por plantilla", state: "planned" },
+      { id: "MP+2", title: "Secciones nuevas: personas importantes, hospedaje, video, Instagram, frase con fondo, cierre", state: "planned" },
+      { id: "MP+3", title: "Comunicación por wa.me: recordatorios y avisos de cambio", state: "planned" },
+      { id: "MP+4", title: "Pase digital y check-in con QR (sesión owner/editor)", state: "planned" },
+      { id: "MP+5", title: "Paquetes Esencial / Plus / Premium asignados por el superadmin", state: "planned" },
+      { id: "MP+6", title: "Lista de avance en el editor", state: "planned" },
+    ],
+  },
+  {
+    name: "Fase 4 · V1",
+    desc: "Después de MVP+.",
+    items: [
+      { id: "V1-1", title: "Álbum colaborativo (almacenamiento externo, solo con enlace personal)", note: "Proveedor por decidir", state: "planned" },
+      { id: "V1-2", title: "Música por enlace de YouTube", state: "planned" },
+      { id: "V1-3", title: "Importación .xlsx", state: "planned" },
+      { id: "V1-4", title: "Check-in sin conexión y rol limitado de check-in", state: "planned" },
+      { id: "V1-5", title: "Recordatorios automáticos", state: "planned" },
+    ],
+  },
+  {
+    name: "Descartado o fuera del producto",
+    desc: "Decisiones explícitas para no construir (por ahora).",
+    items: [
+      { id: "X-1", title: "Aviso por correo al organizador cuando confirma un invitado", note: "MP-03", state: "dropped" },
+      { id: "X-2", title: "Teléfonos o WhatsApp de anfitriones visibles en la invitación", note: "MP-03", state: "dropped" },
+      { id: "X-3", title: "API de WhatsApp Business, IA, pasarela de pagos, dominios propios", note: "V2 o posterior", state: "dropped" },
+      { id: "X-4", title: "Editor tipo Canva, app nativa, mesas y asientos, marketplace, chat", state: "dropped" },
+    ],
+  },
+];
+
+const el = (tag, attrs = {}, text) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if (text !== undefined) n.textContent = text;
+  return n;
+};
+const badge = (s) => el("span", { class: `badge ${s}` }, LABELS[s]);
+
+document.getElementById("updated").textContent = `Actualizado: ${UPDATED}`;
+
+const all = PHASES.flatMap((p) => p.items).filter((i) => i.state !== "dropped");
+const count = (s) => all.filter((i) => i.state === s).length;
+const summary = document.getElementById("summary");
+[
+  [`${Math.round((count("done") / all.length) * 100)}%`, "Avance total"],
+  [count("done"), "Terminadas"],
+  [count("progress") + count("next"), "En curso o siguiente"],
+  [count("planned"), "Planeadas"],
+].forEach(([v, l]) => { const s = el("div", { class: "stat" }); s.append(el("b", {}, String(v)), el("span", {}, l)); summary.append(s); });
+
+const legend = document.getElementById("legend");
+Object.keys(LABELS).forEach((s) => legend.append(badge(s)));
+
+const root = document.getElementById("phases");
+for (const phase of PHASES) {
+  const sec = el("section", { class: "phase" });
+  const head = el("div", { class: "phase-head" });
+  const counted = phase.items.filter((i) => i.state !== "dropped");
+  const done = counted.filter((i) => i.state === "done").length;
+  head.append(el("h2", {}, phase.name));
+  if (counted.length) head.append(el("span", { class: "pct" }, `${done} de ${counted.length} · ${Math.round((done / counted.length) * 100)}%`));
+  sec.append(head, el("p", {}, phase.desc));
+  if (counted.length) {
+    const bar = el("div", { class: "bar", role: "img", "aria-label": `${done} de ${counted.length} terminadas` });
+    const colors = { done: "var(--done)", progress: "var(--progress)", next: "var(--next)" };
+    for (const s of ["done", "progress", "next"]) {
+      const n = counted.filter((i) => i.state === s).length;
+      if (n) { const seg = el("i"); seg.style.width = `${(n / counted.length) * 100}%`; seg.style.background = colors[s]; bar.append(seg); }
+    }
+    sec.append(bar);
+  }
+  const table = el("table");
+  const thead = el("tr");
+  [["ID", ""], ["Entregable", ""], ["Estado", ""], ["Commit", "ref"]].forEach(([t, c]) => thead.append(el("th", c ? { class: c } : {}, t)));
+  table.append(thead);
+  for (const it of phase.items) {
+    const tr = el("tr");
+    const title = el("td", {}, it.title);
+    if (it.note) title.append(el("small", {}, it.note));
+    const st = el("td", { class: "state" }); st.append(badge(it.state));
+    tr.append(el("td", { class: "id" }, it.id), title, st, el("td", { class: "ref" }, it.ref || "—"));
+    table.append(tr);
+  }
+  sec.append(table);
+  root.append(sec);
+}
+</script>
+</body>
+</html>

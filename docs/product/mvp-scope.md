@@ -52,9 +52,9 @@
 | **API de WhatsApp Business** / envíos automáticos o masivos | Solo enlaces `wa.me` que el organizador envía a mano. |
 | **Funciones avanzadas de IA** (generación de textos o imágenes, asistentes) | |
 | Pasarela de pagos y facturación | El cobro es externo. **Las suscripciones con vigencia manual sí entran al MVP (ADR-032).** |
-| Check-in con QR en la entrada del evento | |
-| Recordatorios automáticos por correo o SMS | |
-| Música de fondo en la invitación | |
+| Check-in con QR en la entrada del evento | **Pasa a la fase MVP+ (MP-05, 2026-12-14):** ver `docs/roadmap/mvp-plus.md`. |
+| Recordatorios automáticos por correo o SMS | V1. En MVP+ solo habrá recordatorios manuales por `wa.me` (MP+3). |
+| Música de fondo en la invitación | V1 (`docs/roadmap/mvp-plus.md`). |
 | Mapa embebido (ver S-11) | Solo botones a Google Maps o Waze. |
 | Inicio de sesión social (Google, Apple, etc.) | Ver S-18. |
 | Multiidioma | Ver S-01. |
@@ -63,7 +63,7 @@
 | Libro de firmas o muro de mensajes público | |
 | Edición colaborativa en tiempo real | |
 | Descarga masiva de QR (ZIP o PDF) | Decidido en D-04. |
-| Importación desde Excel (.xlsx) | Solo CSV en el MVP; Excel puede exportarse a CSV. |
+| Importación desde Excel (.xlsx) | Solo CSV en el MVP; Excel puede exportarse a CSV. V1. |
 
 ## 4. Decisiones pendientes
 
@@ -101,3 +101,10 @@ No hay decisiones pendientes. D-01 a D-06 se resolvieron el 2026-11-03 y están 
 5. **Protección anti-abuso del RSVP abierto:** un captcha invisible (por ejemplo, Cloudflare Turnstile) sería una dependencia externa nueva. Se justificará y se consultará en la iteración de seguridad.
 6. **WhatsApp:** marcar un grupo como "enviado" al pulsar el botón no garantiza el envío real; el indicador es orientativo.
 7. **Zona horaria:** invitados en el extranjero (bodas destino) podrían confundirse; por eso las horas siempre se muestran en la zona del evento, indicándola.
+
+## 7. Fase MVP+ (2026-12-14)
+
+Este MVP sigue vigente; lo que se acordó después de él está en **`docs/roadmap/mvp-plus.md`**. Resumen:
+- **MVP+:** imágenes por sección; secciones nuevas (personas importantes, hospedaje, video, Instagram, etc.); comunicación por `wa.me`; pase digital y check-in con sesión de owner o editor; paquetes asignados por el superadmin; lista de avance en el editor.
+- **V1:** álbum colaborativo (almacenamiento externo a Supabase, solo con enlace personal), música, `.xlsx`, check-in sin conexión.
+- **Descartado:** aviso por correo al organizador y teléfonos públicos de los anfitriones.

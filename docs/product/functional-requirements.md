@@ -575,7 +575,7 @@ Casos alternativos de importación: archivo sin el encabezado esperado o con una
 - [ ] Después de regenerar el token, el QR anterior ya no abre la invitación.
 - [ ] El QR no contiene datos personales, solo la URL.
 
-> El check-in en el evento mediante QR queda **fuera del MVP**.
+> El check-in en el evento mediante QR queda **fuera del MVP** y pasa a la fase MVP+ (MP-05, ver `docs/roadmap/mvp-plus.md`).
 
 ---
 
