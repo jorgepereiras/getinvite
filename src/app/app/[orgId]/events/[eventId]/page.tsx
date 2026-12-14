@@ -67,7 +67,7 @@ async function EventOverview({ params }: Pick<PageProps<"/app/[orgId]/events/[ev
           </InlineAlert>
         ) : null}
 
-        <EventDashboardPanel data={dashboard} guestsHref={`${base}/guests`} canEdit={editable} daysToDeadline={daysToDeadline} />
+        <EventDashboardPanel data={dashboard} guestsHref={`${base}/guests`} responsesHref={`${base}/responses`} canEdit={editable} daysToDeadline={daysToDeadline} />
 
         <Card className="flex flex-col gap-5">
           <h2 className="text-title font-semibold text-ink">Detalles</h2>

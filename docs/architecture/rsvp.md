@@ -69,6 +69,17 @@ Una sola regla para el invitado y el organizador:
   - Los indicadores enlazan a la lista ya filtrada (`/guests?estado=…`).
   - Se calcula con la vista `event_stats` (respeta RLS) y una prueba de integración verifica que los totales coinciden con la suma de la lista.
 
+## 4b. Confirmaciones (P-14, UF-A6)
+
+- **Ruta:** `/app/[org]/events/[event]/responses`, pestaña **Confirmaciones** del evento. Todos los miembros (viewer: lectura; RLS `rsvp_responses_select` → `can_read_event`). En modo soporte se audita `support.view_responses`.
+- **Contenido:** cada envío del historial `rsvp_responses`, del más reciente al más antiguo, agrupado por día en la zona del evento ("Hoy", "Ayer" o la fecha). Cada tarjeta muestra el grupo (enlace a su ficha), "confirmó X de N lugares" o "no asistirá", la hora, el mensaje y las restricciones de quienes asisten (tomadas de la **instantánea** de ese envío). Insignias: "Modificó su respuesta" (el grupo ya había respondido, D-02) y "Registrado por el equipo" o "Confirmación abierta" según el origen.
+- **Filtros:** Todas · Con mensaje · Con restricciones alimentarias, con conteo. Son enlaces (`?filtro=`), así que funcionan sin JavaScript y se pueden compartir. "Ver más" amplía la lista de 50 en 50 (`?mostrar=`, máximo 2000). Los parámetros inválidos se ignoran.
+- **Exportar CSV** (owner/editor): el mismo archivo de Invitados (`guests.md` §5b).
+- **Estados:** vacío ("Aún no hay respuestas" + "Ir a invitados"), filtro sin resultados ("Ver todas"), carga (skeleton). Si el historial superara 10 000 envíos, se avisa y se muestran los más recientes.
+- **Resumen:** la actividad reciente del panel enlaza a esta pantalla ("Ver todas").
+- **Código:** `src/features/responses/` (`domain/activity.ts` puro y con pruebas; `data.ts` lee por páginas de 1000).
+- La pestaña **Por revisar** (P-14b, `?tab=review`) se agregará con la confirmación abierta (F-13).
+
 ## 5. Pruebas
 
 - **PGlite:** 35 verificaciones de 0019:
@@ -82,10 +93,11 @@ Una sola regla para el invitado y el organizador:
 - **E2E** (`e2e/rsvp.spec.ts`):
   - enlace inválido, solo su grupo y datos bancarios, validación y capacidad;
   - confirmar, modificar, invitación individual y "nadie asistirá" (móvil);
-  - panel e historial, y registro manual.
+  - panel e historial, y registro manual;
+  - Confirmaciones: actividad por día, insignias, filtros, parámetros manipulados, exportar, estado vacío y aislamiento.
+- **Unitarias** (`src/features/responses/domain/activity.test.ts`, 5): resumen, modificaciones, restricciones de la instantánea, filtros y agrupación por día en la zona del evento.
 
 ## 6. Pendiente
 
-- RSVP abierto desde el enlace genérico (F-13) y pantalla P-14 "Confirmaciones". La exportación CSV (S-13) ya está en Invitados (`guests.md` §5b). WhatsApp y QR se hicieron en la iteración de distribución.
-- El historial muestra el último mensaje del invitado; la pantalla P-14 "Confirmaciones" (respuestas con filtros) llega en otra iteración.
+- RSVP abierto desde el enlace genérico (F-13) y su pestaña "Por revisar" (P-14b). La pantalla de respuestas (§4b) y la exportación CSV (`guests.md` §5b) ya están implementadas.
 - Las cuentas bancarias del enlace personal se leen en vivo (no forman parte de la instantánea publicada).

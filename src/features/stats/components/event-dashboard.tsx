@@ -15,11 +15,14 @@ const dateFormat = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeS
 export function EventDashboardPanel({
   data,
   guestsHref,
+  responsesHref,
   canEdit,
   daysToDeadline,
 }: {
   data: EventDashboard;
   guestsHref: string;
+  /** P-14 Confirmaciones (actividad completa). */
+  responsesHref: string;
   canEdit: boolean;
   daysToDeadline: number | null;
 }) {
@@ -98,7 +101,14 @@ export function EventDashboardPanel({
       ) : null}
 
       <div className="flex flex-col gap-2">
-        <h3 className="text-body-sm font-semibold text-ink">Actividad reciente</h3>
+        <div className="flex items-baseline justify-between gap-3">
+          <h3 className="text-body-sm font-semibold text-ink">Actividad reciente</h3>
+          {data.recent.length > 0 ? (
+            <Link href={responsesHref} className="text-body-sm font-semibold text-primary underline-offset-4 hover:underline">
+              Ver todas
+            </Link>
+          ) : null}
+        </div>
         {data.recent.length === 0 ? (
           <p className="text-body-sm text-ink-muted">Aún no hay respuestas.</p>
         ) : (

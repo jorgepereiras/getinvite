@@ -130,4 +130,54 @@ test.describe("panel del organizador", () => {
     await page.goto(`${base}/guests?estado=responded`);
     await expect(page.getByRole("button", { name: /Respondieron/ })).toHaveAttribute("aria-pressed", "true");
   });
+
+  test("confirmaciones (P-14): actividad por día, filtros y exportación", async ({ page, isMobile }) => {
+    test.skip(isMobile, "Escritorio");
+    const { planner, rsvpEventId, rsvpGroups } = e2eUsers();
+    const base = `/app/${planner.organizationId}/events/${rsvpEventId}`;
+    await page.goto(base);
+    await page.getByRole("link", { name: "Ver todas" }).click();
+    await expect(page).toHaveURL(`${base}/responses`);
+    await expect(page.getByRole("link", { name: "Confirmaciones", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("heading", { name: "Hoy" })).toBeVisible();
+
+    const familia = page.getByTestId("response-card").filter({ hasText: "Familia Confirmación" });
+    // La más reciente de la familia es el registro manual del organizador (prueba anterior).
+    await expect(familia.first()).toContainText("Registrado por el equipo");
+    await expect(familia.first()).toContainText("Modificó su respuesta");
+    await expect(familia.last()).toContainText("confirmó 2 de 3 lugares");
+    await expect(familia.last()).toContainText("“¡Ahí estaremos!”");
+    await expect(familia.last()).toContainText("Roberto Confirma: Vegetariano");
+    await expect(familia.last()).not.toContainText("Modificó su respuesta");
+    await expect(page.getByTestId("response-card").filter({ hasText: "Sola" }).first()).toContainText("confirmó 1 de 1 lugar");
+
+    await page.getByRole("link", { name: /^Con restricciones alimentarias/ }).click();
+    await expect(page).toHaveURL(`${base}/responses?filtro=restricciones`);
+    await expect(page.getByRole("link", { name: /^Con restricciones alimentarias/ })).toHaveAttribute("aria-current", "true");
+    for (const card of await page.getByTestId("response-card").all()) {
+      await expect(card.getByRole("list", { name: "Restricciones alimentarias" })).toBeVisible();
+    }
+
+    await page.goto(`${base}/responses?filtro=mensaje`);
+    for (const card of await page.getByTestId("response-card").all()) {
+      await expect(card.locator("blockquote")).toBeVisible();
+    }
+
+    // Parámetros manipulados: se ignoran sin error.
+    await page.goto(`${base}/responses?filtro=%3Cscript%3E&mostrar=-5`);
+    await expect(page.getByRole("link", { name: /^Todas/ })).toHaveAttribute("aria-current", "true");
+
+    await expect(page.getByRole("link", { name: "Exportar CSV" })).toHaveAttribute("href", `${base}/guests/export`);
+    await page.getByTestId("response-card").filter({ hasText: "Familia Confirmación" }).first().getByRole("link", { name: "Familia Confirmación" }).click();
+    await expect(page).toHaveURL(`${base}/guests/${rsvpGroups.familia!.id}`);
+  });
+
+  test("confirmaciones: sin respuestas y aislamiento", async ({ page }) => {
+    const { planner, guestsEventId, other, otherEventId } = e2eUsers();
+    await page.goto(`/app/${planner.organizationId}/events/${guestsEventId}/responses`);
+    await expect(page.getByRole("heading", { name: "Aún no hay respuestas" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Ir a invitados" })).toBeVisible();
+    await page.goto(`/app/${other.organizationId}/events/${otherEventId}/responses`);
+    await expect(page.getByText("No encontramos esta página")).toBeVisible();
+  });
 });
