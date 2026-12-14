@@ -11,6 +11,7 @@ const ACTION_LABELS: Record<string, string> = {
   "support.view_guests": "Vio la lista de invitados",
   "support.view_group": "Vio un grupo de invitados",
   "support.view_bank_accounts": "Vio datos bancarios (editor)",
+  "support.export_guests": "Exportó invitados (CSV)",
   "admin.view_organization": "Vio el detalle de la organización",
   "admin.view_user": "Vio el detalle de un usuario",
   "admin.create_client": "Dio de alta un cliente",

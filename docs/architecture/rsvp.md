@@ -86,6 +86,6 @@ Una sola regla para el invitado y el organizador:
 
 ## 6. Pendiente
 
-- RSVP abierto desde el enlace genérico (F-13), exportación CSV de respuestas (P-14), WhatsApp y QR.
+- RSVP abierto desde el enlace genérico (F-13) y pantalla P-14 "Confirmaciones". La exportación CSV (S-13) ya está en Invitados (`guests.md` §5b). WhatsApp y QR se hicieron en la iteración de distribución.
 - El historial muestra el último mensaje del invitado; la pantalla P-14 "Confirmaciones" (respuestas con filtros) llega en otra iteración.
 - Las cuentas bancarias del enlace personal se leen en vivo (no forman parte de la instantánea publicada).

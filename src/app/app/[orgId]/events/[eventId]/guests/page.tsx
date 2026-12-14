@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { buttonClasses } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { LinkButton } from "@/components/ui/link-button";
@@ -9,6 +10,7 @@ import { markGroupSent } from "@/features/guests/actions";
 import { GuestList } from "@/features/guests/components/guest-list";
 import { getGuestList } from "@/features/guests/data";
 import { plural } from "@/features/guests/domain/labels";
+import { hasRole } from "@/features/organizations/data/queries";
 import { logPlatformAccess } from "@/lib/auth/platform";
 
 export const metadata: Metadata = { title: "Invitados" };
@@ -31,6 +33,8 @@ async function Guests({ params, searchParams }: Pick<PageProps<"/app/[orgId]/eve
   }
   const data = await getGuestList(access);
   const canEdit = canEditEvent(access);
+  // S-13: owner y editor exportan, también con el evento archivado.
+  const canExport = hasRole(access.organization, ["owner", "editor"]);
   const base = `/app/${access.organization.id}/events/${access.event.id}/guests`;
   const { totals } = data;
 
@@ -46,14 +50,24 @@ async function Guests({ params, searchParams }: Pick<PageProps<"/app/[orgId]/eve
             {totals.attending} confirmados · {totals.declined} no asisten · {totals.pending} pendientes
           </p>
         </div>
-        {canEdit && totals.groups > 0 ? (
+        {(canEdit || canExport) && totals.groups > 0 ? (
           <div className="flex flex-wrap gap-2">
-            <LinkButton href={`${base}/import`} size="sm">
-              Importar CSV
-            </LinkButton>
-            <LinkButton href={`${base}/new`} size="sm" variant="primary">
-              + Agregar grupo
-            </LinkButton>
+            {canExport ? (
+              // Descarga de archivo: <a> nativo (sin prefetch de <Link>).
+              <a href={`${base}/export`} download className={buttonClasses({ variant: "secondary", size: "sm" })}>
+                Exportar CSV
+              </a>
+            ) : null}
+            {canEdit ? (
+              <>
+                <LinkButton href={`${base}/import`} size="sm">
+                  Importar CSV
+                </LinkButton>
+                <LinkButton href={`${base}/new`} size="sm" variant="primary">
+                  + Agregar grupo
+                </LinkButton>
+              </>
+            ) : null}
           </div>
         ) : null}
       </div>

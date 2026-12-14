@@ -51,6 +51,7 @@ export type PlatformAuditAction =
   | "support.view_guests"
   | "support.view_group"
   | "support.view_bank_accounts"
+  | "support.export_guests"
   | "admin.view_organization"
   | "admin.view_user"
   | "admin.create_client"

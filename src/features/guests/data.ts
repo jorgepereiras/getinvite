@@ -3,6 +3,7 @@ import { type EventAccess, type EventDTO } from "@/features/events/data/queries"
 import { groupWhatsAppUrl } from "@/features/sharing/share";
 import { publicEnv } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { type ExportGroup } from "./domain/csv-export";
 import { freePasses } from "./domain/labels";
 import { type NamedRef } from "./domain/names";
 
@@ -257,4 +258,44 @@ export async function getImportContext(access: EventAccess) {
     guests: groups.flatMap((group) => group.guests.filter((guest) => guest.kind === "named").map((guest) => ({ name: guest.fullName, groupName: group.name }))),
     passesUsed: groups.reduce((sum, group) => sum + group.passes, 0),
   };
+}
+
+const MESSAGE_PAGE = 1000;
+
+/**
+ * Grupos del evento con su último mensaje de confirmación, para la exportación
+ * CSV (S-13). El historial puede superar las 1000 filas de PostgREST, así que se
+ * lee por páginas; solo interesan las respuestas con mensaje.
+ */
+export async function getGuestExport(access: EventAccess): Promise<ExportGroup[]> {
+  const supabase = await createSupabaseServerClient();
+  const groups = await loadEventGroups(access.event);
+
+  const lastMessage = new Map<string, string>();
+  for (let from = 0; ; from += MESSAGE_PAGE) {
+    const { data, error } = await supabase
+      .from("rsvp_responses")
+      .select("group_id, message")
+      .eq("event_id", access.event.id)
+      .not("message", "is", null)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, from + MESSAGE_PAGE - 1);
+    if (error) throw error;
+    for (const row of data) {
+      if (row.message && !lastMessage.has(row.group_id)) lastMessage.set(row.group_id, row.message);
+    }
+    if (data.length < MESSAGE_PAGE) break;
+  }
+
+  return groups.map((group) => ({
+    name: group.name,
+    label: group.label,
+    phone: group.phone,
+    passes: group.passes,
+    sentAt: group.sentAt,
+    firstOpenedAt: group.firstOpenedAt,
+    lastMessage: lastMessage.get(group.id) ?? null,
+    guests: group.guests,
+  }));
 }

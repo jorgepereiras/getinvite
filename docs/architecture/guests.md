@@ -23,6 +23,7 @@ Límites (S-14): 20 pases por grupo y 1000 por evento (triggers `enforce_group_p
 | `…/guests/new` | owner/editor | Alta de grupo con invitados iniciales (uno por renglón) |
 | `…/guests/[groupId]` | todos (viewer: solo lectura) | Editar datos y pases; agregar, corregir, marcar niño/a, principal, mover y eliminar invitados; copiar y regenerar enlace; eliminar grupo |
 | `…/guests/import` | owner/editor | Importación CSV con vista previa |
+| `…/guests/export` | owner/editor (también con el evento archivado) | Exportación CSV de invitados y confirmaciones (S-13, §5b) |
 
 Un grupo de otro evento u organización responde 404 (la consulta filtra por el evento verificado y RLS lo repite).
 
@@ -72,14 +73,24 @@ Un grupo de otro evento u organización responde 404 (la consulta filtra por el 
 
 La Server Action recibe el archivo, por eso `experimental.serverActions.bodySizeLimit = "2mb"` (excepción documentada en ADR-020).
 
+## 5b. Exportación CSV (S-13)
+
+- **Ruta:** `GET …/guests/export` (Route Handler). Requiere sesión y rol **owner o editor**. Viewer, sin sesión u otra organización → 404. Se permite con el evento archivado (es una lectura). En modo soporte se audita `support.export_guests`.
+- **Formato:** UTF-8 con BOM (para Excel), separador `,`, una fila por invitado (nominal o acompañante). Un grupo sin invitados ocupa una fila con "Invitado" vacío. Columnas: Grupo, Etiqueta, Teléfono, Pases, Invitado, Tipo, Niño/a, Principal, Estado, Restricciones alimentarias, Respondió el, Respondido por, Enviado, Abierto, Mensaje del grupo (último mensaje con texto del historial). Fechas en la zona del evento, con formato `AAAA-MM-DD HH:mm`.
+- **Privacidad:** no incluye enlaces personales (son credenciales) ni notas internas. Respuesta con `Cache-Control: private, no-store`.
+- **Inyección de fórmulas:** se antepone `'` a las celdas que empiezan con `=`, `@`, tabulador o retorno, y a las que empiezan con `+` o `-`, salvo números y teléfonos (`escapeFormulae` de `papaparse`, sin dependencias nuevas).
+- **Código:** `src/features/guests/domain/csv-export.ts` (puro, con pruebas) y `getGuestExport` en `src/features/guests/data.ts` (el historial de mensajes se lee en páginas de 1000).
+- No sirve para reimportar: los acompañantes entrarían como invitados nominales.
+
 ## 6. Pruebas
 
 - Unitarias (`src/features/guests/domain/domain.test.ts`, 15): normalización de nombres, homónimos, teléfono E.164, CSV (plantilla, `;`/BOM, errores por fila, principal único, límites, avisos, UTF-8).
 - Integración (`src/test/guests.integration.test.ts`, 21, Supabase real): aislamiento entre organizaciones, eventos y roles; columnas protegidas; capacidad (nominales, reducción de pases, 1–20, 1000 por evento); duplicados; corrección; mover; principal; token por grupo (solo su grupo, solo `service_role`, regenerar invalida, tokens inválidos); importación atómica.
 - PGlite (`supabase/migrations` completas): 149 verificaciones, 41 nuevas de 0016.
 - E2E (`e2e/guests.spec.ts`): alta, validación, duplicados, principal, corrección, capacidad, copiar/regenerar enlace, homónimos, búsqueda y filtros, importación con errores y correcta, UTF-8, eliminar grupo, aislamiento (404) y móvil.
+- Exportación CSV: 6 pruebas unitarias en `csv-export.test.ts` (columnas, grupo sin invitados, fórmulas, comillas y saltos de línea, nombre de archivo) y E2E (descarga, encabezados, contenido sin enlaces, 404 con otra organización y sin sesión).
 
 ## 7. Pendiente (otras iteraciones)
 
 - Página `/i/[token]`, RSVP, registro de aperturas y rate limiting (F-10/F-11).
-- Marcar como enviado / WhatsApp (F-15), QR (F-14), exportar CSV (S-13).
+- ~~Marcar como enviado / WhatsApp (F-15), QR (F-14)~~: hechos en la iteración de distribución. Exportar CSV (S-13): **implementado** (§5b).

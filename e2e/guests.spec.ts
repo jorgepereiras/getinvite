@@ -158,6 +158,25 @@ test.describe.serial("administración de invitados", () => {
     await expect(page.getByText("★ Juan Pérez · Ana Pérez")).toBeVisible();
   });
 
+  test("exportación CSV de invitados y confirmaciones (S-13)", async ({ page }) => {
+    await page.goto(guestsUrl);
+    const link = page.getByRole("link", { name: "Exportar CSV" });
+    await expect(link).toHaveAttribute("download", "");
+
+    const response = await page.request.get(`${guestsUrl}/export`);
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toBe("text/csv; charset=utf-8");
+    expect(response.headers()["cache-control"]).toBe("private, no-store");
+    expect(response.headers()["content-disposition"]).toMatch(/^attachment; filename="invitados-[a-z0-9-]+-\d{4}-\d{2}-\d{2}\.csv"$/);
+
+    const csv = (await response.body()).toString("utf8");
+    expect(csv.startsWith("﻿Grupo,Etiqueta,Teléfono,Pases,Invitado,Tipo,")).toBe(true);
+    expect(csv).toContain("Familia Pérez,Novio,+52 55 1234 5678,3,Juan Pérez,Nominal,,Sí,Pendiente,");
+    expect(csv).toContain("Familia Pérez,Novio,+52 55 1234 5678,3,Ana Pérez,Nominal,Sí,,Pendiente,");
+    // Los enlaces personales son credenciales: no se exportan.
+    expect(csv).not.toMatch(/\/i\/[A-Za-z0-9_-]{24}/);
+  });
+
   test("un archivo que no es UTF-8 se rechaza con instrucciones", async ({ page }) => {
     await page.goto(`${guestsUrl}/import`);
     await page.waitForLoadState("networkidle"); // el input se conecta al hidratar
@@ -186,6 +205,17 @@ test.describe("invitados: aislamiento y móvil", () => {
     await expect(page.getByText("No encontramos esta página")).toBeVisible();
     await page.goto(`/app/${planner.organizationId}/events/${otherEventId}/guests`);
     await expect(page.getByText("No encontramos esta página")).toBeVisible();
+  });
+
+  test("no se exportan invitados de otra organización ni sin sesión", async ({ page, browser }) => {
+    const { planner, other, otherEventId, guestsEventId } = e2eUsers();
+    expect((await page.request.get(`/app/${other.organizationId}/events/${otherEventId}/guests/export`)).status()).toBe(404);
+    expect((await page.request.get(`/app/${planner.organizationId}/events/${otherEventId}/guests/export`)).status()).toBe(404);
+    const anonymous = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const response = await anonymous.request.get(`http://localhost:3000/app/${planner.organizationId}/events/${guestsEventId}/guests/export`, { maxRedirects: 0 });
+    expect([302, 307, 404]).toContain(response.status());
+    expect(response.headers()["content-type"] ?? "").not.toContain("text/csv");
+    await anonymous.close();
   });
 
   test("en móvil la lista se puede buscar", async ({ page, isMobile }) => {
