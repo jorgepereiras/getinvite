@@ -68,6 +68,32 @@ test.describe("invitación pública /e/[slug]", () => {
     await page.goto(`/e/xv-preview-${planner.id.slice(0, 8)}`);
     await expect(page.getByText("No encontramos esta página")).toBeVisible();
   });
+
+  test("agregar a mi calendario: .ics con datos públicos del evento (UX-04)", async ({ page, request }) => {
+    const { planner, publishedSlug } = e2eUsers();
+    await page.goto(`/e/${publishedSlug}`);
+    const link = page.locator("#seccion-event-details").getByRole("link", { name: "Agregar a mi calendario" });
+    await expect(link).toHaveAttribute("href", `/e/${publishedSlug}/calendario.ics`);
+    const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);
+    expect(download.suggestedFilename()).toBe(`${publishedSlug}.ics`);
+
+    const response = await request.get(`/e/${publishedSlug}/calendario.ics`);
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toContain("text/calendar");
+    expect(response.headers()["x-robots-tag"]).toBe("noindex");
+    const ics = (await response.text()).replace(/\r\n /g, "");
+    const year = new Date().getFullYear() + 1;
+    expect(ics).toContain("SUMMARY:Lucía & Tomás\r\n");
+    // 18:00 en Ciudad de México = 00:00 UTC del día siguiente; fin = última actividad (18:00) + 2 h.
+    expect(ics).toContain(`DTSTART:${year}0615T000000Z\r\n`);
+    expect(ics).toContain(`DTEND:${year}0615T020000Z\r\n`);
+    expect(ics).toContain("LOCATION:Jardín de pruebas\\, Calle Ficticia 123\r\n");
+    expect(ics).toMatch(new RegExp(`URL:https?://[^\\r]+/e/${publishedSlug}\\r\\n`));
+    expect(ics).not.toContain("Interno E2E"); // nombre interno del evento
+
+    expect((await request.get("/e/no-existe-este-evento/calendario.ics")).status()).toBe(404);
+    expect((await request.get(`/e/xv-preview-${planner.id.slice(0, 8)}/calendario.ics`)).status()).toBe(404);
+  });
 });
 
 test.describe("vista previa privada", () => {
@@ -86,6 +112,8 @@ test.describe("vista previa privada", () => {
       await expect(page.getByText("así verán tus invitados la invitación cuando la publiques")).toBeVisible();
       await expect(page.locator('[data-template="celebration"]')).toBeVisible();
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Mariana");
+      // La vista previa no ofrece el archivo de calendario.
+      await expect(page.getByRole("link", { name: "Agregar a mi calendario" })).toHaveCount(0);
       await expectNoHorizontalScroll(page);
     });
 

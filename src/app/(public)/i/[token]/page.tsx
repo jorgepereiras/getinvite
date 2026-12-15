@@ -7,7 +7,7 @@ import { allowInvitationView, getGroupInvitation, registerInvitationOpen, TOKEN_
 import { submitGuestRsvp } from "@/features/public-invitation/rsvp-actions";
 import { BRAND_NAME } from "@/lib/brand";
 import { templateFontClassName } from "@/templates/fonts";
-import { EVENT_EYEBROW } from "@/templates/renderer/context";
+import { invitationTitle } from "@/templates/renderer/context";
 import { InvitationRenderer } from "@/templates/renderer/invitation-renderer";
 
 /** Enlaces personales: nunca se indexan (RN-46) y no envían el token como referer (next.config). */
@@ -17,8 +17,7 @@ export async function generateMetadata({ params }: PageProps<"/i/[token]">): Pro
   const { token } = await params;
   const result = TOKEN_PATTERN.test(token) ? await getGroupInvitation(token) : null;
   if (!result || result.status !== "ok") return { title: { absolute: `Invitación · ${BRAND_NAME}` }, robots: NO_INDEX };
-  const hero = result.model.sections.find((section) => section.type === "hero");
-  const title = (hero?.type === "hero" ? hero.config.title : undefined) ?? EVENT_EYEBROW[result.model.event.type];
+  const title = invitationTitle(result.model);
   return {
     title: { absolute: title },
     description: `Invitación para ${result.group.name}`,
@@ -59,6 +58,8 @@ async function GroupInvitation({ params }: Pick<PageProps<"/i/[token]">, "params
 
   await registerInvitationOpen(token);
   const { model, group, guests, rsvp, bankAccounts, requestTime } = result;
+  // Mismo archivo público del evento: no incluye el token ni datos del grupo.
+  const calendarHref = `/e/${model.event.slug}/calendario.ics`;
   const deadlineLabel = model.event.rsvpDeadlineLocal ? (formatLocal(model.event.rsvpDeadlineLocal).split(" · ")[0] ?? null) : null;
 
   return (
@@ -68,6 +69,7 @@ async function GroupInvitation({ params }: Pick<PageProps<"/i/[token]">, "params
       mediaBaseUrl={mediaBaseUrl()}
       now={requestTime}
       fontClassName={templateFontClassName(model.template)}
+      calendarHref={calendarHref}
       personal={{
         groupName: group.name,
         passes: group.passes,
@@ -84,6 +86,7 @@ async function GroupInvitation({ params }: Pick<PageProps<"/i/[token]">, "params
             respondedAt={rsvp.respondedAt}
             initialMessage={rsvp.message}
             deadlineLabel={deadlineLabel}
+            calendarHref={calendarHref}
           />
         ),
       }}

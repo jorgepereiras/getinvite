@@ -7,7 +7,7 @@ import { submitOpenRsvp } from "@/features/public-invitation/open-rsvp-actions";
 import { formatLocal } from "@/features/events/domain/datetime";
 import { BRAND_NAME } from "@/lib/brand";
 import { templateFontClassName } from "@/templates/fonts";
-import { EVENT_EYEBROW } from "@/templates/renderer/context";
+import { EVENT_EYEBROW, invitationTitle } from "@/templates/renderer/context";
 import { InvitationRenderer } from "@/templates/renderer/invitation-renderer";
 import { type InvitationModel } from "@/templates/schema/invitation";
 
@@ -15,10 +15,8 @@ import { type InvitationModel } from "@/templates/schema/invitation";
 const NO_INDEX: Metadata["robots"] = { index: false, follow: false, googleBot: { index: false, follow: false } };
 
 function shareText(model: InvitationModel) {
-  const hero = model.sections.find((section) => section.type === "hero");
-  const heroConfig = hero?.type === "hero" ? hero.config : undefined;
   const eyebrow = EVENT_EYEBROW[model.event.type];
-  const title = heroConfig?.title ?? eyebrow;
+  const title = invitationTitle(model);
   const date = formatLocal(model.event.startsAtLocal).split(" · ")[0] ?? "";
   return { title, description: `${eyebrow} · ${date.charAt(0).toUpperCase()}${date.slice(1)}` };
 }
@@ -73,6 +71,7 @@ async function PublicInvitation({ params }: Pick<PageProps<"/e/[slug]">, "params
       mediaBaseUrl={mediaBaseUrl()}
       now={requestTime}
       fontClassName={templateFontClassName(model.template)}
+      calendarHref={`/e/${model.event.slug}/calendario.ics`}
       openRsvp={
         model.rsvp.openRsvpEnabled ? (
           <OpenRsvpForm

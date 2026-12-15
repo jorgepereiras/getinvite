@@ -19,6 +19,8 @@ export type RsvpFormProps = {
   respondedAt: string | null;
   initialMessage: string | null;
   deadlineLabel: string | null;
+  /** "Agregar a mi calendario" tras confirmar asistencia (UX-04). */
+  calendarHref?: string;
 };
 
 const newKey = () => crypto.randomUUID();
@@ -111,6 +113,11 @@ export function RsvpForm(props: RsvpFormProps) {
             ? `Confirmaste ${attending} de ${props.passes} ${props.passes === 1 ? "lugar" : "lugares"}.`
             : "Lamentamos que no puedan acompañarnos."}
         </p>
+        {attending > 0 && props.calendarHref ? (
+          <a href={props.calendarHref} download className="inv-button">
+            Agregar a mi calendario
+          </a>
+        ) : null}
         {props.closed ? (
           <p className="inv-muted text-[0.9375rem]">El periodo de confirmación terminó. Si necesitas un cambio, contacta a los anfitriones.</p>
         ) : (

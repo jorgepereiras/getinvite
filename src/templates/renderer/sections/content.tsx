@@ -71,6 +71,11 @@ export function EventDetailsSection({ ctx, config, alt }: Props<"event_details">
         {time ? <span className="text-[1.25rem] font-semibold">{time} h</span> : null}
         <span className="inv-muted text-[0.9375rem]">Hora de {timezoneLabel(event.timezone)}</span>
       </div>
+      {ctx.calendarHref ? (
+        <a href={ctx.calendarHref} download className="inv-button inv-button-outline" data-testid="add-to-calendar">
+          Agregar a mi calendario
+        </a>
+      ) : null}
       {config.note ? <Paragraphs text={config.note} className="inv-muted" /> : null}
     </SectionShell>
   );

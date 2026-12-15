@@ -24,6 +24,7 @@ export function InvitationRenderer({
   banner,
   personal,
   openRsvp,
+  calendarHref,
 }: {
   model: InvitationModel;
   mode: RenderMode;
@@ -36,8 +37,10 @@ export function InvitationRenderer({
   personal?: PersonalContext;
   /** Formulario de confirmación abierta (solo /e/{slug}, F-13). */
   openRsvp?: ReactNode;
+  /** Archivo .ics del evento (UX-04): solo en las páginas públicas. */
+  calendarHref?: string;
 }) {
-  const ctx: RenderContext = { model, mode, mediaBaseUrl, now, personal, openRsvp };
+  const ctx: RenderContext = { model, mode, mediaBaseUrl, now, personal, openRsvp, calendarHref };
   const { style } = model.template;
   const hero = model.sections.find((section) => section.type === "hero");
   const footer = model.sections.find((section) => section.type === "footer");

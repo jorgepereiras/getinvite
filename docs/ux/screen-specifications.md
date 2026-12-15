@@ -357,6 +357,6 @@ Se aprobaron todas las recomendaciones. **UX-01** resuelta el 2026-11-03: marca 
 | **UX-01** | Nombre comercial, logotipo y canal de contacto de ventas (para "Contáctanos para activar" y el pie de la invitación) | **Resuelta:** getinvite (logotipo en `docs/ux/logo.jpg`). Canal de ventas: pendiente, configurable |
 | **UX-02** | Plantillas = 3 conceptos (`romantic`, `elegant`, `celebration`) con 2 disponibles por tipo, en lugar de 4 plantillas | Aprobar; actualizar el catálogo de `seed-data.md` y `folder-structure.md` |
 | **UX-03** | Mensaje de cierre editable (`closingMessage` en el contenido de Portada; sin cambios de tablas) | Aprobar |
-| **UX-04** | Botón "Agregar a mi calendario" (`.ics` generado en servidor) en Fecha y tras confirmar. **No está en la especificación aprobada** | Incluirlo: alto valor, bajo costo (Route Handler sin dependencias). Requiere tu aprobación como ampliación de alcance |
+| **UX-04** | Botón "Agregar a mi calendario" (`.ics` generado en servidor) en Fecha y tras confirmar. **No está en la especificación aprobada** | Incluirlo: alto valor, bajo costo (Route Handler sin dependencias). Requiere tu aprobación como ampliación de alcance. **Implementado en C-4 (2026-12-14)**, ver `invitation-engine.md` §8 |
 | **UX-05** | Pie "Invitación creada con getinvite" en todas las invitaciones | Mantenerlo discreto (comercial); evaluar ocultarlo como beneficio de un plan futuro |
 | **UX-06** | Ruta `/…/[eventId]/responses` en lugar de `/open-rsvp` | Aprobar |

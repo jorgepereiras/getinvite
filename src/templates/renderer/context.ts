@@ -40,6 +40,8 @@ export type RenderContext = {
    * la app (el motor no conoce acciones ni datos privados).
    */
   openRsvp?: ReactNode;
+  /** "Agregar a mi calendario" (UX-04): solo /e/{slug} e /i/{token}; nunca en vista previa ni demostraciones. */
+  calendarHref?: string;
 };
 
 const DEFAULT_TITLES: Record<string, { wedding: string; xv: string }> = {
@@ -63,6 +65,12 @@ export const EVENT_EYEBROW: Record<"wedding" | "xv", string> = {
   wedding: "Nuestra boda",
   xv: "Mis XV años",
 };
+
+/** Título de la invitación (portada o, si falta, el tipo de evento): metadatos, imagen y calendario. */
+export function invitationTitle(model: InvitationModel): string {
+  const hero = model.sections.find((section) => section.type === "hero");
+  return (hero?.type === "hero" ? hero.config.title : undefined) ?? EVENT_EYEBROW[model.event.type];
+}
 
 /** Ancla estable por tipo para la navegación flotante. */
 export function sectionAnchor(type: string): string {

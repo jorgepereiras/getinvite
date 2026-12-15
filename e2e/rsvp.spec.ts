@@ -86,6 +86,8 @@ test.describe("confirmación de asistencia (invitado)", () => {
       await rsvp(page).getByRole("button", { name: "Sí, asistiré" }).click();
       await rsvp(page).getByRole("button", { name: "Enviar confirmación" }).click();
       await expect(page.getByTestId("rsvp-done")).toContainText("Confirmaste 1 de 1 lugar.");
+      // Tras confirmar: "Agregar a mi calendario" con el archivo público (sin el token).
+      await expect(page.getByTestId("rsvp-done").getByRole("link", { name: "Agregar a mi calendario" })).toHaveAttribute("href", /^\/e\/rsvp-[a-z0-9]+\/calendario\.ics$/);
     });
   });
 });
@@ -100,6 +102,7 @@ test.describe("confirmación en móvil", () => {
     page.once("dialog", (dialog) => dialog.accept());
     await rsvp(page).getByRole("button", { name: "Nadie de nuestro grupo podrá asistir" }).click();
     await expect(page.getByTestId("rsvp-done")).toContainText("Gracias por avisarnos");
+    await expect(page.getByTestId("rsvp-done").getByRole("link", { name: "Agregar a mi calendario" })).toHaveCount(0);
   });
 });
 

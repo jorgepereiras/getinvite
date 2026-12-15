@@ -71,6 +71,7 @@ Cada sección: `{ id, type, sortOrder, isVisible, schemaVersion, config }` (fila
 |---|---|---|
 | `/e/{slug}` | Invitación pública | Parcial: shell estático + contenido por petición (ADR-016) |
 | `/e/{slug}/opengraph-image` | Imagen 1200×630 con colores de la plantilla, nombres y fecha | Dinámica |
+| `/e/{slug}/calendario.ics` | "Agregar a mi calendario" (UX-04): archivo iCalendar del evento publicado | Dinámica (Route Handler, `private, max-age=300`, `noindex`); 404 si no existe o está pausado |
 | `/preview/{orgId}/{eventId}` | Vista previa privada (cualquier estado) | Dinámica, requiere sesión y pertenencia |
 | `/plantillas`, `/plantillas/{id}` | Catálogo y demostraciones con aviso "Ejemplo con datos ficticios" | **Estáticas** (sin base de datos) |
 
@@ -97,4 +98,13 @@ Cada sección: `{ id, type, sortOrder, isVisible, schemaVersion, config }` (fila
 - **Editor de invitaciones (F-06/F-07):** escribirá `event_sections.content` y `events.theme` validando con estos mismos esquemas.
 - **Confirmación funcional (F-11)** y enlaces personales `/i/{token}`, con datos bancarios (D-06).
 - **Imágenes (F-08):** el renderizador ya muestra la portada y la galería desde Storage cuando existan.
-- **Combinaciones tipográficas alternativas** del catálogo UX (por ahora una por plantilla) y "Agregar a mi calendario" (UX-04).
+- **Combinaciones tipográficas alternativas** del catálogo UX (por ahora una por plantilla).
+
+## 8. Agregar a mi calendario (UX-04)
+
+> Iteración C-4 (2026-12-14). Sin dependencias: `src/features/public-invitation/domain/ics.ts` (RFC 5545, con pruebas).
+
+- **Dónde:** botón en la sección Fecha (`/e/{slug}` e `/i/{token}`) y en la pantalla de éxito tras confirmar asistencia (solo si alguien asistirá). El motor recibe `calendarHref` por contexto; la vista previa y las demostraciones no lo muestran.
+- **Contenido:** título de portada (`invitationTitle`, el mismo de los metadatos), inicio en UTC, primera ubicación (nombre y dirección), enlace general `/e/{slug}` y `UID = {slug}@{host}` (al volver a importarlo, el calendario lo actualiza). **Nunca** datos del grupo: desde el enlace personal se descarga el mismo archivo público, sin el token.
+- **Fin del evento** (el modelo no tiene hora de término): 2 h después de la última actividad del programa si es posterior al inicio y dentro de 24 h; si no, inicio + 5 h.
+- **Usa exactamente los mismos datos que muestra `/e/{slug}`** (`get_public_invitation`): lo que el invitado ve en la invitación es lo que llega a su calendario.

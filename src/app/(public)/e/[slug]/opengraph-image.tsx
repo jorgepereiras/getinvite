@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import { formatLocal } from "@/features/events/domain/datetime";
 import { getPublicInvitation } from "@/features/public-invitation/data";
 import { BRAND_NAME } from "@/lib/brand";
-import { EVENT_EYEBROW } from "@/templates/renderer/context";
+import { EVENT_EYEBROW, invitationTitle } from "@/templates/renderer/context";
 
 /** Imagen para compartir (WhatsApp y redes): 1200×630, colores de la plantilla. */
 export const alt = "Invitación";
@@ -27,7 +27,7 @@ export default async function OpenGraphImage({ params }: { params: Promise<{ slu
   const { model } = result;
   const palette = model.theme.palette;
   const hero = model.sections.find((section) => section.type === "hero");
-  const title = (hero?.type === "hero" ? hero.config.title : undefined) ?? EVENT_EYEBROW[model.event.type];
+  const title = invitationTitle(model);
   const eyebrow = (hero?.type === "hero" ? hero.config.eyebrow : undefined) ?? EVENT_EYEBROW[model.event.type];
   const date = formatLocal(model.event.startsAtLocal).split(" · ")[0] ?? "";
 
