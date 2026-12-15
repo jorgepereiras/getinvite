@@ -1,15 +1,21 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { buttonClasses } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { LinkButton } from "@/components/ui/link-button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { canEditEvent, requireEventAccess } from "@/features/events/data/queries";
+import { canEditEvent, type EventAccess, requireEventAccess } from "@/features/events/data/queries";
+import { nowInZone } from "@/features/events/domain/datetime";
+import { getGroupOptions } from "@/features/guests/data";
 import { plural } from "@/features/guests/domain/labels";
+import { formatPhone } from "@/features/guests/domain/phone";
 import { hasRole } from "@/features/organizations/data/queries";
+import { reviewOpenRsvp } from "@/features/responses/actions";
+import { OpenRsvpReview, type ReviewItem } from "@/features/responses/components/open-rsvp-review";
 import { ResponseFeed } from "@/features/responses/components/response-feed";
-import { getResponseHistory } from "@/features/responses/data";
+import { getOpenRsvpSubmissions, getResponseHistory } from "@/features/responses/data";
 import {
   ACTIVITY_FILTERS,
   type ActivityFilter,
@@ -18,7 +24,9 @@ import {
   matchesFilter,
   parseActivityFilter,
 } from "@/features/responses/domain/activity";
+import { findSimilarGroups } from "@/features/responses/domain/review";
 import { logPlatformAccess } from "@/lib/auth/platform";
+import { cn } from "@/lib/utils/cn";
 
 export const metadata: Metadata = { title: "Confirmaciones" };
 
@@ -26,8 +34,8 @@ const PAGE = 50;
 const MAX_SHOWN = 2000;
 
 /**
- * P-14 Confirmaciones → Respuestas (UF-A6). Todos los miembros (viewer:
- * lectura). La pestaña "Por revisar" llegará con la confirmación abierta (F-13).
+ * P-14 Confirmaciones (UF-A6): pestañas Respuestas y Por revisar (P-14b,
+ * `?tab=review`, F-13). Todos los miembros; viewer solo lectura.
  */
 export default function ResponsesPage({ params, searchParams }: PageProps<"/app/[orgId]/events/[eventId]/responses">) {
   return (
@@ -50,6 +58,49 @@ async function Responses({ params, searchParams }: Pick<PageProps<"/app/[orgId]/
     await logPlatformAccess("support.view_responses", { organizationId: access.organization.id, entity: "events", entityId: access.event.id });
   }
 
+  const base = `/app/${access.organization.id}/events/${access.event.id}`;
+  const submissions = await getOpenRsvpSubmissions(access);
+  // La pestaña existe si la confirmación abierta está o estuvo activa.
+  const showReview = access.event.openRsvpEnabled || submissions.pending.length > 0 || submissions.reviewed.length > 0;
+  const tab = showReview && query.tab === "review" ? "review" : "responses";
+
+  return (
+    <section className="flex flex-col gap-5" aria-labelledby="responses-title">
+      <h2 id="responses-title" className="font-display text-display-md font-medium text-ink">
+        Confirmaciones
+      </h2>
+      {showReview ? (
+        <nav aria-label="Vistas de confirmaciones" className="flex gap-2">
+          {(
+            [
+              { id: "responses", label: "Respuestas", href: `${base}/responses` },
+              { id: "review", label: `Por revisar (${submissions.pending.length})`, href: `${base}/responses?tab=review` },
+            ] as const
+          ).map((item) => (
+            <Link
+              key={item.id}
+              href={item.href}
+              aria-current={tab === item.id ? "page" : undefined}
+              className={cn(
+                "inline-flex h-9 items-center rounded-md px-3 text-body-sm font-semibold",
+                tab === item.id ? "bg-primary-soft text-primary" : "text-ink-muted hover:bg-surface-sunken hover:text-ink",
+              )}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
+      {tab === "review" ? (
+        <ReviewTab access={access} base={base} submissions={submissions} />
+      ) : (
+        <ResponsesTab access={access} base={base} query={query} />
+      )}
+    </section>
+  );
+}
+
+async function ResponsesTab({ access, base, query }: { access: EventAccess; base: string; query: Record<string, string | string[] | undefined> }) {
   const filter = parseActivityFilter(query.filtro);
   const limit = parseLimit(query.mostrar);
   const { rows, truncated } = await getResponseHistory(access);
@@ -61,7 +112,6 @@ async function Responses({ params, searchParams }: Pick<PageProps<"/app/[orgId]/
   const visible = filtered.slice(0, limit);
   const days = groupByDay(visible, access.event.timezone);
 
-  const base = `/app/${access.organization.id}/events/${access.event.id}`;
   const pageHref = ({ filtro, mostrar }: { filtro?: ActivityFilter; mostrar?: number }) => {
     const search = new URLSearchParams();
     if (filtro && filtro !== "todas") search.set("filtro", filtro);
@@ -73,16 +123,11 @@ async function Responses({ params, searchParams }: Pick<PageProps<"/app/[orgId]/
   const respondedGroups = new Set(rows.map((row) => row.groupId)).size;
 
   return (
-    <section className="flex flex-col gap-5" aria-labelledby="responses-title">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h2 id="responses-title" className="font-display text-display-md font-medium text-ink">
-            Confirmaciones
-          </h2>
-          <p className="text-body-sm text-ink-muted" data-testid="responses-totals">
-            {plural(activity.length, "respuesta", "respuestas")} · {plural(respondedGroups, "grupo respondió", "grupos respondieron")}
-          </p>
-        </div>
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-body-sm text-ink-muted" data-testid="responses-totals">
+          {plural(activity.length, "respuesta", "respuestas")} · {plural(respondedGroups, "grupo respondió", "grupos respondieron")}
+        </p>
         {canExport && activity.length > 0 ? (
           // Mismo archivo que en Invitados (S-13): incluye estado, restricciones y último mensaje.
           <a href={`${base}/guests/export`} download className={buttonClasses({ variant: "secondary", size: "sm" })}>
@@ -117,7 +162,79 @@ async function Responses({ params, searchParams }: Pick<PageProps<"/app/[orgId]/
           nextLimit={filtered.length > visible.length && limit < MAX_SHOWN ? limit + PAGE : null}
         />
       )}
-    </section>
+    </div>
+  );
+}
+
+const REVIEWED_LABEL = { approved: "Aprobada", rejected: "Rechazada", pending_review: "Por revisar" } as const;
+
+async function ReviewTab({
+  access,
+  base,
+  submissions,
+}: {
+  access: EventAccess;
+  base: string;
+  submissions: Awaited<ReturnType<typeof getOpenRsvpSubmissions>>;
+}) {
+  const canEdit = canEditEvent(access);
+  const groups = await getGroupOptions(access);
+  const localLabel = (iso: string) => nowInZone(access.event.timezone, new Date(iso)).replace("T", " · ");
+  const items: ReviewItem[] = submissions.pending.map((submission) => ({
+    id: submission.id,
+    fullName: submission.fullName,
+    attending: submission.attending,
+    attendees: submission.attendees,
+    companionNames: submission.companionNames,
+    phoneLabel: submission.phone ? formatPhone(submission.phone) : null,
+    message: submission.message,
+    createdLabel: localLabel(submission.createdAt),
+    similar: findSimilarGroups(submission.fullName, groups),
+  }));
+
+  return (
+    <div className="flex flex-col gap-5">
+      <p className="text-body-sm text-ink-muted">
+        Respuestas enviadas desde el enlace general. No cuentan como confirmadas hasta que las apruebes: puedes crear un grupo nuevo o
+        agregarlas a un grupo que ya existe.
+      </p>
+      {!access.event.openRsvpEnabled ? (
+        <InlineAlert tone="info" title="La confirmación abierta está desactivada: ya no se reciben respuestas nuevas desde el enlace general." />
+      ) : null}
+      {items.length === 0 ? (
+        <EmptyState title="No hay solicitudes pendientes" description="Cuando alguien confirme desde el enlace general, aparecerá aquí." />
+      ) : (
+        <OpenRsvpReview
+          items={items}
+          groups={groups.map((group) => ({ id: group.id, name: group.name, free: group.free }))}
+          eventId={access.event.id}
+          guestsHref={`${base}/guests`}
+          action={canEdit ? reviewOpenRsvp.bind(null, access.organization.id) : undefined}
+        />
+      )}
+      {submissions.reviewed.length ? (
+        <details className="rounded-lg border border-line bg-surface p-4">
+          <summary className="cursor-pointer font-semibold text-ink">Revisadas recientemente ({submissions.reviewed.length})</summary>
+          <ul className="mt-3 flex flex-col gap-2 text-body-sm" data-testid="reviewed-list">
+            {submissions.reviewed.map((submission) => (
+              <li key={submission.id} className="flex flex-wrap items-baseline justify-between gap-2">
+                <span>
+                  {submission.resultingGroupId ? (
+                    <Link href={`${base}/guests/${submission.resultingGroupId}`} className="font-semibold text-primary underline-offset-4 hover:underline">
+                      {submission.fullName}
+                    </Link>
+                  ) : (
+                    <span className="font-semibold text-ink">{submission.fullName}</span>
+                  )}{" "}
+                  · {REVIEWED_LABEL[submission.status]}
+                </span>
+                <span className="text-ink-muted">{submission.reviewedAt ? localLabel(submission.reviewedAt) : ""}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+    </div>
   );
 }
 

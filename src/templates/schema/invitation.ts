@@ -71,10 +71,10 @@ export const invitationPayloadSchema = z.object({
     .default([]),
   giftRegistries: z.array(z.object({ id: z.string(), name: z.string(), url: z.string() })).default([]),
   media: z.object({ cover: media.nullable(), gallery: z.array(media) }).default({ cover: null, gallery: [] }),
-  rsvp: z.object({ openRsvpEnabled: z.boolean(), maxAttendees: z.number().int() }).default({
-    openRsvpEnabled: false,
-    maxAttendees: 1,
-  }),
+  // Configuración vigente de la confirmación abierta (get_public_invitation la lee en vivo).
+  rsvp: z
+    .object({ openRsvpEnabled: z.boolean(), maxAttendees: z.number().int(), askMessage: z.boolean().default(false) })
+    .default({ openRsvpEnabled: false, maxAttendees: 1, askMessage: false }),
 });
 export type InvitationPayload = z.infer<typeof invitationPayloadSchema>;
 

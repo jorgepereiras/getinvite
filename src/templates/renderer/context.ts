@@ -35,6 +35,11 @@ export type RenderContext = {
   now: number | null;
   /** Solo en /i/{token}. */
   personal?: PersonalContext;
+  /**
+   * Solo en /e/{slug} con la confirmación abierta activa (F-13): formulario de
+   * la app (el motor no conoce acciones ni datos privados).
+   */
+  openRsvp?: ReactNode;
 };
 
 const DEFAULT_TITLES: Record<string, { wedding: string; xv: string }> = {

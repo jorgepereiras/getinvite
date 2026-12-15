@@ -23,6 +23,7 @@ export function InvitationRenderer({
   fontClassName = "",
   banner,
   personal,
+  openRsvp,
 }: {
   model: InvitationModel;
   mode: RenderMode;
@@ -33,8 +34,10 @@ export function InvitationRenderer({
   banner?: ReactNode;
   /** Enlace personal del grupo (saludo, confirmación, datos bancarios). */
   personal?: PersonalContext;
+  /** Formulario de confirmación abierta (solo /e/{slug}, F-13). */
+  openRsvp?: ReactNode;
 }) {
-  const ctx: RenderContext = { model, mode, mediaBaseUrl, now, personal };
+  const ctx: RenderContext = { model, mode, mediaBaseUrl, now, personal, openRsvp };
   const { style } = model.template;
   const hero = model.sections.find((section) => section.type === "hero");
   const footer = model.sections.find((section) => section.type === "footer");

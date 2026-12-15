@@ -169,7 +169,7 @@ Dentro de una transacción (`private.apply_group_rsvp`):
 6. Inserta `rsvp_responses` con `source = 'guest'`, conteos, mensaje (si el evento lo pide) y `snapshot`.
 7. Devuelve `{ attending, declined, passes }`.
 
-**`submit_open_rsvp(p_slug text, p_payload jsonb) → jsonb`**: verifica disponibilidad, `open_rsvp_enabled`, fecha límite y `attendees ≤ open_rsvp_max_attendees`; inserta en `open_rsvp_submissions` (`pending_review`). Devuelve solo `{ received: true }`.
+**`submit_open_rsvp(p_slug text, p_payload jsonb, p_submission_id uuid) → jsonb`** (migración 0020): verifica disponibilidad, sección RSVP publicada, `open_rsvp_enabled`, fecha límite, `attendees ≤ open_rsvp_max_attendees`, un nombre por acompañante, teléfono E.164 y un tope de 300 solicitudes sin revisar por evento; reintento con el mismo id → `duplicate: true`; inserta en `open_rsvp_submissions` (`pending_review`). Devuelve solo `{ received, duplicate }`.
 
 **`register_invitation_open(p_token text) → void`**: actualiza `first_opened_at` (si nulo), `last_opened_at`, `open_count + 1`. El servidor no la llama si quien abre es miembro autenticado de la organización (RN-71).
 
@@ -192,7 +192,7 @@ Dentro de una transacción (`private.apply_group_rsvp`):
 | `set_group_rsvp(group_id, payload)` | `DEFINER` | `can_edit_event` del grupo; usa `apply_group_rsvp` con `source = 'organizer'`, **sin** límite de fecha (RN-52), `submitted_by = auth.uid()` |
 | `regenerate_group_token(group_id)` | `DEFINER` | `can_edit_event`; nuevo `access_token`, `token_rotated_at = now()` |
 | `import_guest_groups(event_id, payload)` | **`INVOKER`** | RLS normal (inserciones de editor); todo en una transacción; `source = 'csv_import'` |
-| `review_open_rsvp(submission_id, decision, target_group_id)` | `DEFINER` | `can_edit_event`; aprobar → crea grupo (`source = 'open_rsvp'`, `passes = attendees`) o agrega al grupo destino respetando pases; nominales `attending`/`declined`; historial `source = 'open_rsvp'` |
+| `review_open_rsvp(submission_id, decision, target_group_id?)` | `DEFINER` | `can_edit_event`; bloquea la solicitud (`ALREADY_REVIEWED` si ya se revisó). Aprobar sin destino → crea grupo (`source = 'open_rsvp'`, `passes = attendees`, la persona como principal). Con destino del mismo evento → reconoce a la persona por nombre normalizado o la agrega, agrega acompañantes y verifica pases (`PASSES_EXCEEDED`). Siempre registra historial `source = 'open_rsvp'`. Rechazar solo cambia el estado |
 | `accept_organization_invitation(token)` | `DEFINER` | `token_hash = digest(token)`, `status = 'pending'`, no expirada, `lower(auth.jwt()->>'email') = email`; crea membresía y marca aceptada |
 | `operator_search_events(query)` | `DEFINER` | `is_platform_operator()`; devuelve solo organización, correo del owner, evento (id, slug, estado, fechas) y habilitación (incluida `reference`) |
 

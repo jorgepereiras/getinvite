@@ -21,7 +21,7 @@ import { eventIdSchema } from "../schemas";
  */
 
 const EVENT_COLUMNS =
-  "id, organization_id, type, name, slug, status, timezone, starts_at_local, starts_at, rsvp_deadline_local, rsvp_deadline, rsvp_ask_message, rsvp_ask_dietary, whatsapp_template, template_id, description, published_at, archived_at, version, created_at" as const;
+  "id, organization_id, type, name, slug, status, timezone, starts_at_local, starts_at, rsvp_deadline_local, rsvp_deadline, rsvp_ask_message, rsvp_ask_dietary, open_rsvp_enabled, open_rsvp_max_attendees, whatsapp_template, template_id, description, published_at, archived_at, version, created_at" as const;
 
 export type EventDTO = {
   id: string;
@@ -37,6 +37,8 @@ export type EventDTO = {
   rsvpDeadline: string | null;
   rsvpAskMessage: boolean;
   rsvpAskDietary: boolean;
+  openRsvpEnabled: boolean;
+  openRsvpMaxAttendees: number;
   whatsappTemplate: string | null;
   templateId: string | null;
   description: string | null;
@@ -78,6 +80,8 @@ type EventRow = {
   rsvp_deadline: string | null;
   rsvp_ask_message: boolean;
   rsvp_ask_dietary: boolean;
+  open_rsvp_enabled: boolean;
+  open_rsvp_max_attendees: number;
   whatsapp_template: string | null;
   template_id: string | null;
   description: string | null;
@@ -102,6 +106,8 @@ function toEventDTO(row: EventRow): EventDTO {
     rsvpDeadline: row.rsvp_deadline,
     rsvpAskMessage: row.rsvp_ask_message,
     rsvpAskDietary: row.rsvp_ask_dietary,
+    openRsvpEnabled: row.open_rsvp_enabled,
+    openRsvpMaxAttendees: row.open_rsvp_max_attendees,
     whatsappTemplate: row.whatsapp_template,
     templateId: row.template_id,
     description: row.description,

@@ -190,7 +190,7 @@ export async function updateRsvpDeadline(
       eventStartsAtLocal: access.event.startsAtLocal,
     });
     if (!parsed.success) return validationError(parsed.error);
-    const { deadlineDate, deadlineTime, version, askMessage, askDietary } = parsed.data;
+    const { deadlineDate, deadlineTime, version, askMessage, askDietary, openRsvp, openRsvpMax } = parsed.data;
 
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase
@@ -199,6 +199,8 @@ export async function updateRsvpDeadline(
         rsvp_deadline_local: deadlineDate && deadlineTime ? joinLocal(deadlineDate, deadlineTime) : null,
         rsvp_ask_message: askMessage,
         rsvp_ask_dietary: askDietary,
+        open_rsvp_enabled: openRsvp,
+        open_rsvp_max_attendees: openRsvpMax,
       })
       .eq("id", access.event.id)
       .eq("organization_id", access.organization.id)
@@ -210,7 +212,7 @@ export async function updateRsvpDeadline(
   } catch (error) {
     return toActionError(error);
   }
-  return ok(undefined, "Fecha límite guardada.");
+  return ok(undefined, "Confirmaciones guardadas.");
 }
 
 // ---------------------------------------------------------------------------

@@ -299,3 +299,17 @@ export async function getGuestExport(access: EventAccess): Promise<ExportGroup[]
     guests: group.guests,
   }));
 }
+
+export type GroupOption = { id: string; name: string; passes: number; free: number; namedNames: string[] };
+
+/** Grupos del evento con sus lugares libres (vincular una confirmación abierta, S-15). */
+export async function getGroupOptions(access: EventAccess): Promise<GroupOption[]> {
+  const groups = await loadEventGroups(access.event);
+  return groups.map((group) => ({
+    id: group.id,
+    name: group.name,
+    passes: group.passes,
+    free: freePasses(group),
+    namedNames: group.guests.filter((guest) => guest.kind === "named").map((guest) => guest.fullName),
+  }));
+}

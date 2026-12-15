@@ -51,6 +51,20 @@ export function EventDashboardPanel({
         </span>
       </div>
 
+      {data.openRsvpPending > 0 ? (
+        // RN-70: las respuestas del enlace general no suman hasta aprobarlas.
+        <Link
+          href={`${responsesHref}?tab=review`}
+          className="flex items-center justify-between gap-3 rounded-md bg-warning-soft px-4 py-3 text-body-sm font-semibold text-warning underline-offset-4 hover:underline"
+          data-testid="open-rsvp-pending"
+        >
+          <span>
+            {data.openRsvpPending} {data.openRsvpPending === 1 ? "respuesta por revisar" : "respuestas por revisar"} del enlace general
+          </span>
+          <span aria-hidden="true">→</span>
+        </Link>
+      ) : null}
+
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Metric label="Personas confirmadas" value={data.attending} hint={`de ${data.passes} pases`} href={`${guestsHref}?estado=responded`} />
         <Metric label="No asisten" value={data.declined} />

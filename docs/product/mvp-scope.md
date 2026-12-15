@@ -98,7 +98,7 @@ No hay decisiones pendientes. D-01 a D-06 se resolvieron el 2026-11-03 y están 
 2. **"Enlaces públicos" frente a "no publicar información privada de invitados".** El enlace genérico nunca muestra datos de invitados; los datos bancarios se tratan en D-06.
 3. **"Confirmación individual" frente a "por grupo".** Se unifican: toda invitación es un grupo (RN-32) y un grupo de 1 pase se presenta como invitación individual.
 4. **Supabase Free:** 1 GB de Storage, base de datos de 500 MB, el proyecto se pausa tras 7 días sin actividad y el SMTP integrado tiene un límite muy bajo. Para clientes reales hará falta SMTP propio y, probablemente, un plan de pago. Se documentará en `docs/deployment/`.
-5. **Protección anti-abuso del RSVP abierto:** un captcha invisible (por ejemplo, Cloudflare Turnstile) sería una dependencia externa nueva. Se justificará y se consultará en la iteración de seguridad.
+5. **Protección anti-abuso del RSVP abierto:** un captcha invisible (por ejemplo, Cloudflare Turnstile) sería una dependencia externa nueva. Se justificará y se consultará en la iteración de seguridad. **Estado (2026-12-14):** la confirmación abierta se implementó sin captcha (campo trampa, límites de frecuencia, tope de solicitudes y revisión manual); ver `docs/architecture/rsvp.md` §7.4.
 6. **WhatsApp:** marcar un grupo como "enviado" al pulsar el botón no garantiza el envío real; el indicador es orientativo.
 7. **Zona horaria:** invitados en el extranjero (bodas destino) podrían confundirse; por eso las horas siempre se muestran en la zona del evento, indicándola.
 

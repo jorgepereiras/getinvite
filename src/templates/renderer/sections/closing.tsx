@@ -57,14 +57,19 @@ export function RsvpSection({ ctx, config, alt }: Props<"rsvp">) {
                 Confirma antes del <strong className="first-letter:uppercase">{deadline}</strong>
               </p>
             ) : null}
-            <p className="inv-muted">
-              {ctx.mode === "public"
-                ? "Usa el enlace personal que recibiste de los anfitriones para confirmar."
-                : "Aquí tus invitados confirmarán desde su enlace personal."}
-            </p>
+            {ctx.openRsvp ? null : (
+              <p className="inv-muted">
+                {ctx.mode === "public"
+                  ? "Usa el enlace personal que recibiste de los anfitriones para confirmar."
+                  : ctx.model.rsvp.openRsvpEnabled
+                    ? "Aquí tus invitados confirmarán desde su enlace personal. Quien abra el enlace general verá un formulario y su respuesta quedará por revisar."
+                    : "Aquí tus invitados confirmarán desde su enlace personal."}
+              </p>
+            )}
           </>
         )}
       </div>
+      {!closed && ctx.openRsvp ? ctx.openRsvp : null}
     </SectionShell>
   );
 }

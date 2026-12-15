@@ -80,7 +80,7 @@ const romantic: DemoPayload = {
   ],
   giftRegistries: [],
   media: { cover: null, gallery: [] },
-  rsvp: { openRsvpEnabled: false, maxAttendees: 1 },
+  rsvp: { openRsvpEnabled: false, maxAttendees: 1, askMessage: false },
 };
 
 const elegant: DemoPayload = {

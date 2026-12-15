@@ -117,13 +117,22 @@ export function EventGeneralForm({
   );
 }
 
-/** P-15 · Confirmaciones: fecha límite (RN-55). */
+/** P-15 · Confirmaciones: fecha límite (RN-55), campos opcionales (S-06) y confirmación abierta (F-13). */
 export function RsvpDeadlineForm({
   action,
   event,
 }: {
   action: Action;
-  event: { id: string; version: number; rsvpDeadlineLocal: string | null; timezoneLabel: string; rsvpAskMessage: boolean; rsvpAskDietary: boolean };
+  event: {
+    id: string;
+    version: number;
+    rsvpDeadlineLocal: string | null;
+    timezoneLabel: string;
+    rsvpAskMessage: boolean;
+    rsvpAskDietary: boolean;
+    openRsvpEnabled: boolean;
+    openRsvpMaxAttendees: number;
+  };
 }) {
   const { state, formAction, pending, values } = useFormAction(action);
   const submitted = values.deadlineTime !== undefined;
@@ -156,6 +165,33 @@ export function RsvpDeadlineForm({
           <input type="checkbox" name="askDietary" defaultChecked={submitted ? values.askDietary === "on" : event.rsvpAskDietary} className="size-5 accent-primary" />
           Restricciones alimentarias de cada asistente
         </label>
+      </fieldset>
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-1 text-body-sm font-semibold text-ink">Confirmación abierta</legend>
+        <label className="inline-flex min-h-11 items-center gap-2 text-body text-ink">
+          <input type="checkbox" name="openRsvp" defaultChecked={submitted ? values.openRsvp === "on" : event.openRsvpEnabled} className="size-5 accent-primary" />
+          Permitir confirmar desde el enlace general
+        </label>
+        <p className="text-body-sm text-ink-muted">
+          Quien abra el enlace general sin tener uno personal podrá enviar su nombre y cuántas personas asistirán. Las respuestas no
+          cuentan como confirmadas hasta que las apruebes en Confirmaciones → Por revisar.
+        </p>
+        <Field label="Máximo de personas por respuesta" errors={fieldErrorsOf(state, "openRsvpMax")} className="max-w-60">
+          {(control) => (
+            <select
+              {...control}
+              name="openRsvpMax"
+              defaultValue={values.openRsvpMax ?? String(event.openRsvpMaxAttendees)}
+              className="h-11 rounded-md border border-line-strong bg-surface px-3 text-body text-ink"
+            >
+              {Array.from({ length: 10 }, (_, index) => index + 1).map((count) => (
+                <option key={count} value={count}>
+                  {count}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
       </fieldset>
       <Button type="submit" loading={pending} className="self-start">
         Guardar fecha límite

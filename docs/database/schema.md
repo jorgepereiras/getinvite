@@ -441,10 +441,12 @@ Máximo 10 por evento. Índice `(event_id, sort_order)`.
 | `reviewed_by` | `uuid` | sí | — | FK → `auth.users` set null |
 | `reviewed_at` | `timestamptz` | sí | — | |
 | `resulting_group_id` | `uuid` | sí | — | FK → `guest_groups(id)` set null |
+| `companion_names` | `text[]` | no | `{}` | ≤ 9 nombres de 2–100 (S-05; migración 0020) |
+| `client_submission_id` | `uuid` | sí | — | Idempotencia: único por (`event_id`, `client_submission_id`) (0020) |
 | `created_at`, `updated_at` | `timestamptz` | no | `now()` | |
 
 - **Índices:** `(event_id, status, created_at desc)`.
-- Inserción solo por `submit_open_rsvp`; revisión solo por `review_open_rsvp`.
+- Inserción solo por `submit_open_rsvp`; revisión solo por `review_open_rsvp`. Máximo 300 solicitudes `pending_review` por evento (verificado en `submit_open_rsvp`).
 
 ### 4.19 `rate_limit_buckets` (interna)
 | Columna | Tipo | Nulo | Default | Restricciones |

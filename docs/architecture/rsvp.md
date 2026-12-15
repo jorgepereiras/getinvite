@@ -99,5 +99,50 @@ Una sola regla para el invitado y el organizador:
 
 ## 6. Pendiente
 
-- RSVP abierto desde el enlace genérico (F-13) y su pestaña "Por revisar" (P-14b). La pantalla de respuestas (§4b) y la exportación CSV (`guests.md` §5b) ya están implementadas.
 - Las cuentas bancarias del enlace personal se leen en vivo (no forman parte de la instantánea publicada).
+- Captcha invisible para la confirmación abierta: no se incluye por ahora (ver §7.4).
+
+## 7. Confirmación abierta (F-13, RN-58 a RN-62, S-15)
+
+> Iteración C-3 (2026-12-14). Migración `20261214090001_open_rsvp.sql` (0020).
+
+### 7.1 Configuración
+
+- **Ajustes → Confirmaciones:** casilla "Permitir confirmar desde el enlace general" (desactivada por defecto, RN-58) y "Máximo de personas por respuesta" (1–10, por defecto 1).
+- Es una configuración **operativa**, no de diseño: `get_public_invitation` sobrescribe `rsvp` del JSON publicado con los valores vigentes (`openRsvpEnabled`, `maxAttendees`, `askMessage`). Se aplica de inmediato, sin "Publicar cambios", y `get_publication_state` ya no la cuenta como cambio pendiente.
+
+### 7.2 Visitante (`/e/{slug}`)
+
+- Con la confirmación abierta activa y el periodo vigente, la sección de confirmación muestra el formulario `OpenRsvpForm` (el motor recibe el nodo por `openRsvp`; no conoce acciones ni datos privados). Si está desactivada se mantiene "Usa el enlace personal que recibiste".
+- Campos (RN-59): nombre y apellido, ¿asistirás?, cuántas personas (hasta el máximo) y **el nombre de cada acompañante** (S-05: no hay "+1" anónimos), teléfono opcional y mensaje (si el evento lo pide). Si no asiste, se guarda como una persona sin acompañantes.
+- Éxito: "Recibimos tu respuesta; los anfitriones la revisarán". La respuesta **no** se presenta como confirmada.
+- Reintentos con el mismo id de envío no duplican (`client_submission_id`).
+
+### 7.3 Revisión (Confirmaciones → Por revisar, P-14b)
+
+- La pestaña aparece si la confirmación abierta está activa o hubo solicitudes. El Resumen muestra "N respuestas por revisar" con enlace (RN-70).
+- Cada tarjeta: nombre, personas, asistencia, acompañantes, teléfono, mensaje y hora; **"Parecido a"** con grupos cuyo nombre o algún invitado coincide sin acentos ni mayúsculas, o comparte nombre e inicial del apellido ("Carlos M." ~ "Carlos Méndez").
+- Acciones (owner/editor; viewer solo lectura):
+  - **Aprobar como grupo nuevo:** grupo con pases = asistentes, la persona como principal y sus acompañantes, todos confirmados (o "no asiste").
+  - **Agregar a un grupo…** (S-15): si la persona ya figura en el grupo (mismo nombre normalizado) se actualiza su respuesta; si no, se agrega. Se agregan los acompañantes. Si no caben en los pases → "El grupo elegido no tiene lugares suficientes".
+  - **Rechazar:** pide confirmación; no crea nada.
+- Aprobar registra historial con `source = 'open_rsvp'`: aparece en Respuestas con la insignia "Confirmación abierta". Las solicitudes no cuentan en los totales hasta aprobarse (RN-60).
+- "Revisadas recientemente" lista las 20 últimas con enlace al grupo resultante.
+
+### 7.4 Protección contra abuso (RN-62)
+
+| Capa | Control |
+|---|---|
+| Formulario | Campo trampa `website`: si llega lleno se responde "recibido" sin guardar nada |
+| Servidor | zod; límite de frecuencia por IP + evento (5 cada 10 min) y por evento (60 cada 10 min), con claves HMAC (ADR-015) |
+| Base | Solo `service_role` ejecuta `submit_open_rsvp`; valida todo de nuevo; tope de **300 solicitudes sin revisar** por evento (`OPEN_RSVP_LIMIT`) |
+| Proceso | Nada se suma a los invitados sin aprobación del organizador |
+
+**Captcha:** no se agrega por ahora. Sería una dependencia y un servicio externo nuevos (p. ej. Cloudflare Turnstile), y el daño posible está acotado por la revisión manual, los límites y el tope por evento. Se reconsiderará si aparece abuso real.
+
+### 7.5 Pruebas
+
+- **SQL local** (Postgres de Supabase en Docker, transacción revertida): configuración en vivo, validaciones, idempotencia, vinculación sin duplicar, exceso de pases, grupo nuevo, rechazo, permisos y fecha límite.
+- **Integración** (`src/test/open-rsvp.integration.test.ts`, Supabase real).
+- **Unitarias** (`src/features/responses/domain/review.test.ts`): nombres parecidos, sugerencias y esquema del formulario.
+- **E2E** (`e2e/open-rsvp.spec.ts`): activar, enviar con validaciones, pendiente en el Resumen, aprobar, vincular con sugerencia, rechazar y desactivar con un formulario abierto.

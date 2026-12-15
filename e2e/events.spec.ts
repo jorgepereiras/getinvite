@@ -52,7 +52,7 @@ test.describe.serial("eventos", () => {
     await expect(page.getByText("La fecha límite debe ser anterior al inicio del evento.")).toBeVisible();
     await page.getByLabel("Fecha límite").fill(`${nextYear}-05-15`);
     await page.getByRole("button", { name: "Guardar fecha límite" }).click();
-    await expect(page.getByText("Fecha límite guardada.")).toBeVisible();
+    await expect(page.getByText("Confirmaciones guardadas.")).toBeVisible();
   });
 
   test("resumen: checklist actualizado y publicar exige activación", async ({ page }) => {

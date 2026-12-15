@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { OpenRsvpForm } from "@/features/public-invitation/components/open-rsvp-form";
 import { getPublicInvitation, mediaBaseUrl } from "@/features/public-invitation/data";
+import { submitOpenRsvp } from "@/features/public-invitation/open-rsvp-actions";
 import { formatLocal } from "@/features/events/domain/datetime";
 import { BRAND_NAME } from "@/lib/brand";
 import { templateFontClassName } from "@/templates/fonts";
@@ -71,6 +73,15 @@ async function PublicInvitation({ params }: Pick<PageProps<"/e/[slug]">, "params
       mediaBaseUrl={mediaBaseUrl()}
       now={requestTime}
       fontClassName={templateFontClassName(model.template)}
+      openRsvp={
+        model.rsvp.openRsvpEnabled ? (
+          <OpenRsvpForm
+            action={submitOpenRsvp.bind(null, model.event.slug)}
+            maxAttendees={Math.min(Math.max(model.rsvp.maxAttendees, 1), 10)}
+            askMessage={model.rsvp.askMessage}
+          />
+        ) : undefined
+      }
     />
   );
 }

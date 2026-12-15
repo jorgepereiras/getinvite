@@ -764,6 +764,8 @@ export type Database = {
         Row: {
           attendees: number
           attending: boolean
+          client_submission_id: string | null
+          companion_names: string[]
           created_at: string
           event_id: string
           full_name: string
@@ -779,6 +781,8 @@ export type Database = {
         Insert: {
           attendees: number
           attending: boolean
+          client_submission_id?: string | null
+          companion_names?: string[]
           created_at?: string
           event_id: string
           full_name: string
@@ -794,6 +798,8 @@ export type Database = {
         Update: {
           attendees?: number
           attending?: boolean
+          client_submission_id?: string | null
+          companion_names?: string[]
           created_at?: string
           event_id?: string
           full_name?: string
@@ -1314,6 +1320,14 @@ export type Database = {
         Args: { p_token: string }
         Returns: undefined
       }
+      review_open_rsvp: {
+        Args: {
+          p_decision: string
+          p_submission_id: string
+          p_target_group_id?: string
+        }
+        Returns: Json
+      }
       save_invitation_draft: {
         Args: {
           p_event_id: string
@@ -1334,6 +1348,10 @@ export type Database = {
       soft_delete_event: { Args: { p_event_id: string }; Returns: undefined }
       submit_group_rsvp: {
         Args: { p_payload: Json; p_submission_id: string; p_token: string }
+        Returns: Json
+      }
+      submit_open_rsvp: {
+        Args: { p_payload: Json; p_slug: string; p_submission_id: string }
         Returns: Json
       }
     }

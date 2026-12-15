@@ -91,6 +91,9 @@ export const updateRsvpDeadlineSchema = z
     // S-06 / RN-54: campos opcionales del formulario de confirmación.
     askMessage: z.union([z.literal("on"), z.literal("")]).optional().transform((value) => value === "on"),
     askDietary: z.union([z.literal("on"), z.literal("")]).optional().transform((value) => value === "on"),
+    // F-13 / RN-58: confirmación abierta desde el enlace general (desactivada por defecto).
+    openRsvp: z.union([z.literal("on"), z.literal("")]).optional().transform((value) => value === "on"),
+    openRsvpMax: z.coerce.number({ error: "Elige de 1 a 10 personas." }).int().min(1, { error: "Elige de 1 a 10 personas." }).max(10, { error: "Elige de 1 a 10 personas." }).default(1),
     eventStartsAtLocal: z.string(),
   })
   .superRefine((data, ctx) => {

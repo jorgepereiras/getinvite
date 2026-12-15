@@ -75,3 +75,14 @@ export async function rpcCheckRateLimit(
   }
   return data === true;
 }
+
+/** Solicitud de la confirmación abierta (F-13): queda "por revisar". Lanza el error de PostgREST. */
+export async function rpcSubmitOpenRsvp(slug: string, payload: unknown, submissionId: string): Promise<unknown> {
+  const { data, error } = await client().rpc("submit_open_rsvp", {
+    p_slug: slug,
+    p_payload: payload as never,
+    p_submission_id: submissionId,
+  });
+  if (error) throw error;
+  return data;
+}
