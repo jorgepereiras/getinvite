@@ -2,7 +2,7 @@
 
 > Estado: **Aprobado v1.0 — 2026-11-03**
 >
-> El procedimiento operativo detallado (pasos de despliegue, respaldos, rotación de claves) se documentará en `docs/deployment/` cuando se autorice desplegar. **No se despliega nada sin autorización expresa.**
+> Procedimiento operativo: `docs/deployment/production.md` (despliegue), `docs/deployment/backups.md` (respaldos) y `docs/security/policies.md` (rotación de claves). **No se despliega nada sin autorización expresa.**
 
 ## 1. Requisitos locales
 
@@ -37,7 +37,7 @@ Supabase Free permite **2 proyectos activos** por organización: ambos quedan oc
 | `SUPABASE_SECRET_KEY` | **servidor** | Sí | Clave *secret* (sustituye a `service_role`). Usada exclusivamente por `lib/supabase/public-rpc.ts` |
 | `IP_HASH_SECRET` | **servidor** | Sí | Secreto HMAC para claves de rate limit (≥ 32 caracteres aleatorios). **En uso desde 0019** (`/i/{token}` y confirmación); sin él, esas páginas fallan con un error de configuración. Generar uno distinto por entorno |
 | `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` | **servidor** | Sí en producción (self-hosting, ADR-025) | Clave estable para cifrado de Server Actions (32 bytes base64) |
-| `EMAIL_API_KEY`, `EMAIL_FROM` | **servidor** | Sí (AP-02) | Envío de invitaciones a miembros por API HTTP del proveedor |
+| `EMAIL_API_KEY`, `EMAIL_FROM` | **servidor** | Aún no (el código no las usa) | Envío de invitaciones a miembros por API HTTP del proveedor |
 
 Reglas:
 - Validación al arrancar con zod en `src/lib/env.ts`, separando `serverEnv` (módulo `server-only`) de `publicEnv`. Falta o formato inválido → error claro en build/arranque.
@@ -80,7 +80,7 @@ Flujo de migraciones: `supabase migration new` → SQL → `supabase db push` al
 - **Despliegues reproducibles:** rama `main` = producción; ramas de trabajo = previsualizaciones (si el hosting lo ofrece).
 - **Migraciones antes que código:** las migraciones deben ser compatibles hacia atrás para la versión anterior de la app (añadir antes de quitar).
 
-### 6.2 Flujo propuesto (a confirmar en `docs/deployment/`)
+### 6.2 Flujo propuesto (pasos en `docs/deployment/production.md`)
 ```
 rama de trabajo ─▶ lint + typecheck + test (+ e2e) en local contra Supabase dev
 merge a main ─▶ supabase db push a prod (manual y autorizado)

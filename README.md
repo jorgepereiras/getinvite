@@ -21,3 +21,5 @@ Verificación completa: `npm run check` (lint + typecheck + build).
 - Arquitectura y configuración: [`docs/architecture/`](./docs/architecture/) — empieza por [`project-setup.md`](./docs/architecture/project-setup.md)
 - Base de datos: [`docs/database/`](./docs/database/)
 - UX/UI: [`docs/ux/`](./docs/ux/)
+- Seguridad: [`docs/security/`](./docs/security/) — políticas, pendientes y respuesta a incidentes
+- Despliegue: [`docs/deployment/`](./docs/deployment/) — guía de producción, respaldos y mantenimiento

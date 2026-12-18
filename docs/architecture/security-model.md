@@ -129,6 +129,8 @@ Plantilla obligatoria de cada acción del panel:
 
 ## 9. Cabeceras de seguridad (configuradas en `next.config.ts` → `headers()`)
 
+> **Estado (2026-12-18):** activas las tres últimas y `X-Frame-Options: DENY`. La CSP completa y HSTS **siguen pendientes** (`docs/security/policies.md` §1).
+
 | Cabecera | Valor propuesto |
 |---|---|
 | `Content-Security-Policy` | `default-src 'self'; img-src 'self' data: blob: https://<proyecto>.supabase.co; connect-src 'self' https://<proyecto>.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'` (afinar `script-src` según requisitos de Next; nonces si hiciera falta) |
@@ -149,7 +151,7 @@ Plantilla obligatoria de cada acción del panel:
 - Datos personales de invitados: nombres, teléfono, restricciones alimentarias, mensajes. Solo visibles para miembros del evento.
 - Logs sin tokens, teléfonos, nombres ni cuerpos de formularios; IPs solo como HMAC.
 - El operador no accede a invitados (ADR-023).
-- Eliminación lógica de eventos con purga a 30 días (S-09) mediante función SQL ejecutada manualmente o con `pg_cron` (disponibilidad en Free a verificar).
+- Eliminación lógica de eventos con purga a 30 días (S-09) **pendiente de implementar**; procedimiento manual en `docs/security/policies.md` §5.
 
 ## 12. Pruebas de seguridad previstas
 
@@ -163,8 +165,8 @@ Plantilla obligatoria de cada acción del panel:
 
 | Riesgo | Nota |
 |---|---|
-| Supabase Free sin copias de seguridad gestionadas descargables | Plan de respaldo manual (`supabase db dump`) a definir en `docs/deployment/` |
+| Supabase Free sin copias de seguridad gestionadas descargables | Respaldo manual en `docs/deployment/backups.md`; restauración sin ensayar |
 | Pausa del proyecto Free tras inactividad | Afecta producción con poco tráfico; monitorear o pasar a plan de pago al lanzar |
 | Dependencia de un proveedor de correo externo | Plan gratuito; dominio verificado (AP-02) |
 | Hosting gestionado (Hostinger) | Cabeceras de seguridad desde la app; IP del cliente solo desde una cabecera confiable del proxy de Hostinger, a verificar (ADR-025) |
-| La *secret key* en el servidor | Confinada por módulo y lint; rotación documentada en `docs/security/` |
+| La *secret key* en el servidor | Confinada por módulo y lint; rotación en `docs/security/policies.md` §3 |
