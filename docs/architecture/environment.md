@@ -20,12 +20,12 @@
 
 | Entorno | App | Base de datos | Uso |
 |---|---|---|---|
-| **Desarrollo** | `npm run dev` (localhost:3000) en esta máquina | Proyecto Supabase Free `invitaciones-dev` (nube) | Desarrollo, pruebas unitarias, de integración (RLS) y E2E |
-| **Producción** | Hostinger (AP-01, ADR-025) | Proyecto Supabase Free `invitaciones-prod` (evaluar plan de pago al tener clientes) | Clientes reales |
+| **Desarrollo** | `npm run dev` (localhost:3000) en esta máquina | "Invitaciones Project" (nube) | Desarrollo, pruebas unitarias, de integración (RLS) y E2E |
+| **Producción** | Hostinger (AP-01, ADR-025) | **El mismo proyecto** (ADR-034; evaluar plan de pago al tener clientes) | Clientes reales |
 
 No hay entorno de *staging* (ADR-026).
 
-Supabase Free permite **2 proyectos activos** por organización: ambos quedan ocupados.
+Compartir proyecto obliga a retirar las pruebas de él antes del primer cliente real: `docs/deployment/production.md` §2.
 
 ## 3. Variables de entorno
 
@@ -57,7 +57,7 @@ Gestionada como código en `supabase/` cuando sea posible:
 | Claves API nuevas (publishable/secret) y claves de firma JWT asimétricas | Panel de Supabase (ADR-003) |
 | Datos de desarrollo | `supabase/seed.sql` (ficticios) |
 
-Flujo de migraciones: `supabase migration new` → SQL → `supabase db push` al proyecto `dev` → pruebas RLS → `supabase gen types` → commit. A producción: `supabase db push` contra `prod` **solo con autorización**.
+Flujo de migraciones: `supabase migration new` → SQL → `supabase db push` al proyecto `dev` → pruebas RLS → `supabase gen types` → commit. Como es el mismo proyecto de producción (ADR-034), cada `db push` requiere **autorización** y, con clientes, un respaldo previo.
 
 ## 5. Scripts npm previstos
 

@@ -1,7 +1,7 @@
 import "server-only";
 import { connection } from "next/server";
 import { cache } from "react";
-import { z } from "zod";
+import { z } from "@/lib/validation";
 import { clientIp } from "@/lib/http/client-ip";
 import { rpcCheckRateLimit, rpcGetGroupInvitation, rpcRegisterInvitationOpen } from "@/lib/supabase/public-rpc";
 import { buildInvitationModel, type InvitationModel } from "@/templates/schema/invitation";

@@ -129,15 +129,19 @@ Plantilla obligatoria de cada acción del panel:
 
 ## 9. Cabeceras de seguridad (configuradas en `next.config.ts` → `headers()`)
 
-> **Estado (2026-12-18):** activas las tres últimas y `X-Frame-Options: DENY`. La CSP completa y HSTS **siguen pendientes** (`docs/security/policies.md` §1).
+> **Estado (2026-12-18):** todas activas salvo HSTS, que espera al dominio definitivo con HTTPS (`docs/security/policies.md` §1).
 
 | Cabecera | Valor propuesto |
 |---|---|
-| `Content-Security-Policy` | `default-src 'self'; img-src 'self' data: blob: https://<proyecto>.supabase.co; connect-src 'self' https://<proyecto>.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'` (afinar `script-src` según requisitos de Next; nonces si hiciera falta) |
+| `Content-Security-Policy` | Generada por `src/lib/security/csp.ts`: todo desde `'self'`; fotos y conexiones también desde el proyecto de Supabase; `img-src` admite `data:` (QR de MFA) y `blob:` (vista previa de fotos); `object-src 'none'`; `frame-ancestors 'none'` (`'self'` en `/preview`) |
 | `Strict-Transport-Security` | `max-age=63072000; includeSubDomains; preload` (solo producción) |
 | `X-Content-Type-Options` | `nosniff` |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` global; `no-referrer` en `/i/*` |
 | `Permissions-Policy` | `camera=(), microphone=(), geolocation=()` |
+
+**Por qué no hay nonces:** según la guía de Next.js, son incompatibles con el prerenderizado parcial (`cacheComponents`), porque el HTML estático existe antes de la petición. Usarlos obligaría a renderizar todo en cada visita. Se acepta `'unsafe-inline'` en `script-src`: la CSP no impide un script en línea inyectado, pero sí que cargue código externo o envíe datos con `fetch` a otro dominio. La defensa principal sigue siendo el escape de React y la regla `react/no-danger`. `'unsafe-eval'` solo existe en desarrollo.
+
+Al integrar un servicio externo (video, Instagram, almacenamiento del álbum) hay que agregar su dominio en `csp.ts`; `e2e/csp.spec.ts` detecta bloqueos.
 
 ## 10. Validación y sanitización
 
@@ -151,7 +155,7 @@ Plantilla obligatoria de cada acción del panel:
 - Datos personales de invitados: nombres, teléfono, restricciones alimentarias, mensajes. Solo visibles para miembros del evento.
 - Logs sin tokens, teléfonos, nombres ni cuerpos de formularios; IPs solo como HMAC.
 - El operador no accede a invitados (ADR-023).
-- Eliminación lógica de eventos con purga a 30 días (S-09) **pendiente de implementar**; procedimiento manual en `docs/security/policies.md` §5.
+- Eliminación lógica de eventos desde Ajustes (owner, escribiendo el nombre) y purga a 30 días con `npm run events:purge` (S-09). Retención de 12 meses tras el evento: `docs/security/policies.md` §5.
 
 ## 12. Pruebas de seguridad previstas
 

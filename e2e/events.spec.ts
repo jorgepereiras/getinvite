@@ -34,7 +34,7 @@ test.describe.serial("eventos", () => {
   test("ajustes: editar datos, agregar ubicación y fecha límite", async ({ page }) => {
     await page.goto(`${eventUrl}/settings`);
 
-    await page.getByLabel("Nombre del evento").fill("Boda E2E editada");
+    await page.getByLabel(/^Nombre del evento/).fill("Boda E2E editada");
     await page.getByRole("button", { name: "Guardar cambios" }).click();
     await expect(page.getByText("Los datos del evento se guardaron.")).toBeVisible();
 
@@ -85,6 +85,28 @@ test.describe.serial("eventos", () => {
     await page.goto(`/app/${planner.organizationId}`);
     await page.getByText(/Archivados \(\d+\)/).click();
     await expect(page.getByText("Boda E2E editada").first()).toBeVisible();
+  });
+
+  test("eliminar exige escribir el nombre y quita el evento", async ({ page }) => {
+    await page.goto(`${eventUrl}/settings`);
+    await page.getByRole("button", { name: "Eliminar evento" }).click();
+    const dialog = page.getByRole("dialog", { name: "¿Eliminar este evento?" });
+    await dialog.getByLabel(/Escribe el nombre del evento/).fill("Otro nombre");
+    await dialog.getByRole("button", { name: "Eliminar definitivamente" }).click();
+    await expect(dialog.getByText("El nombre no coincide con el del evento.")).toBeVisible();
+
+    await dialog.getByLabel(/Escribe el nombre del evento/).fill("Boda E2E editada");
+    await dialog.getByRole("button", { name: "Eliminar definitivamente" }).click();
+    await expect(page.getByText("El evento se eliminó.")).toBeVisible({ timeout: 20_000 });
+    // Solo lo visible en el contenido: Next conserva oculta la página anterior y su
+    // anunciador de rutas (role="alert") puede guardar el título previo.
+    await expect(page.getByRole("main").getByText("Boda E2E editada").filter({ visible: true })).toHaveCount(0);
+    // El diálogo no deja bloqueada la página nueva.
+    await page.getByRole("link", { name: /XV editor E2E/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "XV editor E2E" })).toBeVisible();
+
+    await page.goto(eventUrl);
+    await expect(page.getByText("No encontramos esta página")).toBeVisible();
   });
 });
 

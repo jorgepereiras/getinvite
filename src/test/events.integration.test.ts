@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { TEMPLATES } from "@/templates/registry";
+import { listDueEvents, purgeEvent } from "../../scripts/lib/purge-events.mjs";
 import {
   adminClient,
   anonClient,
@@ -308,6 +309,106 @@ describeIf("eventos (Supabase real)", () => {
       const editor = await signedInClient(env, editorA);
       const { error } = await editor.from("event_locations").insert({ event_id: eventId, name: "Tarde", address: "Calle 456 abc" });
       expect(error).not.toBeNull();
+    });
+  });
+
+  describe("eliminar y purgar (S-09)", () => {
+    it("ni el editor ni otra organización pueden eliminar", async () => {
+      for (const user of [editorA, viewerA, ownerB]) {
+        const client = await signedInClient(env, user);
+        const { error } = await client.rpc("soft_delete_event", { p_event_id: eventId });
+        expect(error?.message).toBe("OWNER_REQUIRED");
+      }
+    });
+
+    it("el owner elimina (también archivado) y el evento desaparece para todos", async () => {
+      const owner = await signedInClient(env, ownerA);
+      const { error } = await owner.rpc("soft_delete_event", { p_event_id: eventId });
+      expect(error).toBeNull();
+      const { data } = await owner.from("events").select("id").eq("id", eventId);
+      expect(data).toEqual([]);
+      const { data: locations } = await owner.from("event_locations").select("id").eq("event_id", eventId);
+      expect(locations).toEqual([]);
+      const again = await owner.rpc("soft_delete_event", { p_event_id: eventId });
+      expect(again.error?.message).toBe("NOT_FOUND");
+    });
+
+    it("la invitación de un evento publicado deja de existir al eliminarlo", async () => {
+      const admin = adminClient(env);
+      const publicSlug = `por-eliminar-${RUN}`;
+      const id = await createTestEvent(env, {
+        organization_id: ownerA.organizationId,
+        type: "wedding",
+        name: "Por eliminar",
+        slug: publicSlug,
+        timezone: "America/Mexico_City",
+        starts_at_local: `${nextYear}-06-14T18:00`,
+        rsvp_deadline_local: `${nextYear}-05-15T23:59`,
+        template_id: "elegant",
+      });
+      await admin.from("event_locations").insert({ event_id: id, name: "Jardín", address: "Calle Ficticia 123" });
+      await admin.from("event_enablements").update({ is_enabled: true }).eq("event_id", id);
+      const published = await admin.from("events").update({ status: "published" }).eq("id", id);
+      expect(published.error).toBeNull();
+      const before = await admin.rpc("get_public_invitation", { p_slug: publicSlug });
+      expect(before.data).not.toBeNull();
+
+      const owner = await signedInClient(env, ownerA);
+      expect((await owner.rpc("soft_delete_event", { p_event_id: id })).error).toBeNull();
+      const after = await admin.rpc("get_public_invitation", { p_slug: publicSlug });
+      expect(after.data).toBeNull();
+    });
+
+    it("la purga respeta los eventos vigentes y los eliminados hace menos de 30 días", async () => {
+      const admin = adminClient(env);
+      const live = await createTestEvent(env, {
+        organization_id: ownerA.organizationId,
+        type: "wedding",
+        name: "Vigente",
+        slug: `vigente-${RUN}`,
+        timezone: "America/Mexico_City",
+        starts_at_local: `${nextYear}-06-14T18:00`,
+      });
+      const due = (await listDueEvents(admin)).map((event) => event.id);
+      for (const id of [live, eventId]) {
+        expect(due).not.toContain(id);
+        await expect(purgeEvent(admin, { id, organization_id: ownerA.organizationId })).rejects.toThrow(/no cumple/);
+        const { data } = await admin.from("events").select("id").eq("id", id);
+        expect(data).toHaveLength(1);
+      }
+    });
+
+    it("pasados 30 días borra las fotos, el evento y sus datos", async () => {
+      const admin = adminClient(env);
+      const id = await createTestEvent(env, {
+        organization_id: ownerA.organizationId,
+        type: "wedding",
+        name: "Vencido",
+        slug: `vencido-${RUN}`,
+        timezone: "America/Mexico_City",
+        starts_at_local: `${nextYear}-06-14T18:00`,
+      });
+      await admin.from("event_locations").insert({ event_id: id, name: "Jardín", address: "Calle Ficticia 123" });
+      const prefix = `org/${ownerA.organizationId}/event/${id}`;
+      const upload = await admin.storage
+        .from("event-media")
+        .upload(`${prefix}/${crypto.randomUUID()}-800.webp`, new Blob(["prueba"], { type: "image/webp" }), {
+          contentType: "image/webp",
+        });
+      expect(upload.error).toBeNull();
+      const longAgo = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString();
+      expect((await admin.from("events").update({ deleted_at: longAgo }).eq("id", id)).error).toBeNull();
+
+      const event = (await listDueEvents(admin)).find((row) => row.id === id);
+      expect(event).toBeDefined();
+      expect(await purgeEvent(admin, event!)).toEqual({ files: 1 });
+
+      const { data: rows } = await admin.from("events").select("id").eq("id", id);
+      expect(rows).toEqual([]);
+      const { data: locations } = await admin.from("event_locations").select("id").eq("event_id", id);
+      expect(locations).toEqual([]);
+      const { data: files } = await admin.storage.from("event-media").list(prefix);
+      expect(files).toEqual([]);
     });
   });
 });

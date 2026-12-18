@@ -89,7 +89,7 @@ No hay decisiones pendientes. D-01 a D-06 se resolvieron el 2026-11-03 y están 
 | S-14 | Límite de 1000 pases por evento y 20 pases por grupo. |
 | S-15 | Al aprobar un RSVP abierto se puede vincular a un grupo existente en lugar de crear uno nuevo. |
 | S-16 | El dashboard se actualiza al recargar o navegar; sin actualizaciones en tiempo real. |
-| S-17 | Retención: los datos de invitados se conservan hasta que el owner elimina el evento. La política de purga automática posterior al evento se definirá en `docs/security/`. |
+| S-17 | Retención: los datos de invitados se conservan hasta que el owner elimina el evento. Pasados 12 meses del evento se avisa y se elimina (`docs/security/policies.md` §5). |
 | S-18 | Autenticación solo con correo y contraseña en el MVP; el inicio de sesión social queda fuera. |
 
 ## 6. Contradicciones y riesgos identificados

@@ -76,7 +76,7 @@ Estados en la interfaz (cola por archivo con vista previa local): *Optimizando�
 |---|---|
 | Eliminar foto (owner/editor) | `deleteMedia`: borra la fila (`cover_media_id` → `SET NULL`, RN-31). Si el evento **nunca se publicó**, borra los archivos al momento. Si se publicó, los conserva: la versión publicada (instantánea, ADR-029) puede seguir usándolos |
 | Huérfanos | RPC `list_orphan_media(min_age)` (solo `service_role`): archivos con antigüedad ≥ 24 h que no están en `event_media` ni aparecen en la instantánea publicada de su evento; incluye archivos de eventos que ya no existen. Los de eventos con eliminación lógica se conservan. Se borran con `npm run storage:orphans -- --apply` (ver `docs/deployment/storage-maintenance.md`) |
-| Purga de eventos eliminados (S-09, 30 días) | Pendiente (iteración de operación): borrar el prefijo del evento con la **API de Storage** y después la fila. Nunca `delete from storage.objects` (no borra el archivo físico) |
+| Purga de eventos eliminados (S-09, 30 días) | `npm run events:purge` (`scripts/lib/purge-events.mjs`): borra el prefijo del evento con la **API de Storage** y después la fila; si fallan las fotos, conserva la fila para reintentar. Nunca `delete from storage.objects` (no borra el archivo físico) |
 
 ## 6. Imágenes optimizadas en la invitación pública (evaluación)
 

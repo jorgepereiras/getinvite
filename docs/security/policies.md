@@ -1,6 +1,6 @@
 # Políticas de seguridad operativa
 
-> Iteración C-5 (2026-12-18). Complementa `docs/architecture/security-model.md` (diseño) y `docs/database/rls-policies.md` (SQL).
+> Iteraciones C-5 y C-6 (2026-12-18). Complementa `docs/architecture/security-model.md` (diseño) y `docs/database/rls-policies.md` (SQL).
 > Cada control indica su estado **comprobado**, no el deseado. Incidentes: `incident-response.md`. Publicación: `docs/deployment/production.md`.
 
 ## 1. Pendientes antes de tener clientes reales
@@ -8,11 +8,12 @@
 | # | Hallazgo | Riesgo | Qué hacer | Tipo |
 |---|---|---|---|---|
 | 1 | **Registro abierto en Supabase Auth.** La app lo cierra (`PUBLIC_SIGNUP_ENABLED = false`), pero el proyecto responde `disable_signup: false` | Con la clave pública, cualquiera puede crear una cuenta llamando a la API de Auth. Obtiene una organización vacía; no puede crear eventos ni ver datos ajenos (RLS), pero consume cuota y correos | Panel → Authentication → Sign In / Providers → desactivar "Allow new users to sign up" | Panel |
-| 2 | **Sin Content-Security-Policy** (salvo `frame-ancestors 'self'` en `/preview`) | Falta una segunda barrera ante XSS. La primera sí existe: React escapa el texto y ESLint prohíbe HTML arbitrario | Diseñar y probar la CSP con `cacheComponents` (páginas estáticas: un nonce por petición no es viable en ellas) | Código |
+| 2 | ✅ **Content-Security-Policy activa** (C-6) | Limitación aceptada: admite scripts en línea, porque el prerenderizado parcial impide usar nonces. Bloquea código y conexiones de otros dominios | Detalle: `security-model.md` §9 | Resuelto |
 | 3 | **Sin `Strict-Transport-Security`** en la app | La primera visita por HTTP podría interceptarse | Agregarla cuando el dominio definitivo funcione con HTTPS; empezar con un `max-age` corto | Código |
 | 4 | **IP del cliente tomada del primer valor de `X-Forwarded-For`** (`src/lib/http/client-ip.ts`) | Si el proxy del hosting *agrega* al encabezado en vez de reemplazarlo, se puede falsificar y evadir los límites por IP | Verificarlo en Hostinger (`production.md` §6) y ajustar el código si hace falta | Verificación |
 | 5 | **No hay aviso de privacidad ni términos** publicados | Se tratan datos personales de invitados y datos bancarios; el soporte puede verlos | Redacción con asesoría legal y página pública | Legal + código |
-| 6 | **Sin eliminación ni purga de eventos** desde la app: existe `soft_delete_event`, pero ninguna pantalla la usa; la purga a 30 días (S-09) no está implementada | Los datos se conservan indefinidamente | Implementarlo; mientras tanto, procedimiento manual del §5 | Código |
+| 6 | ✅ **Eliminación y purga de eventos** (C-6) | La purga se ejecuta a mano: si nadie la corre, los datos permanecen | Correrla cada mes (§5) y programarla cuando exista el hosting | Resuelto; falta programarla |
+| 7 | **Desarrollo y producción comparten proyecto** (ADR-034) | Las pruebas y los scripts locales actúan sobre los datos de clientes | Antes del primer cliente real, seguir `production.md` §2 | Configuración |
 
 ## 2. Contraseñas y acceso
 
@@ -68,15 +69,27 @@ Reglas: secretos distintos por entorno; nunca en Git, chats, capturas ni variabl
 
 | Dato | Regla | Estado |
 |---|---|---|
-| Evento, invitados y respuestas | Hasta que el owner pida eliminarlos; purga 30 días después (S-09, S-17) | ⚠️ Solo manual |
+| Evento, invitados y respuestas | El owner lo elimina desde Ajustes → Zona de riesgo; borrado definitivo 30 días después (S-09) | ✅ Eliminación en la app · purga manual mensual |
+| Evento ya celebrado | Aviso y eliminación **12 meses** después (decisión del 2026-12-18) | Manual: el script los lista |
 | Fotos huérfanas | Más de 24 h sin uso | Manual: `docs/deployment/storage-maintenance.md` |
 | Contadores de límites | 1 día | ⚠️ Manual: `select public.purge_rate_limit_buckets();` |
 | Bitácora | Sin plazo definido | **Decisión pendiente** |
-| Respaldos | 30 días (propuesta) | **Decisión pendiente** |
+| Respaldos | 30 días (decisión del 2026-12-18) | Manual |
 
-**Plazo tras el evento:** S-17 dejó pendiente la purga automática. Propuesta: avisar y eliminar 12 meses después del evento. **Requiere decisión del negocio y revisión legal**; no está implementada.
+**Purga mensual** (irreversible; `--apply` requiere autorización):
 
-### Eliminación manual a petición del owner
+```bash
+npm run events:purge              # simulación: lista lo que borraría y los eventos con más de 12 meses
+npm run events:purge -- --apply   # borra fotos y datos de los eliminados hace más de 30 días
+```
+
+**Eventos con más de 12 meses:** el script solo los informa. Avisar al owner, darle 30 días para exportar su lista y después eliminar el evento en modo soporte (queda en la bitácora). El plazo debe figurar en el aviso de privacidad.
+
+Un evento eliminado **no se puede recuperar desde la app**, y su enlace queda reservado hasta la purga.
+
+### Eliminación inmediata a petición del owner
+
+Solo si no puede esperar los 30 días.
 
 Irreversible. Requiere la petición por escrito del owner, un respaldo reciente y autorización expresa.
 
@@ -99,7 +112,7 @@ Irreversible. Requiere la petición por escrito del owner, un respaldo reciente 
 | Frecuencia | Tarea |
 |---|---|
 | Semanal | Errores en los logs del hosting; `/admin/audit` sin accesos inesperados |
-| Mensual | Uso del plan, huérfanos, purga de contadores, `npm audit --omit=dev` |
+| Mensual | Uso del plan, purga de eventos, huérfanos, purga de contadores, `npm audit --omit=dev` |
 | Con cada migración | `npx supabase db advisors --remote --type security`, pruebas de integración en desarrollo |
 | Trimestral | Superadmins y accesos a proveedores; **ensayo de restauración** |
 

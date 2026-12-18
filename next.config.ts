@@ -1,11 +1,19 @@
 import type { NextConfig } from "next";
+import { buildCsp } from "./src/lib/security/csp";
+
+const csp = (frameAncestors: "'none'" | "'self'") =>
+  buildCsp({
+    supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    isDev: process.env.NODE_ENV === "development",
+    frameAncestors,
+  });
 
 /**
  * Cabeceras de seguridad base (docs/architecture/security-model.md §9).
- * La Content-Security-Policy completa se agregará cuando se integre Supabase,
- * porque depende del dominio del proyecto y de los requisitos de scripts de Next.
+ * HSTS se agregará cuando el dominio definitivo funcione con HTTPS.
  */
 const securityHeaders = [
+  { key: "Content-Security-Policy", value: csp("'none'") },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Frame-Options", value: "DENY" },
@@ -40,7 +48,7 @@ const nextConfig: NextConfig = {
         source: "/preview/:path*",
         headers: [
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
-          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+          { key: "Content-Security-Policy", value: csp("'self'") },
         ],
       },
       // Enlaces personales: el token no debe filtrarse por Referer (ADR-012).

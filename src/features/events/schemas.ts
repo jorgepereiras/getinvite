@@ -123,6 +123,11 @@ export const statusActionSchema = z.object({
   action: z.enum(["publish", "pause", "resume", "archive"]),
 });
 
+export const deleteEventSchema = z.object({
+  eventId: eventIdSchema,
+  confirmName: z.string().max(200),
+});
+
 export const selectTemplateSchema = z.object({
   eventId: eventIdSchema,
   templateId: z.enum(["romantic", "elegant", "celebration"], { error: "Elige un diseño." }),

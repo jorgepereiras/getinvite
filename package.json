@@ -19,6 +19,7 @@
     "test:integration": "vitest run --project integration",
     "test:e2e": "playwright test",
     "storage:orphans": "node --env-file=.env.local scripts/storage-orphans.mjs",
+    "events:purge": "node --env-file=.env.local scripts/events-purge.mjs",
     "admin:grant": "node --env-file=.env.local scripts/admin-grant.mjs"
   },
   "dependencies": {

@@ -27,7 +27,7 @@ async function OrganizationHome({ params, searchParams }: Pick<PageProps<"/app/[
   const { orgId } = await params;
   const access = await requireOrganizationAccess(orgId);
   const [profile, events] = await Promise.all([getMyProfile(), listOrganizationEvents(access.id)]);
-  const { password } = await searchParams;
+  const { password, event: eventNotice } = await searchParams;
   const firstName = profile.fullName.split(" ")[0] ?? profile.fullName;
   // ADR-032: los eventos los crea el equipo de getinvite (superadmin en modo soporte).
   const canCreate = access.supportMode === true;
@@ -38,6 +38,7 @@ async function OrganizationHome({ params, searchParams }: Pick<PageProps<"/app/[
   return (
     <>
       {password === "updated" ? <InlineAlert tone="success" title="Tu contraseña se actualizó." /> : null}
+      {eventNotice === "deleted" ? <InlineAlert tone="success" title="El evento se eliminó." /> : null}
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-2">
           <p className="text-label font-semibold tracking-[0.06em] text-ink-muted uppercase">{access.name}</p>

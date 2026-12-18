@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/validation";
 
 /**
  * Variables de entorno PÚBLICAS (isomórfico: servidor y navegador).

@@ -8,7 +8,7 @@
 
 | Decisión | Recomendación |
 |---|---|
-| Proyecto de Supabase | **Uno nuevo para producción.** "Invitaciones Project" (`qbliozjiavyhysosqetx`) es el de desarrollo: las pruebas crean y borran usuarios en él. El CLI lo muestra como "production", pero se usa para desarrollo |
+| Proyecto de Supabase | **Decidido (2026-12-18): el mismo de desarrollo**, "Invitaciones Project" (`qbliozjiavyhysosqetx`). Implicaciones en ADR-034 y §2 |
 | Plan de Supabase | **Pro** al tener clientes: Free se pausa tras 7 días de poca actividad y no incluye respaldos automáticos |
 | Dominio | Definirlo antes de enviar invitaciones: los enlaces y QR ya enviados lo llevan escrito |
 | Correo | SMTP propio (AP-02): recuperar la contraseña depende de él |
@@ -17,13 +17,17 @@ Resolver además los pendientes de `docs/security/policies.md` §1.
 
 ## 2. Supabase de producción
 
-1. Crear el proyecto (PostgreSQL 17, región cercana a México). Guardar la contraseña en el gestor.
-2. Aplicar el esquema **indicando el ref**, sin cambiar el proyecto enlazado:
+Es el mismo proyecto que se ha usado en desarrollo (ADR-034): el esquema ya está aplicado. **Antes del primer cliente real:**
+
+1. Proteger los datos de las pruebas, que crean y borran usuarios:
+   - quitar `INTEGRATION_ALLOWED_PROJECT_REF` de `.env.local`: sin ella, integración se omite y E2E se niega a empezar;
+   - preparar las pruebas con Supabase local (Docker). **Pendiente:** hoy solo se ejecutan contra la nube.
+2. Comprobar que no queden usuarios `@example.test` ni eventos de prueba, y revisar los asesores:
    ```bash
-   npx supabase db push --remote=<ref-prod> --dry-run   # revisar: 20 migraciones la primera vez
-   npx supabase db push --remote=<ref-prod>             # con autorización
-   npx supabase db advisors --remote=<ref-prod> --type security
+   npx supabase migration list --remote=qbliozjiavyhysosqetx
+   npx supabase db advisors --remote=qbliozjiavyhysosqetx --type security
    ```
+   Desde entonces, cada migración: probarla en local, hacer un respaldo, `--dry-run` y autorización.
 3. Configurar Auth **en el panel**:
 
    | Ajuste | Valor |
@@ -44,9 +48,9 @@ Resolver además los pendientes de `docs/security/policies.md` §1.
 | Variable | Valor en producción |
 |---|---|
 | `NEXT_PUBLIC_SITE_URL` | `https://<dominio>`. Si falta, la app usa `http://localhost:3000` **sin avisar** y los QR salen mal |
-| `NEXT_PUBLIC_SUPABASE_URL` | URL del proyecto de producción |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` de producción |
-| `SUPABASE_SECRET_KEY` | `sb_secret_…` de producción |
+| `NEXT_PUBLIC_SUPABASE_URL` | URL del proyecto |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` |
+| `SUPABASE_SECRET_KEY` | `sb_secret_…`: crear una exclusiva para el hosting, distinta de la de `.env.local` |
 | `IP_HASH_SECRET` | Nuevo, 32 caracteres o más |
 | `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` | Nuevo, 32 bytes en base64 |
 
@@ -76,24 +80,22 @@ Según su documentación (consultada el 2026-12-18): admite Next.js, Node 18/20/
 
 ## 5. Publicar
 
-**Antes** (en desarrollo): `npm run check`, `npm run test:integration` y `npm run test:e2e` en verde. No ejecutar el build durante las E2E: comparten `.next`.
+**Antes:** `npm run check`, `npm run test:integration` y `npm run test:e2e` en verde (nunca contra el proyecto con clientes, §2). No ejecutar el build durante las E2E: comparten `.next`. Ejecutar las E2E **contra el build de producción** (`npm run build`, `npm run start` y, en otra terminal, `npm run test:e2e`, que reutiliza el puerto 3000): `npm run dev` no muestra errores como el de las demos estáticas corregido en C-6.
 
 1. Respaldo de producción (`backups.md`), salvo en el primer despliegue.
 2. Migraciones, siempre **antes** que el código y compatibles con la versión publicada.
 3. Desplegar y revisar el log de compilación.
-4. Primer superadmin: crear su usuario en el panel de Supabase (Authentication → Users, correo confirmado) y asignar el rol. El script lee `.env.local`, que apunta a desarrollo, así que se usa un archivo aparte (ignorado por Git), que se borra al terminar:
+4. Primer superadmin: crear su usuario en el panel de Supabase (Authentication → Users, correo confirmado) y asignar el rol:
    ```bash
-   node --env-file=.env.production.local scripts/admin-grant.mjs correo@dominio
+   npm run admin:grant -- correo@dominio
    ```
-   Comprobar que el mensaje muestra el ref de **producción**. Luego activar la verificación en dos pasos en `/admin/mfa`.
-
-   > `next build` y `next start` también leen `.env.production.local`: no compilar en ese equipo mientras el archivo exista.
+   Comprobar que el mensaje muestra el ref correcto. Luego activar la verificación en dos pasos en `/admin/mfa`.
 
 ## 6. Verificar
 
 ```bash
 D=https://<dominio>
-curl -sI $D/login                 # 200 con X-Frame-Options, Referrer-Policy y X-Content-Type-Options
+curl -sI $D/login                 # 200 con Content-Security-Policy, X-Frame-Options, Referrer-Policy y X-Content-Type-Options
 curl -sI $D/app                   # 307 a /login?next=%2Fapp
 curl -sI $D/dev/supabase          # 404
 curl -sI $D/i/abcdefghijklmnopqrstuvwx | grep -i referrer   # no-referrer
@@ -125,7 +127,7 @@ Comprobaciones del hosting (ADR-025):
 ## 8. Operación
 
 - Vigilar `/login` y una invitación de prueba (buscando su título) con un monitor externo. Las visitas no garantizan evitar la pausa del plan Free.
-- Límites y limpieza: `storage-maintenance.md`. Incidentes: `docs/security/incident-response.md`.
+- Purga mensual de eventos: `docs/security/policies.md` §5. Límites y limpieza: `storage-maintenance.md`. Incidentes: `docs/security/incident-response.md`.
 
 ## Fuentes
 

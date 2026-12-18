@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/validation";
 
 /**
  * Forma de una confirmación (F-11). Mismo contrato que

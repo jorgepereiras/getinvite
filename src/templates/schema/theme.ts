@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/validation";
 import { type FontPairing, type Palette, type TemplateManifest } from "../registry";
 import { hexColor } from "./text";
 

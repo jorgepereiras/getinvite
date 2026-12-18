@@ -10,7 +10,7 @@
 | Listar eventos (activos y archivados) | Editor de invitación (F-06/F-07): secciones, tema, fotos |
 | Crear evento con asistente guiado de 3 pasos (tipo → datos → diseño) | Panel del operador para habilitar eventos (F-03) |
 | Editar: nombre, descripción interna, fecha, hora, zona horaria, enlace (solo en borrador) | Invitación pública (`/e/{slug}`), invitados, RSVP |
-| Ubicaciones (alta, edición y baja; máximo 5) | Eliminación lógica desde la interfaz (la RPC `soft_delete_event` ya existe) |
+| Ubicaciones (alta, edición y baja; máximo 5) | Eliminación lógica desde la interfaz (agregada en C-6: `deleteEvent` → RPC `soft_delete_event`) |
 | Fecha límite de confirmación | |
 | Estados: publicar, pausar, reanudar, archivar (owner) | |
 | Vista general con lista de verificación para publicar | |

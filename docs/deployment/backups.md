@@ -24,7 +24,7 @@ npx supabase db dump --remote=<ref> --data-only --use-copy -f "$DIR/data.sql"
 
 - `data.sql` contiene **datos personales, bancarios y hashes de contraseñas**: guardarlo cifrado, con acceso mínimo y fuera del repositorio y de carpetas compartidas.
 - Comprobar que los tres archivos no están vacíos.
-- Frecuencia propuesta: diaria con eventos activos, siempre antes de una migración. Conservar 30 días (decisión pendiente).
+- Frecuencia propuesta: diaria con eventos activos, siempre antes de una migración. Conservar 30 días (decisión del 2026-12-18).
 
 ## 3. Restauración en un proyecto nuevo
 

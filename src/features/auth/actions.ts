@@ -145,8 +145,9 @@ export async function updatePassword(_prev: FormState, formData: FormData): Prom
 
   // Con contraseña temporal, el enrutador del cliente guardó la redirección
   // /app → esta página; se va directo a la organización (ruta no visitada) y
-  // se invalida la caché del enrutador.
-  revalidatePath("/", "layout");
+  // se invalida la caché del enrutador. Solo /app: con "/" se invalidarían también
+  // las demos estáticas (/plantillas/*), que no se regeneran y responderían 500.
+  revalidatePath("/app", "layout");
   const organizationId = await resolveDefaultOrganizationId().catch(() => null);
   redirect(organizationId ? `/app/${organizationId}?password=updated` : `${ROUTES.app}?password=updated`);
 }

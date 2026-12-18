@@ -187,6 +187,7 @@
 - **Descartadas:** VPS como primera opción (más operación); Vercel (Hobby no permite uso comercial); exportación estática (`output: 'export'` no soporta Server Actions ni rutas dinámicas).
 
 ### ADR-026 · Desarrollo contra proyecto Supabase en la nube
+- **Estado:** la separación en dos proyectos fue reemplazada por ADR-034.
 - **Contexto:** AP-04 = proyecto en la nube (Docker no disponible). Supabase Free permite 2 proyectos activos.
 - **Decisión:**
   - Proyecto **`invitaciones-dev`** (desarrollo y pruebas) y proyecto **`invitaciones-prod`** (producción). No hay *staging*; las validaciones previas a producción se hacen en `dev`.
@@ -268,6 +269,15 @@
 - **Descartadas:** bloqueo optimista con versión por grupo (peor experiencia para familias que confirman casi a la vez); captcha (AP-03); guardar acompañantes como diferencias (más complejo y propenso a errores).
 - **Consecuencias:** cada envío distinto crea un registro de historial; un reintento idéntico no. Detalle: `rsvp.md`.
 
+### ADR-034 · Un solo proyecto de Supabase para desarrollo y producción
+- **Decisión (2026-12-18, del negocio):** producción usa el proyecto actual, "Invitaciones Project". Reemplaza la separación de ADR-026.
+- **Consecuencias:**
+  - no hay dónde ensayar una migración antes de aplicarla a los datos de clientes, salvo Supabase local con Docker;
+  - las pruebas de integración y E2E crean y borran usuarios: desde el primer cliente real no deben ejecutarse contra este proyecto;
+  - `npm run dev` y los scripts de `scripts/` actúan sobre datos reales.
+- **Mitigación:** retirar `INTEGRATION_ALLOWED_PROJECT_REF` antes del primer cliente y pasar las pruebas a Supabase local; respaldo antes de cada migración. Pasos: `docs/deployment/production.md` §2.
+- **Reversible:** separar después exige crear el proyecto nuevo para *desarrollo*, sin mover a los clientes.
+
 ---
 
 ## Evaluación de dependencias
@@ -303,6 +313,6 @@ Prisma, Drizzle, react-hook-form, shadcn/ui/Radix, date-fns/luxon, libphonenumbe
 | **AP-05** | Servicio **gestionado** de aplicaciones Node.js de Hostinger (no VPS). | ADR-025: lista de verificación previa; plan B = VPS. |
 | **AP-02** | Proveedor de correo con plan gratuito (p. ej. Resend) como **SMTP de Supabase Auth** y para **invitaciones de miembros** vía API HTTP (`fetch`, sin SDK). | Requiere dominio propio verificado (SPF/DKIM). Variables `EMAIL_API_KEY`, `EMAIL_FROM`. |
 | **AP-03** | Sin captcha en el MVP: honeypot + rate limiting. Turnstile solo si se observa abuso (nuevo ADR). | Sin variables de captcha. |
-| **AP-04** | Desarrollo contra un **proyecto Supabase Free en la nube** (sin Docker). | ADR-026: 2 proyectos = desarrollo + producción; sin *staging*. |
+| **AP-04** | Desarrollo contra un **proyecto Supabase Free en la nube** (sin Docker). | ADR-034: un solo proyecto (antes, ADR-026: dos); sin *staging*. |
 
 No hay decisiones de arquitectura pendientes.

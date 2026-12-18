@@ -8,6 +8,7 @@ import { type FormState, fail, ok } from "@/lib/errors/action-result";
 import { toActionError } from "@/lib/errors/to-action-error";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getEventAccess, canEditEvent, type EventAccess } from "./data/queries";
+import { confirmsEventName } from "./domain/confirm-name";
 import { joinLocal } from "./domain/datetime";
 import { slugSuggestions, SLUG_PATTERN } from "./domain/slug";
 import {
@@ -19,6 +20,7 @@ import {
 import {
   createEventSchema,
   createLocationSchema,
+  deleteEventSchema,
   deleteLocationSchema,
   selectTemplateSchema,
   statusActionSchema,
@@ -268,6 +270,45 @@ export async function changeEventStatus(
     archive: "El evento se archivó.",
   } as const;
   return ok(undefined, messages[action]);
+}
+
+// ---------------------------------------------------------------------------
+// Eliminar (S-09, RN-16)
+// ---------------------------------------------------------------------------
+/**
+ * Eliminación lógica: la invitación deja de existir de inmediato y los datos se
+ * borran a los 30 días (`npm run events:purge`). Admite eventos archivados, por
+ * eso no usa `editableEvent`. La base vuelve a exigir el rol owner.
+ */
+export async function deleteEvent(
+  organizationId: string,
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const parsed = deleteEventSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return validationError(parsed.error);
+
+  try {
+    const access = await getEventAccess(organizationId, parsed.data.eventId);
+    if (!access) return fail("NOT_FOUND", "No encontramos ese evento.");
+    if (!hasRole(access.organization, ["owner"])) {
+      return fail("FORBIDDEN", "Solo el propietario puede eliminar el evento.");
+    }
+    if (!confirmsEventName(parsed.data.confirmName, access.event.name)) {
+      return fail("VALIDATION", "El nombre no coincide.", {
+        confirmName: ["El nombre no coincide con el del evento."],
+      });
+    }
+
+    const supabase = await createSupabaseServerClient();
+    const { error } = await supabase.rpc("soft_delete_event", { p_event_id: access.event.id });
+    if (error) return toActionError(error);
+  } catch (error) {
+    return toActionError(error);
+  }
+
+  revalidateEvent(organizationId);
+  redirect(`/app/${organizationId}?event=deleted`);
 }
 
 // ---------------------------------------------------------------------------

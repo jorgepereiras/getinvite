@@ -7,11 +7,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   changeEventStatus,
   createLocation,
+  deleteEvent,
   deleteLocation,
   updateEventGeneral,
   updateLocation,
   updateRsvpDeadline,
 } from "@/features/events/actions";
+import { DeleteEventAction } from "@/features/events/components/delete-event";
 import { EventGeneralForm, RsvpDeadlineForm } from "@/features/events/components/event-forms";
 import { LocationsManager } from "@/features/events/components/locations-manager";
 import { ArchiveEventAction, PublicationActions } from "@/features/events/components/status-actions";
@@ -47,11 +49,18 @@ async function EventSettings({ params }: Pick<PageProps<"/app/[orgId]/events/[ev
   const allTimezones = Intl.supportedValuesOf("timeZone").filter((zone) => !suggested.has(zone));
   const base = `/app/${orgIdVerified}/events/${detail.id}`;
 
+  const deleteAction = (
+    <DeleteEventAction action={deleteEvent.bind(null, orgIdVerified)} eventId={detail.id} eventName={detail.name} />
+  );
+
   if (!editable) {
     return (
-      <InlineAlert tone="info" title="Este evento está archivado">
-        Sus ajustes ya no se pueden modificar.
-      </InlineAlert>
+      <div className="flex flex-col gap-6">
+        <InlineAlert tone="info" title="Este evento está archivado">
+          Sus ajustes ya no se pueden modificar.
+        </InlineAlert>
+        {isOwner ? <DangerZone>{deleteAction}</DangerZone> : null}
+      </div>
     );
   }
 
@@ -124,16 +133,25 @@ async function EventSettings({ params }: Pick<PageProps<"/app/[orgId]/events/[ev
       </Section>
 
       {isOwner ? (
-        <Section id="zona-de-riesgo" title="Zona de riesgo" description="Acciones que no se pueden deshacer." danger>
+        <DangerZone>
           <ArchiveEventAction
             action={changeEventStatus.bind(null, orgIdVerified)}
             eventId={detail.id}
             version={detail.version}
             eventName={detail.name}
           />
-        </Section>
+          {deleteAction}
+        </DangerZone>
       ) : null}
     </div>
+  );
+}
+
+function DangerZone({ children }: { children: ReactNode }) {
+  return (
+    <Section id="zona-de-riesgo" title="Zona de riesgo" description="Acciones que no se pueden deshacer." danger>
+      {children}
+    </Section>
   );
 }
 

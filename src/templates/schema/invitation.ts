@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/validation";
 import { defaultTemplateFor, getTemplate, type EventType, type TemplateManifest } from "../registry";
 import {
   isSectionType,

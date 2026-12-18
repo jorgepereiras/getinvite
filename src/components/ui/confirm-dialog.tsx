@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, type SyntheticEvent, useRef } from "react";
+import { type ReactNode, type SyntheticEvent, useLayoutEffect, useRef } from "react";
 import { Button, type ButtonVariant } from "./button";
 
 /** Cierra el <dialog> que contiene al elemento del evento (botón Cancelar, envío del formulario). */
@@ -27,6 +27,13 @@ export function ConfirmDialog({
   children: ReactNode;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+
+  // Next conserva oculta la página anterior al navegar (Activity). Un modal que
+  // siguiera abierto ahí dejaría inerte la página nueva: se cierra al ocultarse.
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    return () => dialog?.close();
+  }, []);
 
   return (
     <>

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/validation";
 
 /**
  * Primitivas de texto seguras para configuraciones de invitación.
