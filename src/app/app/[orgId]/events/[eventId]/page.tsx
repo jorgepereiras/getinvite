@@ -44,8 +44,8 @@ async function EventOverview({ params }: Pick<PageProps<"/app/[orgId]/events/[ev
   });
   const fixLinks: Record<PublishRequirement, string | null> = {
     template: `${base}/template`,
-    location: `${base}/settings#ubicaciones`,
-    rsvp_deadline: `${base}/settings#confirmaciones`,
+    location: `${base}/editor?parte=location`,
+    rsvp_deadline: `${base}/editor?ajuste=confirmaciones`,
     enablement: null,
   };
   const done = checklist.filter((item) => item.done).length;
@@ -112,7 +112,7 @@ async function EventOverview({ params }: Pick<PageProps<"/app/[orgId]/events/[ev
             <p className="text-body-sm text-ink-muted">
               Aún no hay ubicaciones.{" "}
               {editable ? (
-                <Link href={`${base}/settings#ubicaciones`} className="font-semibold text-primary underline-offset-4 hover:underline">
+                <Link href={`${base}/editor?parte=location`} className="font-semibold text-primary underline-offset-4 hover:underline">
                   Agregar ubicación
                 </Link>
               ) : null}

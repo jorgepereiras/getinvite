@@ -155,7 +155,7 @@ Al integrar un servicio externo (video, Instagram, almacenamiento del álbum) ha
 - Datos personales de invitados: nombres, teléfono, restricciones alimentarias, mensajes. Solo visibles para miembros del evento.
 - Logs sin tokens, teléfonos, nombres ni cuerpos de formularios; IPs solo como HMAC.
 - El operador no accede a invitados (ADR-023).
-- Eliminación lógica de eventos desde Ajustes (owner, escribiendo el nombre) y purga a 30 días con `npm run events:purge` (S-09). Retención de 12 meses tras el evento: `docs/security/policies.md` §5.
+- Eliminación lógica de eventos desde Administrar (owner, escribiendo el nombre) y purga a 30 días con `npm run events:purge` (S-09). Retención de 12 meses tras el evento: `docs/security/policies.md` §5.
 
 ## 12. Pruebas de seguridad previstas
 

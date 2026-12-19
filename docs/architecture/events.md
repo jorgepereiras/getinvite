@@ -25,7 +25,7 @@
 | `/app/{orgId}/events/new` | Asistente (pasos 1 y 2) | Owner/editor (viewer → 404) |
 | `/app/{orgId}/events/{eventId}` | Resumen: detalles, ubicaciones, próximos pasos, publicación | Miembro (viewer sin acciones) |
 | `/app/{orgId}/events/{eventId}/template` | Diseño (paso 3 con `?onboarding=1`) | Owner/editor |
-| `/app/{orgId}/events/{eventId}/settings` | Ajustes: General, Diseño, Ubicaciones, Confirmaciones, Publicación, Zona de riesgo (owner) | Owner/editor |
+| `/app/{orgId}/events/{eventId}/settings` | Administrar: archivar y eliminar (owner). Los demás ajustes están en el editor (ADR-036) | Owner/editor |
 
 ## 3. Flujo de creación guiada
 

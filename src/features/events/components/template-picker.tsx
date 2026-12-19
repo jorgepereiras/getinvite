@@ -20,7 +20,7 @@ export function TemplatePicker({
   eventId: string;
   templates: TemplateManifest[];
   currentId: string | null;
-  next: "overview" | "settings";
+  next: "overview" | "editor";
   submitLabel: string;
 }) {
   const { state, formAction, pending } = useFormAction(action);

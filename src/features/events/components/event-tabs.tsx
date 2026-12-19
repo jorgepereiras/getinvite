@@ -6,15 +6,17 @@ import { cn } from "@/lib/utils/cn";
 
 /**
  * Pestañas del evento (EventNav): Resumen, Invitados y Confirmaciones (también
- * viewer), Invitación y Ajustes (owner/editor).
+ * viewer), Invitación (owner/editor; abre el editor) y Administrar (owner).
  */
 export function EventTabs({
   baseHref,
-  showSettings,
+  showEditor,
+  showManage,
   previewHref,
 }: {
   baseHref: string;
-  showSettings: boolean;
+  showEditor: boolean;
+  showManage: boolean;
   previewHref: string;
 }) {
   const pathname = usePathname();
@@ -22,11 +24,11 @@ export function EventTabs({
     { href: baseHref, label: "Resumen", active: pathname === baseHref },
     { href: `${baseHref}/guests`, label: "Invitados", active: pathname.startsWith(`${baseHref}/guests`) },
     { href: `${baseHref}/responses`, label: "Confirmaciones", active: pathname.startsWith(`${baseHref}/responses`) },
-    ...(showSettings
-      ? [
-          { href: `${baseHref}/editor`, label: "Invitación", active: pathname.startsWith(`${baseHref}/editor`) },
-          { href: `${baseHref}/settings`, label: "Ajustes", active: pathname.startsWith(`${baseHref}/settings`) },
-        ]
+    ...(showEditor
+      ? [{ href: `${baseHref}/editor`, label: "Invitación", active: pathname.startsWith(`${baseHref}/editor`) }]
+      : []),
+    ...(showManage
+      ? [{ href: `${baseHref}/settings`, label: "Administrar", active: pathname.startsWith(`${baseHref}/settings`) }]
       : []),
   ];
 

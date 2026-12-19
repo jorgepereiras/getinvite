@@ -50,7 +50,7 @@ getinvite
         │   ├── P-14 Respuestas (actividad) ............ /…/[eventId]/responses
         │   └── P-14b Por revisar (confirmación abierta)  /…/[eventId]/responses?tab=review
         └── Ajustes
-            └── P-15 Ajustes del evento ................ /…/[eventId]/settings
+            └── P-15 Administrar el evento ............. /…/[eventId]/settings
                  (General · Confirmaciones · WhatsApp · Publicación · Zona de riesgo)
 
 Panel interno
@@ -73,7 +73,7 @@ Panel interno
 | **Invitación** | palette | Editor, plantillas, fotos, vista previa | todos (viewer: solo vista previa) |
 | **Invitados** | users | Grupos, enlaces, WhatsApp, QR, importación | todos (viewer: solo lectura) |
 | **Confirmaciones** | heart | Actividad de respuestas, mensajes, por revisar | todos (viewer: solo lectura) |
-| **Ajustes** | settings | Configuración y ciclo de vida | owner, editor (viewer: oculto) |
+| **Administrar** | settings | Archivar y eliminar; lo demás está en el editor | owner |
 
 ### 3.3 Visibilidad de acciones por rol
 | Acción | owner | editor | viewer |

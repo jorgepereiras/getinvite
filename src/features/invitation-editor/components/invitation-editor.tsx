@@ -1,32 +1,41 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
-import { Badge } from "@/components/ui/badge";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { closeParentDialog, ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { LocationsManager } from "@/features/events/components/locations-manager";
+import { formatLocal } from "@/features/events/domain/datetime";
 import { type ActionResult, type FormState } from "@/lib/errors/action-result";
 import { cn } from "@/lib/utils/cn";
-import { getTemplate, sectionMediaLimits, type TemplateManifest } from "@/templates/registry";
+import { defaultTemplateFor, getTemplate, sectionMediaLimits, type TemplateManifest, templatesFor } from "@/templates/registry";
 import { MEDIA_SLOTS } from "@/templates/schema/media";
-import { parseSectionConfig, SECTION_LABELS, type SectionType } from "@/templates/schema/sections";
-import { type ThemeConfig, themeConfigSchema } from "@/templates/schema/theme";
+import { type SectionType } from "@/templates/schema/sections";
+import { themeConfigSchema } from "@/templates/schema/theme";
 import type { EditorData } from "../data";
+import { bySortOrder, type Draft, type DraftSection, isFixedSection, moveSection } from "../domain/draft";
+import { SECTION_HELP, sectionLabel, summarizeSection } from "../domain/section-guide";
+import { type EditorView, parseView, viewQuery } from "../domain/view";
+import { ContentPanel } from "./content-panel";
 import { DesignPanel } from "./design-panel";
-import { SmallButton, Toggle } from "./fields";
+import { EditorIcon, GLYPH, SETTING_GLYPH } from "./editor-icons";
+import { BackButton, PanelHeading } from "./fields";
 import { GiftEditors, ScheduleEditor } from "./list-editors";
 import { type MediaActions, MediaPanel } from "./media-panel";
 import { PreviewFrame } from "./preview-frame";
-import { type Config, SectionInspector } from "./section-inspector";
+import { type PublishBlocker, PublishButton } from "./publish-button";
+import { SectionInspector } from "./section-inspector";
 import { SectionMediaPanel } from "./section-media-panel";
-import { useUnsavedGuard } from "./use-unsaved-guard";
+import { SettingsPanel, type SettingsProps } from "./settings-panel";
+import { useDraft } from "./use-draft";
+import { confirmLeaveForm, useUnsavedGuard } from "./use-unsaved-guard";
 
 type FormAction = (prev: FormState, formData: FormData) => Promise<FormState>;
 
 export type EditorActions = {
   save: (input: unknown) => Promise<ActionResult<{ version: number }>>;
+  setTemplate: (input: unknown) => Promise<ActionResult<{ version: number }>>;
   publish: (eventId: string) => Promise<ActionResult<{ publishedAt: string }>>;
   media: MediaActions;
   schedule: { save: FormAction; remove: FormAction };
@@ -34,77 +43,89 @@ export type EditorActions = {
   locations: { create: FormAction; update: FormAction; remove: FormAction };
 };
 
-type DraftSection = { id: string; type: SectionType; isVisible: boolean; sortOrder: number; config: Config };
+const MODES = [
+  { mode: "content", label: "Contenido", icon: GLYPH.content, view: { mode: "content", section: null } },
+  { mode: "design", label: "Diseño", icon: GLYPH.design, view: { mode: "design" } },
+  { mode: "settings", label: "Ajustes", icon: GLYPH.settings, view: { mode: "settings", setting: null } },
+] as const satisfies { mode: EditorView["mode"]; label: string; icon: string; view: EditorView }[];
 
-function serialize(sections: DraftSection[], theme: ThemeConfig) {
-  return JSON.stringify({ sections, theme });
+function draftFrom(data: EditorData): Draft {
+  const theme = themeConfigSchema.safeParse(data.theme ?? {});
+  return {
+    templateId: data.access.event.templateId ?? defaultTemplateFor(data.access.event.type).id,
+    theme: theme.success ? theme.data : themeConfigSchema.parse({}),
+    sections: data.sections.map((section) => ({
+      id: section.id,
+      type: section.type,
+      isVisible: section.isVisible,
+      sortOrder: section.sortOrder,
+      config: (section.config && typeof section.config === "object" ? section.config : {}) as Record<string, unknown>,
+    })),
+  };
 }
 
 /**
- * P-09 Editor de invitación (ADR-029). Configuración estructurada + componentes
- * predefinidos del motor: no es un lienzo libre. Guarda en BORRADOR; los invitados
- * solo ven los cambios al publicar.
+ * P-09 Editor de invitación (ADR-029, ADR-036), a pantalla completa.
+ * Contenido (qué dice), Diseño (cómo se ve) y Ajustes (datos y reglas del evento).
+ * Lo escrito se guarda solo en el BORRADOR; los invitados lo ven al publicar.
  */
 export function InvitationEditor({
   data,
   actions,
+  settings,
+  eventHref,
   previewSrc,
+  fontClassName,
 }: {
   data: EditorData;
   actions: EditorActions;
+  settings: SettingsProps;
+  eventHref: string;
   previewSrc: string;
+  /** Variables de las fuentes de todos los estilos del tipo de evento. */
+  fontClassName: string;
 }) {
   const router = useRouter();
-  const template = getTemplate(data.access.event.templateId);
-  const eventId = data.access.event.id;
+  const { event } = data.access;
+  const view = parseView(useSearchParams());
+  const openType = view.mode === "content" ? view.section : null;
 
-  const initialSections = useMemo<DraftSection[]>(
-    () =>
-      data.sections.map((section) => ({
-        id: section.id,
-        type: section.type,
-        isVisible: section.isVisible,
-        sortOrder: section.sortOrder,
-        config: (section.config && typeof section.config === "object" ? section.config : {}) as Config,
-      })),
-    // Solo al montar: las ediciones locales no se pisan con datos del servidor.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  );
-  const initialTheme = useMemo(() => {
-    const parsed = themeConfigSchema.safeParse(data.theme ?? {});
-    return parsed.success ? parsed.data : themeConfigSchema.parse({});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const server = useMemo(() => draftFrom(data), [data]);
+  const { draft, version, errors, dirty, saving, problem, canUndo, change, undo, flush, reload, acceptVersion } = useDraft({
+    server,
+    serverVersion: data.version,
+    eventId: event.id,
+    save: actions.save,
+    setTemplate: actions.setTemplate,
+  });
+  const template = getTemplate(draft.templateId) ?? defaultTemplateFor(event.type);
 
-  const [sections, setSections] = useState(initialSections);
-  const [theme, setTheme] = useState<ThemeConfig>(initialTheme);
-  const [baseline, setBaseline] = useState(() => serialize(initialSections, initialTheme));
-  const [version, setVersion] = useState(data.version);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [tab, setTab] = useState<"sections" | "design">("sections");
-  const [mobileView, setMobileView] = useState<"edit" | "preview">("edit");
-  const [status, setStatus] = useState<{ tone: "success" | "danger" | "info"; text: string } | null>(null);
-  const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
-  const [saving, startSaving] = useTransition();
-  const [publishing, startPublishing] = useTransition();
+  const [seeing, setSeeing] = useState(false);
+  const [notice, setNotice] = useState<{ tone: "success" | "danger"; text: string } | null>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  useUnsavedGuard({ dirty, flush, container: panelRef });
 
-  const ordered = useMemo(() => [...sections].sort((a, b) => a.sortOrder - b.sortOrder), [sections]);
-  const dirty = serialize(sections, theme) !== baseline;
-  useUnsavedGuard(dirty);
+  const go = (next: EditorView) => {
+    if (!confirmLeaveForm(panelRef.current)) return;
+    setSeeing(false);
+    setNotice(null);
+    void flush();
+    const query = viewQuery(next);
+    if (query !== window.location.search) window.history.pushState(null, "", window.location.pathname + query);
+  };
+  const openSection = (section: SectionType) => go({ mode: "content", section });
 
-  // Validación en vivo con los mismos esquemas que el servidor y el renderizador.
-  const sectionErrors = useMemo(() => {
-    const errors: Record<string, string> = {};
-    for (const section of sections) {
-      const result = parseSectionConfig(section.type, 1, section.config);
-      if (!result.ok) errors[section.id] = result.reason;
-    }
-    return errors;
-  }, [sections]);
-  const hasErrors = Object.keys(sectionErrors).length > 0;
+  // Al cambiar de vista, el panel empieza arriba y recibe el foco (lectores de pantalla).
+  const viewKey = viewQuery(view);
+  const shownView = useRef(viewKey);
+  useEffect(() => {
+    if (shownView.current === viewKey) return;
+    shownView.current = viewKey;
+    panelRef.current?.scrollTo({ top: 0 });
+    panelRef.current?.focus({ preventScroll: true });
+  }, [viewKey]);
 
-  // Las fotos se guardan al momento (fuera del borrador local): salen de los datos del servidor.
+  // Las fotos se guardan al momento, fuera del borrador: salen de los datos del servidor.
   const sectionMedia = useMemo(() => {
     const byId = new Map(data.media.map((item) => [item.id, item]));
     return new Map(
@@ -121,213 +142,309 @@ export function InvitationEditor({
     const base = (data.previewPayload ?? {}) as Record<string, unknown> & { event?: Record<string, unknown> };
     return {
       ...base,
-      event: { ...(base.event ?? {}), theme },
-      sections: sections.map((section) => ({ ...section, schemaVersion: 1, media: sectionMedia.get(section.id) })),
+      event: { ...(base.event ?? {}), templateId: draft.templateId, theme: draft.theme },
+      sections: draft.sections.map((section) => ({ ...section, schemaVersion: 1, media: sectionMedia.get(section.id) })),
     };
-  }, [data.previewPayload, sections, sectionMedia, theme]);
+  }, [data.previewPayload, draft, sectionMedia]);
 
-  const updateSection = (id: string, patch: Partial<DraftSection>) =>
-    setSections((current) => current.map((section) => (section.id === id ? { ...section, ...patch } : section)));
-
-  const move = (id: string, direction: -1 | 1) => {
-    const middle = ordered.filter((s) => s.type !== "hero" && s.type !== "footer");
-    const index = middle.findIndex((s) => s.id === id);
-    const target = middle[index + direction];
-    const source = middle[index];
-    if (!source || !target) return;
-    setSections((current) =>
-      current.map((section) =>
-        section.id === source.id
-          ? { ...section, sortOrder: target.sortOrder }
-          : section.id === target.id
-            ? { ...section, sortOrder: source.sortOrder }
-            : section,
-      ),
-    );
+  const labels = {
+    date: formatLocal(event.startsAtLocal),
+    deadline: event.rsvpDeadlineLocal ? (formatLocal(event.rsvpDeadlineLocal).split(" · ")[0] ?? null) : null,
   };
+  const summaries = new Map(draft.sections.map((section) => [section.id, summarizeSection(section, data, labels)]));
 
-  function save() {
-    if (hasErrors) {
-      setStatus({ tone: "danger", text: "Corrige las secciones marcadas antes de guardar." });
+  const ordered = bySortOrder(draft.sections);
+  const selected = draft.sections.find((section) => section.type === openType) ?? null;
+  const updateSection = (id: string, patch: Partial<DraftSection>, key = `${id}:${Object.keys(patch).join()}`) =>
+    change(key, (current) => ({
+      ...current,
+      sections: current.sections.map((section) => (section.id === id ? { ...section, ...patch } : section)),
+    }));
+
+  // --- Publicar -------------------------------------------------------------
+  const firstTime = event.status === "draft";
+  const pendingPublication = firstTime || dirty || data.publication.hasUnpublishedChanges;
+  const incomplete = ordered.find((section) => errors[section.id]);
+  const blocker = ((): PublishBlocker | null => {
+    if (incomplete) {
+      const name = sectionLabel(incomplete.type, event.type);
+      return {
+        title: "Falta completar un dato",
+        description: `En “${name}” quedó algo a medias. Complétalo o quítalo para publicar.`,
+        actionLabel: `Ir a ${name}`,
+        onAction: () => openSection(incomplete.type),
+      };
+    }
+    if (data.locations.length === 0) {
+      return {
+        title: "Falta el lugar",
+        description: "Tus invitados necesitan saber dónde es. Agrega al menos un lugar para publicar.",
+        actionLabel: "Agregar lugar",
+        onAction: () => openSection("location"),
+      };
+    }
+    if (!event.rsvpDeadline && draft.sections.some((section) => section.type === "rsvp" && section.isVisible)) {
+      return {
+        title: "Falta la fecha límite",
+        description: "Indica hasta cuándo pueden confirmar tus invitados.",
+        actionLabel: "Elegir fecha límite",
+        onAction: () => go({ mode: "settings", setting: "confirmaciones" }),
+      };
+    }
+    return null;
+  })();
+
+  async function publish() {
+    if (!(await flush())) {
+      setNotice({ tone: "danger", text: "No publicamos porque hay cambios sin guardar. Intenta de nuevo." });
       return;
     }
-    startSaving(async () => {
-      const result = await actions.save({
-        eventId,
-        version,
-        theme,
-        sections: sections.map(({ id, type, isVisible, sortOrder, config }) => ({ id, type, isVisible, sortOrder, config })),
-      });
-      if (result.ok) {
-        setVersion(result.data.version);
-        setBaseline(serialize(sections, theme));
-        setServerErrors({});
-        setStatus({ tone: "success", text: result.message ?? "Guardado." });
-        router.refresh();
-      } else {
-        setServerErrors(
-          Object.fromEntries(Object.entries(result.error.fieldErrors ?? {}).map(([key, value]) => [key, value?.[0] ?? ""])),
-        );
-        setStatus({ tone: "danger", text: result.error.message });
-      }
-    });
+    const result = await actions
+      .publish(event.id)
+      .catch((): ActionResult<{ publishedAt: string }> => ({ ok: false, error: { code: "INTERNAL", message: "No pudimos publicar. Revisa tu conexión a internet." } }));
+    setNotice(result.ok ? { tone: "success", text: result.message ?? "Publicado." } : { tone: "danger", text: result.error.message });
+    if (result.ok) router.refresh();
   }
 
-  function publish() {
-    startPublishing(async () => {
-      const result = await actions.publish(eventId);
-      setStatus(result.ok ? { tone: "success", text: result.message ?? "Publicado." } : { tone: "danger", text: result.error.message });
-      if (result.ok) router.refresh();
-    });
-  }
-
-  function discard() {
-    const saved = JSON.parse(baseline) as { sections: DraftSection[]; theme: ThemeConfig };
-    setSections(saved.sections);
-    setTheme(saved.theme);
-    setServerErrors({});
-    setStatus({ tone: "info", text: "Se descartaron los cambios sin guardar." });
-  }
-
-  if (!template) {
-    return (
-      <InlineAlert tone="info" title="Primero elige un diseño para tu invitación." action={<a className="font-semibold text-primary underline" href="template">Elegir diseño</a>} />
-    );
-  }
-
-  const selected = sections.find((section) => section.id === selectedId) ?? null;
-  const isPublished = data.access.event.status === "published" || data.access.event.status === "paused";
+  const status = problem && dirty
+    ? "Sin guardar"
+    : incomplete && !saving
+      ? "Falta completar un dato"
+      : dirty || saving
+        ? "Guardando…"
+        : firstTime
+          ? "Borrador guardado"
+          : data.publication.hasUnpublishedChanges
+            ? "Guardado. Falta publicar"
+            : "Publicada y al día";
+  const settled = !dirty && !saving;
 
   return (
-    <div className="flex flex-col gap-4">
-      {/* Barra de estado y acciones */}
-      <div className="sticky top-14 z-20 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface p-3 shadow-sm lg:top-2">
-        <div className="flex flex-wrap items-center gap-2" aria-live="polite">
-          {dirty ? (
-            <Badge tone="warning" icon={<span aria-hidden="true">●</span>}>Cambios sin guardar</Badge>
-          ) : (
-            <Badge tone="success" icon={<span aria-hidden="true">✓</span>}>Borrador guardado</Badge>
-          )}
-          {isPublished && data.publication.hasUnpublishedChanges && !dirty ? (
-            <Badge tone="info">Hay cambios sin publicar</Badge>
-          ) : null}
-          {isPublished && !data.publication.hasUnpublishedChanges && !dirty ? <Badge tone="neutral">Publicado al día</Badge> : null}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {dirty ? (
-            <ConfirmDialog triggerLabel="Descartar" triggerVariant="ghost" title="¿Descartar los cambios?" description="Se perderán los cambios que no has guardado.">
-              <div className="flex justify-end gap-2">
-                <Button variant="secondary" onClick={closeParentDialog}>Seguir editando</Button>
-                <Button variant="danger" onClick={(event) => { discard(); closeParentDialog(event); }}>Descartar cambios</Button>
-              </div>
-            </ConfirmDialog>
-          ) : null}
-          <Button onClick={save} loading={saving} disabled={!dirty || publishing}>
-            Guardar
-          </Button>
-          <Button
-            variant={isPublished ? "secondary" : "celebrate"}
-            onClick={publish}
-            loading={publishing}
-            disabled={dirty || saving || (isPublished && !data.publication.hasUnpublishedChanges)}
-            title={dirty ? "Guarda antes de publicar" : undefined}
-          >
-            {isPublished ? "Publicar cambios" : "Publicar"}
-          </Button>
-        </div>
-      </div>
-      {status ? <InlineAlert tone={status.tone} title={status.text} /> : null}
-      {dirty ? <p className="text-caption text-ink-muted">Guarda antes de publicar. Tus invitados solo ven la versión publicada.</p> : null}
+    <div className="flex h-dvh flex-col overflow-hidden">
+      <header className="flex min-h-16 items-center gap-2 border-b border-line bg-surface px-3 py-2 sm:gap-4 sm:px-5">
+        <Link href={eventHref} aria-label="Volver al evento" className="flex min-h-11 min-w-9 shrink-0 items-center gap-1.5 font-semibold text-primary">
+          <EditorIcon path={GLYPH.back} />
+          <span className="hidden sm:inline">Volver</span>
+        </Link>
+        <h1 className="min-w-0 truncate font-display text-title font-medium text-ink">{event.name}</h1>
+        <p role="status" className="flex shrink-0 items-center gap-1.5 text-body-sm text-ink-muted">
+          {settled ? <EditorIcon path={GLYPH.check} size={18} className="text-success" /> : null}
+          <span className={cn(settled && "max-md:sr-only", (problem || incomplete) && "max-sm:sr-only")}>{status}</span>
+        </p>
+        <span className="flex-1" />
+        <Button variant="secondary" className="max-md:px-3" disabled={!canUndo} aria-label="Deshacer" title="Deshacer el último cambio de texto, orden o diseño" onClick={undo}>
+          <EditorIcon path={GLYPH.undo} size={20} />
+          <span className="hidden md:inline">Deshacer</span>
+        </Button>
+        <PublishButton firstTime={firstTime} disabled={!pendingPublication || problem?.kind === "conflict"} blocker={blocker} onPublish={publish} />
+      </header>
 
-      {/* Móvil: alternar editar/vista previa */}
-      <div role="group" aria-label="Vista" className="flex gap-1 self-start rounded-full bg-surface-sunken p-1 lg:hidden">
-        {(["edit", "preview"] as const).map((view) => (
-          <button key={view} type="button" aria-pressed={mobileView === view} onClick={() => setMobileView(view)} className={cn("min-h-9 rounded-full px-4 text-body-sm font-semibold", mobileView === view ? "bg-surface text-primary shadow-sm" : "text-ink-muted")}>
-            {view === "edit" ? "Editar" : "Vista previa"}
-          </button>
-        ))}
-      </div>
+      {problem && dirty ? (
+        <InlineAlert
+          tone="danger"
+          className="rounded-none border-x-0 border-t-0 px-5"
+          title={problem.kind === "conflict" ? "Alguien más cambió esta invitación" : "Tus últimos cambios no se guardaron"}
+          action={
+            <Button size="sm" variant="secondary" onClick={() => (problem.kind === "conflict" ? reload() : void flush())}>
+              {problem.kind === "conflict" ? "Cargar la última versión" : "Reintentar"}
+            </Button>
+          }
+        >
+          {problem.kind === "conflict" ? "Para no borrar su trabajo dejamos de guardar el tuyo. Al cargar la última versión perderás lo que no se guardó." : problem.message}
+        </InlineAlert>
+      ) : null}
+      {notice ? <InlineAlert tone={notice.tone} title={notice.text} className="rounded-none border-x-0 border-t-0 px-5 py-3" /> : null}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,420px)_1fr]">
-        <div className={cn("flex flex-col gap-4", mobileView === "preview" && "hidden lg:flex")}>
-          <div role="tablist" aria-label="Editor" className="flex gap-4 border-b border-line">
-            {(["sections", "design"] as const).map((option) => (
-              <button
-                key={option}
-                role="tab"
-                type="button"
-                aria-selected={tab === option}
-                onClick={() => setTab(option)}
-                className={cn("min-h-11 border-b-2 px-1 font-semibold", tab === option ? "border-primary text-primary" : "border-transparent text-ink-muted")}
-              >
-                {option === "sections" ? "Secciones" : "Diseño"}
-              </button>
-            ))}
-          </div>
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] lg:grid-cols-[6.5rem_minmax(22rem,27.5rem)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
+        <nav aria-label="Qué quieres cambiar" className="row-start-2 flex gap-1 border-t border-line bg-surface px-2 py-1.5 lg:row-start-1 lg:flex-col lg:gap-2 lg:border-t-0 lg:border-r lg:px-2.5 lg:py-4">
+          {MODES.map((item) => (
+            <ModeButton key={item.mode} label={item.label} icon={item.icon} active={view.mode === item.mode && !seeing} onClick={() => go(item.view)} />
+          ))}
+          <ModeButton label="Ver" icon={GLYPH.eye} active={seeing} onClick={() => setSeeing(true)} className="lg:hidden" />
+        </nav>
 
-          {tab === "design" ? (
-            <DesignPanel template={template} theme={theme} onChange={setTheme} />
-          ) : selected ? (
-            <div className="flex flex-col gap-4">
-              <button type="button" onClick={() => setSelectedId(null)} className="self-start text-body-sm font-semibold text-primary underline-offset-4 hover:underline">
-                ← Todas las secciones
-              </button>
-              <h2 className="text-title font-semibold text-ink">{SECTION_LABELS[selected.type]}</h2>
-              {sectionErrors[selected.id] || serverErrors[selected.id] ? (
-                <InlineAlert tone="danger" title="Revisa esta sección">
-                  {serverErrors[selected.id] ?? sectionErrors[selected.id]}
-                </InlineAlert>
-              ) : null}
-              {selected.type !== "hero" && selected.type !== "footer" ? (
-                <Toggle label="Mostrar en la invitación" checked={selected.isVisible} onChange={(isVisible) => updateSection(selected.id, { isVisible })} />
-              ) : null}
-              <SectionInspector
-                type={selected.type}
-                config={selected.config}
-                eventType={data.access.event.type}
-                onChange={(config) => updateSection(selected.id, { config })}
-                extra={<SectionExtra key={selected.id} sectionId={selected.id} type={selected.type} template={template} data={data} actions={actions} onVersion={setVersion} />}
+        <main
+          ref={panelRef}
+          id="contenido"
+          tabIndex={-1}
+          className={cn("row-start-1 overflow-y-auto border-line px-4 pt-5 pb-10 focus:shadow-none focus:outline-none sm:px-6 lg:border-r", seeing && "max-lg:hidden")}
+        >
+          <div className="mx-auto max-w-xl">
+            {view.mode === "design" ? (
+              <DesignPanel
+                templates={templatesFor(event.type)}
+                template={template}
+                theme={draft.theme}
+                sampleName={sampleName(draft, event.type)}
+                fontClassName={fontClassName}
+                onTemplate={(templateId) =>
+                  change("template", (current) => ({
+                    ...current,
+                    templateId,
+                    // Colores y letra son propios de cada estilo.
+                    theme: { ...current.theme, paletteId: undefined, accent: undefined, fontPairingId: undefined },
+                  }))
+                }
+                onChange={(key, theme) => change(key, (current) => ({ ...current, theme }))}
               />
-            </div>
-          ) : (
-            <ol className="flex flex-col gap-2" aria-label="Secciones de la invitación">
-              {ordered.map((section) => {
-                const fixed = section.type === "hero" || section.type === "footer";
-                const middle = ordered.filter((s) => s.type !== "hero" && s.type !== "footer");
-                const index = middle.findIndex((s) => s.id === section.id);
-                const error = sectionErrors[section.id] || serverErrors[section.id];
-                return (
-                  <li key={section.id} className={cn("flex items-center gap-2 rounded-md border bg-surface p-2", error ? "border-danger" : "border-line")}>
-                    <button type="button" onClick={() => setSelectedId(section.id)} className="flex min-h-11 min-w-0 flex-1 flex-col items-start rounded-sm px-2 text-left hover:bg-paper">
-                      <span className={cn("font-semibold", section.isVisible ? "text-ink" : "text-ink-subtle")}>{SECTION_LABELS[section.type]}</span>
-                      <span className={cn("text-caption", error ? "text-danger" : "text-ink-muted")}>
-                        {error ? "Revisa esta sección" : fixed ? (section.type === "hero" ? "Siempre primera" : "Siempre al final") : section.isVisible ? "Visible" : "Oculta"}
-                      </span>
-                    </button>
-                    {!fixed ? (
-                      <>
-                        <input
-                          type="checkbox"
-                          role="switch"
-                          aria-label={`Mostrar ${SECTION_LABELS[section.type]}`}
-                          checked={section.isVisible}
-                          onChange={(event) => updateSection(section.id, { isVisible: event.target.checked })}
-                          className="size-5 accent-primary"
-                        />
-                        <SmallButton disabled={index === 0} onClick={() => move(section.id, -1)} label={`Subir ${SECTION_LABELS[section.type]}`}>↑</SmallButton>
-                        <SmallButton disabled={index === middle.length - 1} onClick={() => move(section.id, 1)} label={`Bajar ${SECTION_LABELS[section.type]}`}>↓</SmallButton>
-                      </>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ol>
-          )}
-        </div>
+            ) : view.mode === "settings" ? (
+              <SettingsPanel
+                key={view.setting}
+                setting={view.setting}
+                event={event}
+                version={version}
+                labels={labels}
+                settings={settings}
+                onOpen={(setting) => go({ mode: "settings", setting })}
+                onBack={() => go({ mode: "settings", setting: null })}
+              />
+            ) : selected ? (
+              <SectionEditor
+                key={selected.id}
+                section={selected}
+                error={errors[selected.id]}
+                next={ordered.find((section) => section.isVisible && section.sortOrder > selected.sortOrder)}
+                data={data}
+                template={template}
+                actions={actions}
+                labels={labels}
+                onVersion={acceptVersion}
+                onChange={(config) => updateSection(selected.id, { config })}
+                onVisible={(isVisible) => {
+                  updateSection(selected.id, { isVisible });
+                  if (!isVisible) {
+                    go({ mode: "content", section: null });
+                    setNotice({ tone: "success", text: "La quitamos de la invitación. Tus textos se conservan." });
+                  }
+                }}
+                go={go}
+              />
+            ) : (
+              <ContentPanel
+                eventType={event.type}
+                sections={draft.sections}
+                summaries={summaries}
+                errors={errors}
+                onOpen={openSection}
+                onMove={(id, direction) => change(`move:${id}:${direction}:${Date.now()}`, (current) => ({ ...current, sections: moveSection(current.sections, id, direction) }))}
+                onAdd={(section) => {
+                  updateSection(section.id, { isVisible: true });
+                  openSection(section.type);
+                }}
+              />
+            )}
+          </div>
+        </main>
 
-        <div className={cn("lg:sticky lg:top-24 lg:h-[calc(100svh-8rem)]", mobileView === "edit" && "hidden lg:block")}>
-          <PreviewFrame src={previewSrc} payload={previewPayload} />
-        </div>
+        <aside aria-label="Vista previa" className={cn("row-start-1 min-h-0 bg-surface-sunken lg:col-start-3", !seeing && "max-lg:hidden")}>
+          <PreviewFrame src={previewSrc} payload={previewPayload} focus={openType} onSelect={openSection} />
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function sampleName(draft: Draft, type: "wedding" | "xv"): string {
+  const title = draft.sections.find((section) => section.type === "hero")?.config.title;
+  return typeof title === "string" && title.trim() ? title.trim() : type === "wedding" ? "Ana & Diego" : "Valentina";
+}
+
+function ModeButton({ label, icon, active, onClick, className }: { label: string; icon: string; active: boolean; onClick: () => void; className?: string }) {
+  return (
+    <button
+      type="button"
+      aria-current={active ? "true" : undefined}
+      onClick={onClick}
+      className={cn(
+        "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-body-sm font-semibold lg:min-h-20 lg:flex-none lg:gap-1.5",
+        active ? "bg-primary-soft text-primary" : "text-ink-muted hover:bg-paper",
+        className,
+      )}
+    >
+      <EditorIcon path={icon} />
+      {label}
+    </button>
+  );
+}
+
+/** Formulario de una parte: campos, fotos o listas, y el paso a la siguiente. */
+function SectionEditor({
+  section,
+  error,
+  next,
+  data,
+  template,
+  actions,
+  labels,
+  onVersion,
+  onChange,
+  onVisible,
+  go,
+}: {
+  section: DraftSection;
+  error: string | undefined;
+  next: DraftSection | undefined;
+  data: EditorData;
+  template: TemplateManifest;
+  actions: EditorActions;
+  labels: { date: string; deadline: string | null };
+  onVersion: (version: number) => void;
+  onChange: (config: Record<string, unknown>) => void;
+  onVisible: (visible: boolean) => void;
+  go: (view: EditorView) => void;
+}) {
+  const { type } = section;
+  const setting = type === "countdown" || type === "event_details" ? "fecha" : type === "rsvp" ? "confirmaciones" : null;
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <BackButton onClick={() => go({ mode: "content", section: null })}>Todas las partes</BackButton>
+        <PanelHeading title={sectionLabel(type, data.access.event.type)} description={SECTION_HELP[type]} />
+      </div>
+
+      {error ? (
+        <InlineAlert tone="warning" title="Falta completar un dato">
+          {error}
+        </InlineAlert>
+      ) : null}
+
+      {setting ? (
+        <button type="button" onClick={() => go({ mode: "settings", setting })} className="flex w-full items-center gap-3.5 rounded-lg bg-surface-sunken p-3.5 text-left hover:bg-primary-soft">
+          <EditorIcon path={SETTING_GLYPH[setting]} className="text-primary" />
+          <span className="flex-1">
+            <span className="block font-semibold text-ink first-letter:uppercase">
+              {setting === "fecha" ? labels.date : labels.deadline ? `Hasta el ${labels.deadline}` : "Define la fecha límite"}
+            </span>
+            <span className="block text-body-sm text-ink-muted">Cambiar en Ajustes</span>
+          </span>
+          <EditorIcon path={GLYPH.next} size={18} className="text-ink-muted" />
+        </button>
+      ) : null}
+
+      <SectionInspector
+        type={type}
+        config={section.config}
+        eventType={data.access.event.type}
+        onChange={onChange}
+        extra={<SectionExtra sectionId={section.id} type={type} template={template} data={data} actions={actions} onVersion={onVersion} />}
+      />
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
+        {isFixedSection(type) ? (
+          <span />
+        ) : section.isVisible ? (
+          <button type="button" onClick={() => onVisible(false)} className="min-h-11 font-semibold text-primary underline decoration-line-strong underline-offset-4">
+            Quitar de la invitación
+          </button>
+        ) : (
+          <Button onClick={() => onVisible(true)}>Agregar a la invitación</Button>
+        )}
+        {next ? (
+          <Button variant="secondary" onClick={() => go({ mode: "content", section: next.type })}>
+            Sigue: {sectionLabel(next.type, data.access.event.type)}
+            <EditorIcon path={GLYPH.next} size={18} />
+          </Button>
+        ) : null}
       </div>
     </div>
   );
@@ -349,55 +466,41 @@ function SectionExtra({
   actions: EditorActions;
   onVersion: (version: number) => void;
 }) {
-  const note = <p className="text-caption text-ink-muted">Estos elementos se guardan al momento en el borrador.</p>;
   const common = {
     organizationId: data.access.organization.id,
     eventId: data.access.event.id,
     media: data.media,
-    coverMediaId: data.coverMediaId,
     mediaBaseUrl: data.mediaBaseUrl,
     quotaBytes: data.storageQuotaBytes,
     actions: actions.media,
-    onVersion,
   };
   switch (type) {
     case "hero":
-      return <MediaPanel mode="cover" {...common} />;
+      return <MediaPanel mode="cover" coverMediaId={data.coverMediaId} onVersion={onVersion} {...common} />;
     case "gallery":
-      return <MediaPanel mode="gallery" {...common} />;
+      return <MediaPanel mode="gallery" coverMediaId={data.coverMediaId} onVersion={onVersion} {...common} />;
     case "schedule":
-      return (
-        <div className="flex flex-col gap-2">
-          {note}
-          <ScheduleEditor data={data} saveAction={actions.schedule.save} deleteAction={actions.schedule.remove} />
-        </div>
-      );
+      return <ScheduleEditor data={data} saveAction={actions.schedule.save} deleteAction={actions.schedule.remove} />;
     case "location":
       return (
-        <div className="flex flex-col gap-2">
-          {note}
-          <LocationsManager
-            eventId={data.access.event.id}
-            locations={data.locations}
-            canEdit
-            createAction={actions.locations.create}
-            updateAction={actions.locations.update}
-            deleteAction={actions.locations.remove}
-          />
-        </div>
+        <LocationsManager
+          eventId={data.access.event.id}
+          locations={data.locations}
+          canEdit
+          createAction={actions.locations.create}
+          updateAction={actions.locations.update}
+          deleteAction={actions.locations.remove}
+        />
       );
     case "gift_registry":
       return (
-        <div className="flex flex-col gap-2">
-          {note}
-          <GiftEditors
-            data={data}
-            saveRegistry={actions.gifts.saveRegistry}
-            deleteRegistry={actions.gifts.removeRegistry}
-            saveAccount={actions.gifts.saveAccount}
-            deleteAccount={actions.gifts.removeAccount}
-          />
-        </div>
+        <GiftEditors
+          data={data}
+          saveRegistry={actions.gifts.saveRegistry}
+          deleteRegistry={actions.gifts.removeRegistry}
+          saveAccount={actions.gifts.saveAccount}
+          deleteAccount={actions.gifts.removeAccount}
+        />
       );
     default: {
       const limits = sectionMediaLimits(template, type);
@@ -409,17 +512,12 @@ function SectionExtra({
             return max ? (
               <SectionMediaPanel
                 key={slot}
-                organizationId={common.organizationId}
-                eventId={common.eventId}
                 sectionId={sectionId}
                 slot={slot}
                 max={max}
                 mediaIds={mediaIds[slot] ?? []}
-                media={data.media}
-                mediaBaseUrl={data.mediaBaseUrl}
-                quotaBytes={data.storageQuotaBytes}
-                emptyHint={type === "intro" || type === "footer" ? "Sin foto se muestra la ilustración del diseño." : "Es opcional."}
-                actions={actions.media}
+                emptyHint={type === "intro" || type === "footer" ? "Sin foto mostramos una ilustración del diseño." : "Es opcional."}
+                {...common}
               />
             ) : null;
           })}

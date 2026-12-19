@@ -40,7 +40,7 @@ async function TemplateContent({
         <h2 className="font-display text-display-md font-medium text-ink">Elige el estilo de tu invitación</h2>
         <p className="text-ink-muted">
           Podrás personalizar colores, tipografías y contenido más adelante en el editor.
-          {access.event.status === "published" ? " Tus invitados verán el nuevo diseño de inmediato." : ""}
+          {access.event.status === "published" ? " Tus invitados verán el nuevo diseño cuando publiques los cambios." : ""}
         </p>
       </header>
       {isOnboarding ? (
@@ -51,7 +51,7 @@ async function TemplateContent({
         eventId={access.event.id}
         templates={templatesFor(access.event.type)}
         currentId={access.event.templateId}
-        next={isOnboarding ? "overview" : "settings"}
+        next={isOnboarding ? "overview" : "editor"}
         submitLabel={isOnboarding ? "Usar este diseño" : "Guardar diseño"}
       />
     </section>

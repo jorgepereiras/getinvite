@@ -31,7 +31,7 @@
 
 **Enlace personal difundido:** regenerar el enlace del grupo, revisar su historial de respuestas y enviar el nuevo.
 
-**Abuso de la confirmación abierta:** desactivarla en Ajustes (efecto inmediato) y rechazar las solicitudes. Si se repite, evaluar captcha (AP-03).
+**Abuso de la confirmación abierta:** desactivarla en el editor, Ajustes → Confirmaciones (efecto inmediato) y rechazar las solicitudes. Si se repite, evaluar captcha (AP-03).
 
 **Datos visibles para quien no debe**
 1. Pausar el evento afectado. Si es general, detener la aplicación en el hosting.

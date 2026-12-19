@@ -11,7 +11,7 @@ import { toActionError } from "@/lib/errors/to-action-error";
 import { sameAspect, verifyVariant } from "@/lib/media/image-file";
 import { MEDIA_BUCKET, mediaObjectPaths } from "@/lib/media/storage-paths";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { defaultTemplateFor, getTemplate, sectionMediaLimits } from "@/templates/registry";
+import { defaultTemplateFor, getTemplate, sectionMediaLimits, templatesFor } from "@/templates/registry";
 import { isSectionType, parseSectionConfig } from "@/templates/schema/sections";
 import {
   bankAccountSchema,
@@ -24,6 +24,7 @@ import {
   setCoverSchema,
   setGallerySchema,
   setSectionMediaSchema,
+  setTemplateSchema,
   updateAltSchema,
   validateSectionOrder,
 } from "./schemas";
@@ -37,6 +38,8 @@ import {
  */
 
 const NO_PERMISSION = "No tienes permiso para editar este evento.";
+const STALE_VERSION =
+  "Alguien más actualizó este evento mientras editabas. Recarga para ver la última versión (perderás los cambios sin guardar).";
 
 async function editable(organizationId: string, eventId: string): Promise<EventAccess | null> {
   const access = await getEventAccess(organizationId, eventId);
@@ -115,15 +118,41 @@ export async function saveInvitationDraft(
     });
     if (error) {
       if (error.message === "VERSION_CONFLICT") {
-        return fail(
-          "CONFLICT",
-          "Alguien más actualizó este evento mientras editabas. Recarga para ver la última versión (perderás los cambios sin guardar).",
-        );
+        return fail("CONFLICT", STALE_VERSION);
       }
       return toActionError(error);
     }
     revalidateEditor(organizationId, access.event.id);
     return ok({ version: newVersion }, "Cambios guardados en el borrador.");
+  } catch (error) {
+    return toActionError(error);
+  }
+}
+
+/** Cambia el estilo desde el editor. Es parte del borrador: se ve al publicar. */
+export async function setInvitationTemplate(organizationId: string, input: unknown): Promise<ActionResult<{ version: number }>> {
+  const parsed = setTemplateSchema.safeParse(input);
+  if (!parsed.success) return fail("VALIDATION", "Estilo no válido.");
+  const { eventId, version, templateId } = parsed.data;
+  try {
+    const access = await editable(organizationId, eventId);
+    if (!access) return fail("FORBIDDEN", NO_PERMISSION);
+    if (!templatesFor(access.event.type).some((template) => template.id === templateId)) {
+      return fail("VALIDATION", "Ese estilo no está disponible para este tipo de evento.");
+    }
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase
+      .from("events")
+      .update({ template_id: templateId })
+      .eq("id", access.event.id)
+      .eq("organization_id", access.organization.id)
+      .eq("version", version)
+      .select("version")
+      .maybeSingle();
+    if (error) return toActionError(error);
+    if (!data) return fail("CONFLICT", STALE_VERSION);
+    revalidateEditor(organizationId, access.event.id);
+    return ok({ version: data.version }, "Estilo actualizado.");
   } catch (error) {
     return toActionError(error);
   }

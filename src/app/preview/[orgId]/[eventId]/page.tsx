@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { LivePreview } from "@/features/invitation-editor/components/live-preview";
 import { getInvitationPreview, mediaBaseUrl } from "@/features/public-invitation/data";
 import { templateFontClassName } from "@/templates/fonts";
+import { templatesFor } from "@/templates/registry";
 import { InvitationRenderer } from "@/templates/renderer/invitation-renderer";
 
 export const metadata: Metadata = { title: "Vista previa", robots: { index: false, follow: false } };
@@ -33,7 +34,9 @@ async function Preview({
   const fonts = templateFontClassName(model.template);
 
   if (embed === "1") {
-    return <LivePreview initialPayload={payload} mediaBaseUrl={mediaBaseUrl()} fontClassName={fonts} />;
+    // Todas las fuentes del tipo de evento: en el editor se puede cambiar de estilo sin recargar.
+    const allFonts = templatesFor(model.event.type).map(templateFontClassName).join(" ");
+    return <LivePreview initialPayload={payload} mediaBaseUrl={mediaBaseUrl()} fontClassName={allFonts} />;
   }
 
   return (

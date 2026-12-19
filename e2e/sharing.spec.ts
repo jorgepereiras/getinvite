@@ -73,8 +73,8 @@ test.describe.serial("distribución de invitaciones", () => {
 
   test("mensaje personalizable con variables, validación y vista previa", async ({ page }) => {
     const { planner, rsvpEventId, rsvpGroups } = e2eUsers();
-    const settings = `/app/${planner.organizationId}/events/${rsvpEventId}/settings`;
-    await page.goto(`${settings}#whatsapp`);
+    const settings = `/app/${planner.organizationId}/events/${rsvpEventId}/editor?ajuste=compartir`;
+    await page.goto(settings);
     await page.waitForLoadState("networkidle"); // editor controlado: escribir tras hidratar
     const editor = page.getByLabel("Mensaje", { exact: true });
     await editor.fill("Hola {nombre}, sin enlace");
@@ -96,7 +96,7 @@ test.describe.serial("distribución de invitaciones", () => {
     const href = await page.getByRole("link", { name: "Enviar por WhatsApp a Familia Compartir E2E" }).getAttribute("href");
     expect(decodeURIComponent(href!.split("text=")[1]!)).toMatch(/^¡Hola Familia Compartir E2E! Te esperamos: http.+\/i\//);
 
-    await page.goto(`${settings}#whatsapp`);
+    await page.goto(settings);
     await page.waitForLoadState("networkidle");
     await page.getByRole("button", { name: "Restablecer predeterminado" }).click();
     await expect(page.getByText("Se usará el mensaje predeterminado.")).toBeVisible();

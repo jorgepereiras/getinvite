@@ -2,7 +2,8 @@
 
 import { type ReactNode } from "react";
 import { type SectionType } from "@/templates/schema/sections";
-import { EditorField, Repeater, TextAreaField, TextField } from "./fields";
+import { TEXT_IDEAS } from "../domain/section-guide";
+import { EditorField, MoreOptions, Repeater, TextAreaField, TextField, TextIdeas } from "./fields";
 
 /**
  * Formulario de configuración por tipo de sección. Cada control escribe una
@@ -25,58 +26,66 @@ const arr = <T,>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) 
 export function SectionInspector({ type, config, onChange, eventType, extra }: Props) {
   const set = (key: string, value: unknown) => onChange({ ...config, [key]: value === "" ? undefined : value });
   const title = (placeholder: string) => (
-    <TextField label="Título de la sección" value={str(config.title)} onChange={(v) => set("title", v)} max={80} placeholder={placeholder} hint="Déjalo vacío para usar el título sugerido." />
+    <TextField label="Título de la sección" value={str(config.title)} onChange={(v) => set("title", v)} max={80} placeholder={placeholder} hint="Si lo dejas vacío, usamos el título sugerido." />
+  );
+  const intro = (label: string, max: number) => (
+    <TextAreaField label={label} value={str(config.intro)} onChange={(v) => set("intro", v)} max={max} rows={2} />
   );
 
   switch (type) {
     case "hero":
       return (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-6">
           <TextField label="Nombres" value={str(config.title)} onChange={(v) => set("title", v)} max={80} placeholder={eventType === "wedding" ? "Ana & Diego" : "Valentina"} />
-          <TextField label="Texto superior" value={str(config.eyebrow)} onChange={(v) => set("eyebrow", v)} max={40} placeholder={eventType === "wedding" ? "Nuestra boda" : "Mis XV años"} />
-          <TextField label="Subtítulo" value={str(config.subtitle)} onChange={(v) => set("subtitle", v)} max={120} />
-          <TextAreaField label="Frase" value={str(config.phrase)} onChange={(v) => set("phrase", v)} max={200} rows={2} />
           {extra}
+          <TextAreaField label="Frase" value={str(config.phrase)} onChange={(v) => set("phrase", v)} max={200} rows={2} placeholder="Opcional" />
+          <MoreOptions>
+            <TextField label="Texto pequeño de arriba" value={str(config.eyebrow)} onChange={(v) => set("eyebrow", v)} max={40} placeholder={eventType === "wedding" ? "Nuestra boda" : "Mis XV años"} />
+            <TextField label="Subtítulo" value={str(config.subtitle)} onChange={(v) => set("subtitle", v)} max={120} placeholder="Opcional" />
+          </MoreOptions>
         </div>
       );
     case "intro":
       return (
-        <div className="flex flex-col gap-4">
-          <TextField label="Título (opcional)" value={str(config.title)} onChange={(v) => set("title", v)} max={80} />
-          <TextAreaField label="Mensaje de bienvenida" value={str(config.text)} onChange={(v) => set("text", v)} max={1000} rows={5} />
+        <div className="flex flex-col gap-6">
+          <TextAreaField label="Mensaje" value={str(config.text)} onChange={(v) => set("text", v)} max={1000} rows={4} />
+          <TextIdeas ideas={TEXT_IDEAS.intro[eventType]} onPick={(text) => set("text", text)} />
           {extra}
+          <MoreOptions>
+            <TextField label="Título" value={str(config.title)} onChange={(v) => set("title", v)} max={80} placeholder="Opcional" />
+          </MoreOptions>
         </div>
       );
     case "couple_or_host":
       return (
-        <div className="flex flex-col gap-4">
-          {title(eventType === "wedding" ? "Con la bendición de" : "Me acompañan")}
+        <div className="flex flex-col gap-6">
           <EditorField label="Personas">
             {() => (
               <Repeater<{ role?: string; names: string }>
                 items={arr(config.items)}
                 max={12}
-                addLabel="Agregar grupo de personas"
+                addLabel="Agregar personas"
                 onChange={(items) => set("items", items)}
                 createItem={() => ({ role: "", names: "" })}
                 renderItem={(item, update) => (
                   <>
-                    <TextField label="Rol" value={item.role} onChange={(v) => update({ ...item, role: v })} max={60} placeholder={eventType === "wedding" ? "Padres de la novia" : "Mis padrinos"} />
-                    <TextAreaField label="Nombres (uno por línea)" value={item.names} onChange={(v) => update({ ...item, names: v })} max={160} rows={2} />
+                    <TextField label="¿Quiénes son?" value={item.role} onChange={(v) => update({ ...item, role: v })} max={60} placeholder={eventType === "wedding" ? "Padres de la novia" : "Mis padrinos"} />
+                    <TextAreaField label="Nombres, uno por línea" value={item.names} onChange={(v) => update({ ...item, names: v })} max={160} rows={2} />
                   </>
                 )}
               />
             )}
           </EditorField>
           {extra}
+          <MoreOptions>{title(eventType === "wedding" ? "Con la bendición de" : "Me acompañan")}</MoreOptions>
         </div>
       );
     case "story":
       return (
-        <div className="flex flex-col gap-4">
-          {title(eventType === "wedding" ? "Nuestra historia" : "Sobre mí")}
+        <div className="flex flex-col gap-6">
           <TextAreaField label="Texto" value={str(config.text)} onChange={(v) => set("text", v)} max={2000} rows={6} />
-          <EditorField label="Momentos (línea de tiempo)">
+          {extra}
+          <EditorField label="Momentos importantes">
             {() => (
               <Repeater<{ date?: string; text: string }>
                 items={arr(config.milestones)}
@@ -86,49 +95,49 @@ export function SectionInspector({ type, config, onChange, eventType, extra }: P
                 createItem={() => ({ date: "", text: "" })}
                 renderItem={(item, update) => (
                   <>
-                    <TextField label="Fecha o año" value={item.date} onChange={(v) => update({ ...item, date: v })} max={40} />
-                    <TextAreaField label="Descripción" value={item.text} onChange={(v) => update({ ...item, text: v })} max={300} rows={2} />
+                    <TextField label="Fecha o año" value={item.date} onChange={(v) => update({ ...item, date: v })} max={40} placeholder="2019" />
+                    <TextAreaField label="¿Qué pasó?" value={item.text} onChange={(v) => update({ ...item, text: v })} max={300} rows={2} />
                   </>
                 )}
               />
             )}
           </EditorField>
-          {extra}
+          <MoreOptions>{title(eventType === "wedding" ? "Nuestra historia" : "Sobre mí")}</MoreOptions>
         </div>
       );
     case "countdown":
       return (
-        <div className="flex flex-col gap-4">
-          {title("Cuenta regresiva")}
+        <div className="flex flex-col gap-6">
           <TextField label="Mensaje el día del evento" value={str(config.zeroMessage)} onChange={(v) => set("zeroMessage", v)} max={120} placeholder="¡Hoy es el gran día!" />
           <TextField label="Mensaje después del evento" value={str(config.afterMessage)} onChange={(v) => set("afterMessage", v)} max={160} placeholder="Gracias por acompañarnos" />
+          <MoreOptions>{title("Cuenta regresiva")}</MoreOptions>
         </div>
       );
     case "event_details":
       return (
-        <div className="flex flex-col gap-4">
-          {title("¿Cuándo?")}
-          <p className="text-body-sm text-ink-muted">La fecha, la hora y la zona horaria se cambian en Ajustes del evento.</p>
-          <TextAreaField label="Nota" value={str(config.note)} onChange={(v) => set("note", v)} max={300} rows={2} />
+        <div className="flex flex-col gap-6">
+          <TextAreaField label="Nota" value={str(config.note)} onChange={(v) => set("note", v)} max={300} rows={2} placeholder="Opcional. Por ejemplo: llega 15 minutos antes." />
+          <MoreOptions>{title("¿Cuándo?")}</MoreOptions>
         </div>
       );
     case "schedule":
     case "location":
       return (
-        <div className="flex flex-col gap-4">
-          {title(type === "schedule" ? "Programa" : "¿Dónde?")}
-          <TextAreaField label="Introducción (opcional)" value={str(config.intro)} onChange={(v) => set("intro", v)} max={300} rows={2} />
+        <div className="flex flex-col gap-6">
           {extra}
+          <MoreOptions>
+            {title(type === "schedule" ? "Programa" : "¿Dónde?")}
+            {intro(type === "schedule" ? "Texto antes del programa" : "Texto antes de los lugares", 300)}
+          </MoreOptions>
         </div>
       );
     case "dress_code":
       return (
-        <div className="flex flex-col gap-4">
-          {title("Código de vestimenta")}
-          <EditorField label="Código">
+        <div className="flex flex-col gap-6">
+          <EditorField label="Tipo de vestimenta">
             {(id) => (
               <select id={id} value={str(config.code) ?? ""} onChange={(e) => set("code", e.target.value || undefined)} className="h-11 w-full rounded-md border border-line-strong bg-surface px-3 text-body text-ink">
-                <option value="">Sin código</option>
+                <option value="">Sin indicar</option>
                 <option value="formal">Formal</option>
                 <option value="black_tie">Etiqueta rigurosa</option>
                 <option value="cocktail">Cóctel</option>
@@ -137,42 +146,47 @@ export function SectionInspector({ type, config, onChange, eventType, extra }: P
               </select>
             )}
           </EditorField>
-          <TextAreaField label="Descripción" value={str(config.description)} onChange={(v) => set("description", v)} max={300} rows={2} />
+          <TextAreaField label="Recomendaciones" value={str(config.description)} onChange={(v) => set("description", v)} max={300} rows={2} />
           <ColorRepeater label="Colores sugeridos" items={arr(config.suggestedColors)} onChange={(items) => set("suggestedColors", items)} />
-          <ColorRepeater label="Colores reservados (evitar)" items={arr(config.avoidColors)} onChange={(items) => set("avoidColors", items)} />
+          <ColorRepeater label="Colores que conviene evitar" items={arr(config.avoidColors)} onChange={(items) => set("avoidColors", items)} />
           {extra}
+          <MoreOptions>{title("Código de vestimenta")}</MoreOptions>
         </div>
       );
     case "gallery":
       return (
-        <div className="flex flex-col gap-4">
-          {title("Galería")}
+        <div className="flex flex-col gap-6">
           {extra}
+          <MoreOptions>{title("Galería")}</MoreOptions>
         </div>
       );
     case "gift_registry":
       return (
-        <div className="flex flex-col gap-4">
-          {title("Mesa de regalos")}
-          <TextAreaField label="Introducción" value={str(config.intro)} onChange={(v) => set("intro", v)} max={400} rows={3} />
-          <TextAreaField label="Texto de lluvia de sobres" value={str(config.envelopeText)} onChange={(v) => set("envelopeText", v)} max={300} rows={2} />
+        <div className="flex flex-col gap-6">
           {extra}
+          <TextAreaField label="Lluvia de sobres" value={str(config.envelopeText)} onChange={(v) => set("envelopeText", v)} max={300} rows={2} placeholder="Opcional. Por ejemplo: habrá un buzón para sobres en la recepción." />
+          <MoreOptions>
+            {title("Mesa de regalos")}
+            {intro("Texto de introducción", 400)}
+          </MoreOptions>
         </div>
       );
     case "rsvp":
       return (
-        <div className="flex flex-col gap-4">
-          {title("Confirma tu asistencia")}
-          <TextAreaField label="Introducción" value={str(config.intro)} onChange={(v) => set("intro", v)} max={400} rows={3} />
-          <p className="text-body-sm text-ink-muted">La fecha límite se define en Ajustes → Confirmaciones.</p>
+        <div className="flex flex-col gap-6">
+          {intro("Mensaje", 400)}
+          <MoreOptions>{title("Confirma tu asistencia")}</MoreOptions>
         </div>
       );
     case "footer":
       return (
-        <div className="flex flex-col gap-4">
-          <TextAreaField label="Mensaje de cierre" value={str(config.closingMessage)} onChange={(v) => set("closingMessage", v)} max={200} rows={2} />
-          <TextField label="Firma" value={str(config.signature)} onChange={(v) => set("signature", v)} max={80} hint="Vacío: se usan los nombres de la portada." />
+        <div className="flex flex-col gap-6">
+          <TextAreaField label="Mensaje final" value={str(config.closingMessage)} onChange={(v) => set("closingMessage", v)} max={200} rows={2} />
+          <TextIdeas ideas={TEXT_IDEAS.footer[eventType]} onPick={(text) => set("closingMessage", text)} />
           {extra}
+          <MoreOptions>
+            <TextField label="Firma" value={str(config.signature)} onChange={(v) => set("signature", v)} max={80} hint="Si la dejas vacía, usamos los nombres de la portada." />
+          </MoreOptions>
         </div>
       );
   }

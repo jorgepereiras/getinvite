@@ -69,7 +69,7 @@ Reglas: secretos distintos por entorno; nunca en Git, chats, capturas ni variabl
 
 | Dato | Regla | Estado |
 |---|---|---|
-| Evento, invitados y respuestas | El owner lo elimina desde Ajustes → Zona de riesgo; borrado definitivo 30 días después (S-09) | ✅ Eliminación en la app · purga manual mensual |
+| Evento, invitados y respuestas | El owner lo elimina desde Administrar → Zona de riesgo; borrado definitivo 30 días después (S-09) | ✅ Eliminación en la app · purga manual mensual |
 | Evento ya celebrado | Aviso y eliminación **12 meses** después (decisión del 2026-12-18) | Manual: el script los lista |
 | Fotos huérfanas | Más de 24 h sin uso | Manual: `docs/deployment/storage-maintenance.md` |
 | Contadores de límites | 1 día | ⚠️ Manual: `select public.purge_rate_limit_buckets();` |

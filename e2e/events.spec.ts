@@ -32,12 +32,13 @@ test.describe.serial("eventos", () => {
   });
 
   test("ajustes: editar datos, agregar ubicación y fecha límite", async ({ page }) => {
-    await page.goto(`${eventUrl}/settings`);
-
+    await page.goto(`${eventUrl}/editor?ajuste=fecha`);
+    await page.getByText("Más opciones").click();
     await page.getByLabel(/^Nombre del evento/).fill("Boda E2E editada");
     await page.getByRole("button", { name: "Guardar cambios" }).click();
     await expect(page.getByText("Los datos del evento se guardaron.")).toBeVisible();
 
+    await page.goto(`${eventUrl}/editor?parte=location`);
     await page.getByLabel("Nombre del lugar").fill("Jardín Las Rosas");
     await page.getByLabel("Dirección").fill("Av. Siempre Viva 123, CDMX");
     await page.getByLabel("Enlace de Google Maps").fill("https://evil.example/maps");
@@ -45,13 +46,14 @@ test.describe.serial("eventos", () => {
     await expect(page.getByText(/Pega un enlace de Google Maps/)).toBeVisible();
     await page.getByLabel("Enlace de Google Maps").fill("https://maps.app.goo.gl/abc123");
     await page.getByRole("button", { name: "Agregar ubicación" }).click();
-    await expect(page.getByText("Jardín Las Rosas")).toBeVisible();
+    await expect(page.getByRole("main").getByText("Jardín Las Rosas").first()).toBeVisible();
 
-    await page.getByLabel("Fecha límite").fill(`${nextYear}-07-01`);
-    await page.getByRole("button", { name: "Guardar fecha límite" }).click();
+    await page.goto(`${eventUrl}/editor?ajuste=confirmaciones`);
+    await page.getByLabel("Fecha límite", { exact: true }).fill(`${nextYear}-07-01`);
+    await page.getByRole("button", { name: "Guardar confirmaciones" }).click();
     await expect(page.getByText("La fecha límite debe ser anterior al inicio del evento.")).toBeVisible();
-    await page.getByLabel("Fecha límite").fill(`${nextYear}-05-15`);
-    await page.getByRole("button", { name: "Guardar fecha límite" }).click();
+    await page.getByLabel("Fecha límite", { exact: true }).fill(`${nextYear}-05-15`);
+    await page.getByRole("button", { name: "Guardar confirmaciones" }).click();
     await expect(page.getByText("Confirmaciones guardadas.")).toBeVisible();
   });
 

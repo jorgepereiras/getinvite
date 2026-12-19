@@ -131,6 +131,16 @@
  * --inv-* que el renderizador fija en el contenedor [data-invitation].
  */
 @layer components {
+  /* Vista previa del editor: cada parte se puede tocar para editarla (ADR-036). */
+  [data-live-preview] :is(#portada, [id^="seccion-"]) {
+    cursor: pointer;
+  }
+  [data-live-preview] :is(#portada, [id^="seccion-"]):is(:hover, [data-selected]) {
+    outline: 3px solid var(--color-primary);
+    outline-offset: -3px;
+    box-shadow: inset 0 0 0 5px rgb(255 255 255 / 0.75);
+  }
+
   [data-invitation] {
     background-color: var(--inv-bg);
     color: var(--inv-text);

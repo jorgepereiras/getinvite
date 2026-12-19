@@ -338,7 +338,7 @@ export async function selectTemplate(
   }
 
   revalidateEvent(organizationId, eventId);
-  redirect(`/app/${organizationId}/events/${eventId}${next === "settings" ? "/settings" : ""}`);
+  redirect(`/app/${organizationId}/events/${eventId}${next === "editor" ? "/editor" : ""}`);
 }
 
 // ---------------------------------------------------------------------------

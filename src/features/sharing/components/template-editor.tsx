@@ -64,6 +64,7 @@ export function TemplateEditor({
           rows={7}
           maxLength={TEMPLATE_MAX_LENGTH}
           value={text}
+          data-initial={initial}
           onChange={(event) => setText(event.target.value)}
           aria-invalid={errors.length > 0 || undefined}
           className="w-full rounded-md border border-line-strong bg-surface px-4 py-3 text-body text-ink aria-invalid:border-danger"

@@ -26,12 +26,12 @@ async function visitorSubmits(browser: Browser, slug: string, fill: (page: Page)
 }
 
 async function setOpenRsvp(page: Page, base: string, enabled: boolean, max?: string) {
-  await page.goto(`${base}/settings`);
+  await page.goto(`${base}/editor?ajuste=confirmaciones`);
   const checkbox = page.getByLabel("Permitir confirmar desde el enlace general");
   if (enabled) await checkbox.check();
   else await checkbox.uncheck();
   if (max) await page.getByLabel("Máximo de personas por respuesta").selectOption(max);
-  await page.getByRole("button", { name: "Guardar fecha límite" }).click();
+  await page.getByRole("button", { name: "Guardar confirmaciones" }).click();
   await expect(page.getByText("Confirmaciones guardadas.")).toBeVisible();
 }
 
@@ -58,7 +58,7 @@ test.describe.serial("confirmación abierta desde el enlace general", () => {
     await setOpenRsvp(page, base, true, "3");
     // No se marca la invitación como "con cambios sin publicar".
     await page.goto(`${base}/editor`);
-    await expect(page.getByText(/cambios sin publicar/i)).toHaveCount(0);
+    await expect(page.getByText("Publicada y al día")).toBeVisible();
 
     await visitorSubmits(browser, slug, async (visitor) => {
       const form = rsvp(visitor);

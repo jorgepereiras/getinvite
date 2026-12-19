@@ -83,7 +83,7 @@ flowchart LR
 | Copiar enlace | `IconButton` copiar → toast "Enlace copiado" |
 | QR | Abre diálogo con QR grande, nombre del grupo debajo, "Descargar PNG" |
 | Enlace general | En Resumen y Ajustes: copiar, QR, WhatsApp sin destinatario |
-| Mensaje | Ajustes → WhatsApp: editor del texto con chips insertables `{grupo}` `{pases}` `{enlace}` `{evento}` `{fecha_limite}` y vista previa tipo burbuja de chat |
+| Mensaje | Editor, Ajustes → Enlace y WhatsApp: editor del texto con chips insertables `{grupo}` `{pases}` `{enlace}` `{evento}` `{fecha_limite}` y vista previa tipo burbuja de chat |
 
 ### UF-A6 · Seguimiento de confirmaciones
 

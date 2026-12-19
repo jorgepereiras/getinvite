@@ -190,7 +190,7 @@ Cada componente define estados: **default, hover, focus-visible, active, disable
 | Componente | Especificación |
 |---|---|
 | `AppSidebar` (≥ 1024) | 264 px, fondo paper; arriba: selector de organización; lista de eventos recientes con miniatura; abajo: Organización, Perfil, Cerrar sesión |
-| `EventNav` | Pestañas del evento: Resumen · Invitación · Invitados · Confirmaciones · Ajustes. Escritorio: barra horizontal bajo `EventCover`. Móvil: barra inferior fija con 5 iconos + etiqueta |
+| `EventNav` | Pestañas del evento: Resumen · Invitados · Confirmaciones · Invitación (abre el editor) · Administrar (owner). Escritorio: barra horizontal bajo `EventCover`. Móvil: barra inferior fija con 5 iconos + etiqueta |
 | `TopBar` (móvil) | Título de la vista, botón atrás, menú de cuenta |
 | `Breadcrumb` | Solo escritorio, rutas de 3+ niveles |
 | `OrgSwitcher` | Menú con organizaciones del usuario y rol |

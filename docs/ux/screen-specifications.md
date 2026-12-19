@@ -141,25 +141,29 @@ M  Orden: EventCover compacto (alto 280) → anillo → franja de StatTiles desl
 
 ### P-09 Editor de invitación
 
+Pantalla completa, sin el menú ni el encabezado del evento (ADR-036). Prototipo: `prototipos/editor-invitacion.html`.
+
 ```
-D ┌─────────────────────────── Barra: ← Boda Mariana y Luis · Invitación ── [Vista previa ↗] [Guardar cambios] ┐
-  ├──────────────── Inspector 420 px ───────────────┬──────────────── Lienzo (paper con textura) ─────────────┤
-  │ [Diseño] [Secciones] [Fotos]                    │                                                          │
-  │                                                 │                 ┌──────────────┐                         │
-  │ SECCIONES                                       │                 │ PhoneFrame    │  [📱 Móvil][🖥 Escritorio]│
-  │ ⠿ Portada            ● completa     (fija)      │                 │ (render real  │                         │
-  │ ⠿ Anfitriones        ● completa   [on] ↑ ↓      │                 │  de la plantilla│                       │
-  │ ⠿ Fecha              ● completa   [on] ↑ ↓      │                 │  con el contenido│                     │
-  │ ⠿ Cuenta regresiva   ● completa   [on] ↑ ↓      │                 │  del evento)   │                         │
-  │ ⠿ Historia           ○ incompleta [off] ↑ ↓     │                 └──────────────┘                         │
-  │ ⠿ Programa  …                                    │   Al seleccionar una sección, la vista previa se desplaza│
-  │ ⠿ Confirmación       ● completa   [on] ↑ ↓      │   a ella y la resalta con un contorno champagne.          │
-  └─────────────────────────────────────────────────┴──────────────────────────────────────────────────────────┘
-M  Barra superior con "Editar | Vista previa" (segmented control). "Editar" muestra la lista; tocar una
-   sección abre su inspector como pantalla apilada con "← Secciones". Barra de guardado fija abajo.
+D ┌ ← Volver · Boda Mariana y Luis · ✓ Guardado. Falta publicar ─────────── [↶ Deshacer] [Publicar cambios] ┐
+  ├──────────┬──────────── Panel 352–440 px ───────────┬───────────────── Vista previa ─────────────────────┤
+  │ Contenido│ En tu invitación        Cambiar orden   │ Toca cualquier parte…        [Celular|Computadora] │
+  │ Diseño   │  Portada            Mariana y Luis    › │              ┌──────────────┐                      │
+  │ Ajustes  │  Familia y padrinos Agrega personas   › │              │ render real  │                      │
+  │          │ También puedes agregar                  │              └──────────────┘                      │
+  │          │  Bienvenida                  [Agregar]  │                                                    │
+  └──────────┴─────────────────────────────────────────┴────────────────────────────────────────────────────┘
+M  Barra inferior: Contenido · Diseño · Ajustes · Ver. Tocar una parte en "Ver" abre sus campos.
 ```
 
-**Pestaña Diseño:** plantilla actual (miniatura + "Cambiar" → P-07) · Paleta (tarjetas con 4–5 muestras de color, nombre) · "Personalizar acento" (`ColorInput` + aviso de contraste y botón "Usar versión accesible") · Combinación tipográfica (3 `RadioCard` con muestra de nombres en la fuente) · Interruptores del tema (ornamentos, portada B/N en Elegant).
+**Contenido:** lista de partes con un resumen o lo que falta. Cada parte: campos principales, "Más opciones" plegado (títulos y textos secundarios), "Quitar de la invitación" y "Sigue: …".
+
+**Diseño:** Estilo (plantilla) · Colores · Letra (muestras con la fuente real) · Detalles (adornos, portada en blanco y negro) · Más opciones → Color de los botones, con aviso de contraste. No cambia textos ni fotos.
+
+**Ajustes:** Fecha y hora · Confirmaciones · Enlace y WhatsApp · Visibilidad. Cada uno se guarda con su botón.
+
+**Publicar:** confirma antes. Si falta un dato, el lugar o la fecha límite, lo explica y lleva ahí.
+
+**Nombres de las partes:** Portada, Bienvenida, Familia y padrinos, Nuestra historia ("Sobre mí" en XV), Cuenta regresiva, Fecha y hora, Programa, Lugar, Vestimenta, Galería de fotos, Mesa de regalos, Confirmar asistencia, Despedida.
 
 **Inspectores por sección** (campos según `docs/database/schema.md` §4.9 y tablas relacionadas):
 
@@ -268,15 +272,9 @@ Por revisar
 ```
 - **Vacío (respuestas):** "Aún no hay respuestas. Comparte tu invitación para empezar a recibirlas" + "Ir a invitados". **Vacío (por revisar):** "No hay solicitudes pendientes".
 
-### P-15 Ajustes del evento
+### P-15 Administrar el evento
 
-Secciones en una sola página con índice lateral (D) / acordeones (M):
-1. **General:** nombre interno, fecha y hora, zona horaria, enlace general (slug editable solo en borrador; si no, texto fijo con candado "El enlace no puede cambiar después de publicar").
-2. **Confirmaciones:** fecha límite (`DateTimeInput`), confirmación abierta (switch + máximo de personas), campos opcionales (alimentación, mensaje).
-3. **WhatsApp:** editor del mensaje con chips de variables y vista previa en burbuja; "Restablecer texto sugerido".
-4. **Publicación:** estado actual, habilitación ("Activa hasta 30 jun 2027" / "Pendiente de activación: contáctanos"), botones Publicar/Pausar/Reanudar.
-5. **Zona de riesgo** (owner): Archivar evento · Eliminar evento (`ConfirmDialog` con nombre tipeado).
-- Cada sección guarda por separado ("Guardar" por bloque) con toast.
+`/settings`: solo archivar y eliminar (owner; `ConfirmDialog` con nombre tipeado al eliminar), con un enlace a los ajustes del editor. La fecha, las confirmaciones, el enlace, WhatsApp y pausar/reanudar están en P-09 → Ajustes (ADR-036).
 
 ### P-16 Diálogo de publicación
 

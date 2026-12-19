@@ -285,6 +285,16 @@
 - **Descartadas:** guardar los ids en `event_sections.content` (sin integridad: una foto borrada dejaría referencias rotas); fotos de archivo (licencias).
 - **Consecuencias:** al cambiar a un diseño con menos espacio, las fotos sobrantes se conservan y no se muestran. La portada y la galería no se migran.
 
+### ADR-036 · Editor a pantalla completa, con guardado automático
+- **Decisión (2026-12-18, del negocio):** el editor se divide en **Contenido**, **Diseño** y **Ajustes**. El borrador se guarda solo, con "Deshacer" y un único botón "Publicar". Los ajustes del evento se editan ahí; `/settings` ("Administrar") queda solo para archivar y eliminar.
+- **Ruta:** la URL no cambia. La página vive en `src/app/(editor)/app/[orgId]/events/[eventId]/editor`, un grupo de rutas que no hereda el menú ni el encabezado. Por eso repite aquí la verificación de acceso (`getEditorData`), el registro de soporte y el aviso de modo soporte.
+- **Guardado:** un envío a la vez, 1 s después del último cambio, al cambiar de parte, al salir y antes de publicar. Una parte incompleta conserva su último contenido guardado y no frena a las demás, pero impide publicar. Se mantiene el control de versión: si otra persona cambió el contenido, el guardado se detiene y se avisa; si el cambio fue propio (portada, ajustes), continúa solo.
+- **Deshacer:** textos, orden, visibilidad y diseño de la sesión actual. No cubre fotos, listas ni ajustes, que se guardan al momento en sus tablas.
+- **Ajustes con botón propio:** la fecha límite y la confirmación abierta se aplican de inmediato, sin publicar; no deben cambiar mientras se escribe.
+- **Estilo:** cambiar de plantilla es parte del borrador (`setInvitationTemplate`); los invitados lo ven al publicar.
+- **Vista en la URL:** `?parte=`, `?ajuste=` y `?vista=` permiten enlazar a una parte y usar el botón Atrás.
+- **Consecuencias:** no hay "Descartar": se deshace paso a paso y, tras recargar, no se puede volver a la versión publicada.
+
 ---
 
 ## Evaluación de dependencias

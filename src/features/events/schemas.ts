@@ -131,7 +131,7 @@ export const deleteEventSchema = z.object({
 export const selectTemplateSchema = z.object({
   eventId: eventIdSchema,
   templateId: z.enum(["romantic", "elegant", "celebration"], { error: "Elige un diseño." }),
-  next: z.enum(["overview", "settings"]).default("overview"),
+  next: z.enum(["overview", "editor"]).default("overview"),
 });
 
 // ---------------------------------------------------------------------------

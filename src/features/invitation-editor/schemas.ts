@@ -28,6 +28,13 @@ export const saveDraftSchema = z.object({
 });
 export type SaveDraftInput = z.infer<typeof saveDraftSchema>;
 
+/** Estilo (plantilla) de la invitación; la versión evita pisar cambios de otra persona. */
+export const setTemplateSchema = z.object({
+  eventId,
+  version: z.number().int().positive(),
+  templateId: z.enum(["romantic", "elegant", "celebration"]),
+});
+
 /** Reglas de orden: portada 0 y cierre 12 (visibles); el resto 1..11 sin repetir. */
 export function validateSectionOrder(sections: DraftSection[]): string | null {
   const orders = new Set<number>();

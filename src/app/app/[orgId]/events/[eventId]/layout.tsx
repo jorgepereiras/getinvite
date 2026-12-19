@@ -63,7 +63,8 @@ async function EventHeader({ params }: Pick<LayoutProps<"/app/[orgId]/events/[ev
       </header>
       <EventTabs
         baseHref={base}
-        showSettings={hasRole(organization, ["owner", "editor"])}
+        showEditor={hasRole(organization, ["owner", "editor"])}
+        showManage={hasRole(organization, ["owner"])}
         previewHref={`/preview/${organization.id}/${event.id}`}
       />
     </>

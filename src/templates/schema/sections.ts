@@ -34,18 +34,18 @@ export type SectionType = (typeof SECTION_TYPES)[number];
 /** Nombres del catálogo (documentación y UI del editor). */
 export const SECTION_LABELS: Record<SectionType, string> = {
   hero: "Portada",
-  couple_or_host: "Anfitriones",
-  intro: "Introducción",
-  story: "Historia",
+  couple_or_host: "Familia y padrinos",
+  intro: "Bienvenida",
+  story: "Nuestra historia",
   countdown: "Cuenta regresiva",
   event_details: "Fecha y hora",
   schedule: "Programa",
-  location: "Ubicación",
+  location: "Lugar",
   dress_code: "Vestimenta",
-  gallery: "Galería",
-  gift_registry: "Regalos",
-  rsvp: "Confirmación",
-  footer: "Cierre",
+  gallery: "Galería de fotos",
+  gift_registry: "Mesa de regalos",
+  rsvp: "Confirmar asistencia",
+  footer: "Despedida",
 };
 
 const title = optionalLine(80);

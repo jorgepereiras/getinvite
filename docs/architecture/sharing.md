@@ -42,7 +42,7 @@
   - Con teléfono del grupo, abre esa conversación (RN-67).
   - Sin teléfono, abre `wa.me/?text=` para elegir el contacto.
 - **Sin envío automático:** el organizador pulsa "Enviar" en WhatsApp (RN-65). **No se usa la API de WhatsApp Business.**
-- **Mensaje personalizable** (Ajustes → "Mensaje de WhatsApp", RN-66):
+- **Mensaje personalizable** (editor, Ajustes → "Enlace y WhatsApp", RN-66):
   - variables cerradas `{grupo}`, `{pases}`, `{enlace}` (obligatoria), `{evento}` y `{fecha_limite}`;
   - hasta 1000 caracteres;
   - validado en el servidor y en la base, con vista previa y "Restablecer predeterminado";

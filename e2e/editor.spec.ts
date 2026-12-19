@@ -13,82 +13,125 @@ const preview = (page: Page) => page.frameLocator('iframe[title="Vista previa de
 // PNG 1×1 válido: el editor lo convierte a WebP en el navegador antes de subirlo.
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==", "base64");
 
+/** Guardado automático terminado, con o sin cambios por publicar. */
+const saved = (page: Page) => page.getByText(/^(Borrador guardado|Guardado\. Falta publicar)$/);
+const openPart = (page: Page, name: string) => page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
+
 /** El editor completo (panel + vista previa en paralelo) se prueba en escritorio. */
 test.describe.serial("editor de invitaciones", () => {
   test.skip(({ isMobile }) => isMobile, "Flujo completo en escritorio; móvil se prueba aparte");
   let editorUrl = "";
 
-  test("editar textos con vista previa en vivo y guardar en el borrador", async ({ page }) => {
+  test("los textos se guardan solos, con vista previa en vivo y deshacer", async ({ page }) => {
     const { planner, editorEventId } = e2eUsers();
     editorUrl = `/app/${planner.organizationId}/events/${editorEventId}/editor`;
     await page.goto(editorUrl);
-    await expect(page.getByText("Borrador guardado")).toBeVisible();
+    await expect(saved(page)).toBeVisible();
+    // A pantalla completa: sin el menú ni las pestañas del evento.
+    await expect(page.getByRole("link", { name: "Invitados" })).toHaveCount(0);
 
-    await page.getByRole("button", { name: /^Portada/ }).click();
+    await openPart(page, "Portada");
+    const original = await page.getByLabel("Nombres").inputValue();
     await page.getByLabel("Nombres").fill("Mariana Ríos");
-    await expect(page.getByText("Cambios sin guardar")).toBeVisible();
+    await expect(page.getByText("Guardando…")).toBeVisible();
     await expect(preview(page).getByRole("heading", { level: 1 })).toHaveText("Mariana Ríos");
+    await expect(saved(page)).toBeVisible();
 
-    await page.getByRole("button", { name: "Guardar", exact: true }).click();
-    await expect(page.getByText("Cambios guardados en el borrador.")).toBeVisible();
-    await expect(page.getByText("Borrador guardado")).toBeVisible();
+    await page.getByRole("button", { name: "Deshacer" }).click();
+    await expect(page.getByLabel("Nombres")).toHaveValue(original);
+    await expect(page.getByRole("button", { name: "Deshacer" })).toBeDisabled();
+    await page.getByLabel("Nombres").fill("Mariana Ríos");
+    await expect(saved(page)).toBeVisible();
 
     await page.reload();
-    await page.getByRole("button", { name: /^Portada/ }).click();
     await expect(page.getByLabel("Nombres")).toHaveValue("Mariana Ríos");
   });
 
-  test("validación: una sección inválida bloquea el guardado; descartar restaura", async ({ page }) => {
+  test("una parte incompleta se señala, no impide guardar las demás y bloquea publicar", async ({ page }) => {
     await page.goto(editorUrl);
-    await page.getByRole("button", { name: /^Anfitriones/ }).click();
-    await page.getByRole("button", { name: "+ Agregar grupo de personas" }).click();
-    await expect(page.getByText("Revisa esta sección")).toBeVisible();
-    await page.getByRole("button", { name: "Guardar", exact: true }).click();
-    await expect(page.getByText("Corrige las secciones marcadas antes de guardar.")).toBeVisible();
+    await openPart(page, "Familia y padrinos");
+    await page.getByRole("button", { name: "+ Agregar personas" }).click();
+    await expect(page.getByText("Falta completar un dato").first()).toBeVisible();
 
-    await page.getByRole("button", { name: "Descartar" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Descartar cambios" }).click();
-    await expect(page.getByText("Borrador guardado")).toBeVisible();
-    await expect(page.getByText("Revisa esta sección")).toHaveCount(0);
+    await page.getByRole("button", { name: "Todas las partes" }).click();
+    await openPart(page, "Despedida");
+    await page.getByLabel("Mensaje final").fill("Nos vemos pronto.");
+    await page.waitForTimeout(2500); // guardado automático
+    await page.getByRole("button", { name: "Publicar", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Ir a Familia y padrinos" }).click();
+    await page.getByRole("button", { name: "Quitar elemento 1" }).click();
+    await expect(saved(page)).toBeVisible();
+
+    await page.goto(`${editorUrl}?parte=footer`);
+    await expect(page.getByLabel("Mensaje final")).toHaveValue("Nos vemos pronto.");
   });
 
-  test("reordenar y mostrar/ocultar secciones se refleja en la vista previa", async ({ page }) => {
+  test("cambiar el orden, quitar y agregar partes", async ({ page }) => {
     await page.goto(editorUrl);
     const order = async () =>
-      preview(page).locator("section[id^='seccion-']").evaluateAll((nodes) => nodes.map((node) => node.id));
-
+      preview(page).locator("section[id^='seccion-']").evaluateAll((nodes) => nodes.map((node) => node.id))
+        .catch(() => [] as string[]); // el iframe se recarga una vez mientras la página termina de llegar
     await expect.poll(async () => (await order()).indexOf("seccion-countdown")).toBeGreaterThan(-1);
     const before = await order();
     expect(before.indexOf("seccion-event-details")).toBeLessThan(before.indexOf("seccion-countdown"));
 
-    await page.getByRole("button", { name: "Subir Cuenta regresiva" }).click();
-    await expect.poll(async () => {
+    await page.getByRole("button", { name: "Cambiar orden" }).click();
+    const up = page.getByRole("button", { name: "Subir Cuenta regresiva" });
+    await expect(async () => {
+      if ((await up.getAttribute("aria-disabled")) !== "true") await up.click();
       const after = await order();
-      return after.indexOf("seccion-countdown") < after.indexOf("seccion-event-details");
-    }).toBe(true);
+      expect(after.indexOf("seccion-countdown")).toBeLessThan(after.indexOf("seccion-event-details"));
+    }).toPass();
+    await page.getByRole("button", { name: "Terminar" }).click();
 
-    await page.getByRole("switch", { name: "Mostrar Cuenta regresiva" }).uncheck();
+    await openPart(page, "Cuenta regresiva");
+    await page.getByRole("button", { name: "Quitar de la invitación" }).click();
     await expect(preview(page).locator("#seccion-countdown")).toHaveCount(0);
-    await page.getByRole("switch", { name: "Mostrar Cuenta regresiva" }).check();
-
-    await page.getByRole("button", { name: "Guardar", exact: true }).click();
-    await expect(page.getByText("Cambios guardados en el borrador.")).toBeVisible();
+    await page.getByRole("button", { name: "Agregar Cuenta regresiva" }).click();
+    await expect(preview(page).locator("#seccion-countdown")).toHaveCount(1);
+    await expect(saved(page)).toBeVisible();
   });
 
-  test("diseño: paleta y tipografía permitidas", async ({ page }) => {
+  test("tocar una parte de la vista previa abre sus campos", async ({ page }) => {
     await page.goto(editorUrl);
-    await page.getByRole("tab", { name: "Diseño" }).click();
+    await preview(page).locator("#seccion-rsvp").click();
+    await expect(page.getByRole("heading", { level: 2, name: "Confirmar asistencia" })).toBeVisible();
+    await expect(page).toHaveURL(/parte=rsvp/);
+    await expect(preview(page).locator("#seccion-rsvp")).toHaveAttribute("data-selected", "");
+    await page.goBack();
+    await expect(page.getByRole("heading", { level: 2, name: "Contenido" })).toBeVisible();
+  });
+
+  test("diseño: estilo, colores y letra del catálogo", async ({ page }) => {
+    await page.goto(editorUrl);
+    await page.getByRole("button", { name: "Diseño" }).click();
     await page.getByText("Lila", { exact: true }).click();
-    await expect(preview(page).locator("[data-invitation]")).toHaveAttribute("style", /--inv-accent:\s*#6A3BA6/i);
+    const invitation = preview(page).locator("[data-invitation]");
+    await expect(invitation).toHaveAttribute("style", /--inv-accent:\s*#6A3BA6/i);
     await page.getByText("Pop", { exact: true }).click();
-    await expect(preview(page).locator("[data-invitation]")).toHaveAttribute("style", /--inv-font-display:\s*var\(--font-abril\)/);
-    await page.getByRole("button", { name: "Guardar", exact: true }).click();
-    await expect(page.getByText("Cambios guardados en el borrador.")).toBeVisible();
+    await expect(invitation).toHaveAttribute("style", /--inv-font-display:\s*var\(--font-abril\)/);
+    await expect(saved(page)).toBeVisible();
+
+    // Cambiar de estilo conserva los textos y se puede deshacer.
+    const styles = page.getByRole("group", { name: "Estilo" });
+    const current = await styles.getByRole("radio", { checked: true }).getAttribute("value");
+    const look = await invitation.getAttribute("style");
+    await styles.locator("label").filter({ has: page.locator("input:not(:checked)") }).first().click();
+    await expect(invitation).not.toHaveAttribute("style", look!);
+    await expect(preview(page).getByRole("heading", { level: 1 })).toHaveText("Mariana Ríos");
+    await expect(saved(page)).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("group", { name: "Estilo" }).getByRole("radio", { checked: true })).not.toHaveValue(current!);
+    await page.waitForLoadState("networkidle"); // conectado al hidratar
+    await styles.locator("label").filter({ has: page.locator(`input[value="${current}"]`) }).click();
+    await expect(styles.getByRole("radio", { checked: true })).toHaveValue(current!);
+    await expect(saved(page)).toBeVisible();
   });
 
   test("cambiar la foto de portada (optimizada en el navegador y verificada en el servidor)", async ({ page }) => {
     await page.goto(editorUrl);
-    await page.getByRole("button", { name: /^Portada/ }).click();
+    await openPart(page, "Portada");
     await page.locator('input[type="file"]').setInputFiles({ name: "portada.png", mimeType: "image/png", buffer: PNG });
     await expect(page.getByText("Foto agregada.")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText("★ Portada")).toBeVisible();
@@ -98,7 +141,7 @@ test.describe.serial("editor de invitaciones", () => {
 
   test("un archivo que no es imagen se rechaza con su mensaje y no se sube", async ({ page }) => {
     await page.goto(editorUrl);
-    await page.getByRole("button", { name: /^Portada/ }).click();
+    await openPart(page, "Portada");
     const before = await page.getByRole("button", { name: /como portada/ }).count();
     await page.locator('input[type="file"]').setInputFiles({ name: "foto.jpg", mimeType: "image/jpeg", buffer: Buffer.from("<?php echo 'no soy una imagen'; ?>") });
     const queue = page.getByRole("list", { name: "Fotos en proceso" });
@@ -117,7 +160,7 @@ test.describe.serial("editor de invitaciones", () => {
       };
     });
     await page.goto(editorUrl);
-    await page.getByRole("button", { name: /^Portada/ }).click();
+    await openPart(page, "Portada");
     await page.locator('input[type="file"]').setInputFiles({ name: "iphone.png", mimeType: "image/png", buffer: PNG });
     await expect(page.getByText("Foto agregada.")).toBeVisible({ timeout: 30_000 });
     await expect(preview(page).locator("#portada img")).toHaveAttribute("src", /-1600\.jpg$/);
@@ -125,7 +168,7 @@ test.describe.serial("editor de invitaciones", () => {
 
   test("eliminar una foto desde la portada", async ({ page }) => {
     await page.goto(editorUrl);
-    await page.getByRole("button", { name: /^Portada/ }).click();
+    await openPart(page, "Portada");
     const photos = page.getByRole("button", { name: "Eliminar foto" });
     const before = await photos.count();
     expect(before).toBeGreaterThan(0);
@@ -137,12 +180,10 @@ test.describe.serial("editor de invitaciones", () => {
 
   test("fotos por sección: ilustración, foto de fondo, varias fotos, orden y quitar", async ({ page }) => {
     await page.goto(editorUrl);
-    // Introducción: sin foto, la ilustración del diseño.
-    await page.getByRole("button", { name: /^Introducción/ }).click();
-    await page.getByLabel("Mostrar en la invitación").check();
-    await page.getByLabel("Mensaje de bienvenida").fill("Acompáñanos a celebrar.");
-    await page.getByRole("button", { name: "Guardar", exact: true }).click();
-    await expect(page.getByText("Cambios guardados en el borrador.")).toBeVisible();
+    // Bienvenida: sin foto, la ilustración del diseño.
+    await page.getByRole("button", { name: "Agregar Bienvenida" }).click();
+    await page.getByLabel("Mensaje", { exact: true }).fill("Acompáñanos a celebrar.");
+    await expect(saved(page)).toBeVisible();
     const intro = preview(page).locator("#seccion-intro");
     await expect(intro.getByTestId("template-backdrop")).toBeAttached();
     await page.locator('input[type="file"]').setInputFiles({ name: "fondo.png", mimeType: "image/png", buffer: PNG });
@@ -150,10 +191,9 @@ test.describe.serial("editor de invitaciones", () => {
     await expect(intro.locator("img")).toHaveAttribute("src", /-800\.webp$/);
     await expect(intro.getByTestId("template-backdrop")).toHaveCount(0);
 
-    // Historia: dos fotos de una vez, reordenar y quitar.
-    await page.getByRole("button", { name: "← Todas las secciones" }).click();
-    await page.getByRole("button", { name: /^Historia/ }).click();
-    await page.getByLabel("Mostrar en la invitación").check();
+    // Nuestra historia: dos fotos de una vez, reordenar y quitar.
+    await page.getByRole("button", { name: "Todas las partes" }).click();
+    await page.getByRole("button", { name: /^Agregar (Nuestra historia|Sobre mí)/ }).click();
     await page.locator('input[type="file"]').setInputFiles([
       { name: "uno.png", mimeType: "image/png", buffer: PNG },
       { name: "dos.png", mimeType: "image/png", buffer: PNG },
@@ -168,20 +208,59 @@ test.describe.serial("editor de invitaciones", () => {
     await expect(photos).toHaveCount(1);
     // Quitarla de la sección no la elimina del evento.
     await expect(page.getByRole("button", { name: "Usar en esta sección" }).first()).toBeVisible();
-    await page.getByRole("button", { name: "Guardar", exact: true }).click();
-    await expect(page.getByText("Cambios guardados en el borrador.")).toBeVisible();
+    await expect(saved(page)).toBeVisible();
   });
 
-  test("confirma antes de salir con cambios sin guardar", async ({ page }) => {
-    await page.goto(editorUrl);
-    await page.getByRole("button", { name: /^Cierre/ }).click();
+  test("al salir guarda lo pendiente; un formulario a medias pide confirmar", async ({ page }) => {
+    await page.goto(`${editorUrl}?parte=footer`);
+    await page.getByText("Más opciones").click();
     await page.getByLabel("Firma").fill("Con cariño");
+    await page.getByRole("link", { name: "Volver al evento" }).click();
+    await expect(page).not.toHaveURL(/\/editor/);
+    await page.goto(`${editorUrl}?parte=footer`);
+    await page.getByText("Más opciones").click();
+    await expect(page.getByLabel("Firma")).toHaveValue("Con cariño");
+
+    await page.goto(`${editorUrl}?ajuste=fecha`);
+    await page.getByLabel("Hora de inicio").fill("03:33");
     page.once("dialog", (dialog) => dialog.dismiss());
-    await page.getByRole("link", { name: "Resumen" }).click();
-    await expect(page).toHaveURL(new RegExp(`${editorUrl}$`));
+    await page.getByRole("link", { name: "Volver al evento" }).click();
+    await expect(page).toHaveURL(/ajuste=fecha/);
     page.once("dialog", (dialog) => dialog.accept());
-    await page.getByRole("link", { name: "Resumen" }).click();
-    await expect(page).not.toHaveURL(/\/editor$/);
+    await page.getByRole("link", { name: "Volver al evento" }).click();
+    await expect(page).not.toHaveURL(/\/editor/);
+  });
+
+  test("dos personas a la vez: la segunda no borra lo de la primera", async ({ page, context }) => {
+    const other = await context.newPage();
+    await page.goto(`${editorUrl}?parte=hero`);
+    await other.goto(`${editorUrl}?parte=footer`);
+    await expect(saved(other)).toBeVisible();
+    await page.getByLabel("Frase").fill("La primera persona");
+    await expect(page.getByText("Guardando…")).toBeVisible();
+    await expect(saved(page)).toBeVisible();
+
+    await other.getByLabel("Mensaje final").fill("La segunda persona");
+    await expect(other.getByText("Alguien más cambió esta invitación")).toBeVisible();
+    await other.getByRole("button", { name: "Cargar la última versión" }).click();
+    await expect(other.getByLabel("Mensaje final")).toHaveValue("Nos vemos pronto.");
+    await other.getByLabel("Mensaje final").fill("Ahora sí");
+    await expect(other.getByText("Guardando…")).toBeVisible();
+    await expect(saved(other)).toBeVisible();
+    await other.close();
+  });
+
+  test("ajustes: guardar la fecha no choca con el guardado automático", async ({ page }) => {
+    await page.goto(`${editorUrl}?ajuste=fecha`);
+    await page.getByLabel("Hora de inicio").fill("17:30");
+    await page.getByRole("button", { name: "Guardar cambios" }).click();
+    await expect(page.getByText("Los datos del evento se guardaron.")).toBeVisible();
+    await page.getByRole("button", { name: "Contenido" }).click();
+    await openPart(page, "Portada");
+    await page.getByLabel("Frase").fill("Después de cambiar la hora");
+    await expect(page.getByText("Guardando…")).toBeVisible();
+    await expect(saved(page)).toBeVisible();
+    await expect(page.getByText("Alguien más cambió esta invitación")).toHaveCount(0);
   });
 
   test("separación borrador / publicación", async ({ page }) => {
@@ -192,6 +271,7 @@ test.describe.serial("editor de invitaciones", () => {
 
     await page.goto(editorUrl);
     await page.getByRole("button", { name: "Publicar", exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Sí, publicar" }).click();
     await expect(page.getByText("¡Listo! Tus invitados ya ven la versión publicada.")).toBeVisible({ timeout: 20_000 });
 
     await page.goto(`/e/${editorSlug}`);
@@ -199,16 +279,16 @@ test.describe.serial("editor de invitaciones", () => {
 
     // Cambio guardado en el borrador: la invitación pública NO cambia
     await page.goto(editorUrl);
-    await page.getByRole("button", { name: /^Portada/ }).click();
+    await openPart(page, "Portada");
     await page.getByLabel("Nombres").fill("Mariana R.");
-    await page.getByRole("button", { name: "Guardar", exact: true }).click();
-    await expect(page.getByText("Hay cambios sin publicar")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText("Guardado. Falta publicar")).toBeVisible({ timeout: 20_000 });
     await page.goto(`/e/${editorSlug}`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Mariana Ríos");
 
     // Publicar cambios
     await page.goto(editorUrl);
     await page.getByRole("button", { name: "Publicar cambios" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Sí, publicar" }).click();
     await expect(page.getByText("¡Listo! Tus invitados ya ven la versión publicada.")).toBeVisible({ timeout: 20_000 });
     await page.goto(`/e/${editorSlug}`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Mariana R.");
@@ -229,8 +309,14 @@ test.describe("editor: autorización y móvil", () => {
     const { planner, plannerDraftId } = e2eUsers();
     await page.goto(`/app/${planner.organizationId}/events/${plannerDraftId}/editor`);
     await expect(page.getByRole("button", { name: /^Portada/ })).toBeVisible();
-    await page.getByRole("button", { name: "Vista previa" }).click();
+    await openPart(page, "Confirmar asistencia");
+    await page.getByRole("button", { name: "Ver", exact: true }).click();
     await expect(page.locator('iframe[title="Vista previa de la invitación"]')).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Portada/ })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Todas las partes" })).toBeHidden();
+    // Muestra la parte que se estaba editando; al tocar otra, vuelve a sus campos.
+    await expect(preview(page).locator("#seccion-rsvp")).toBeInViewport();
+    await preview(page).locator("#seccion-event-details").click();
+    await expect(page.getByRole("heading", { level: 2, name: "Fecha y hora" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });
 });

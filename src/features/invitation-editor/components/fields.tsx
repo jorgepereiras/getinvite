@@ -1,7 +1,8 @@
 "use client";
 
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { cn } from "@/lib/utils/cn";
+import { EditorIcon, GLYPH } from "./editor-icons";
 
 /**
  * Campos controlados del editor (configuración estructurada: cada campo
@@ -10,6 +11,57 @@ import { cn } from "@/lib/utils/cn";
 
 const inputClass =
   "w-full rounded-md border border-line-strong bg-surface px-3 py-2.5 text-body text-ink aria-invalid:border-danger";
+
+export function PanelHeading({ title, description }: { title: string; description: string }) {
+  return (
+    <header className="flex flex-col gap-1">
+      <h2 className="font-display text-display-md font-medium text-balance text-ink">{title}</h2>
+      <p className="text-ink-muted">{description}</p>
+    </header>
+  );
+}
+
+export function BackButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} className="-mt-2 mb-1 inline-flex min-h-11 items-center gap-1 font-semibold text-primary underline-offset-4 hover:underline">
+      <EditorIcon path={GLYPH.back} size={20} />
+      {children}
+    </button>
+  );
+}
+
+/** Campos poco usados, plegados para no abrumar. */
+export function MoreOptions({ defaultOpen = false, children }: { defaultOpen?: boolean; children: ReactNode }) {
+  // `open` inicial sin controlarlo: si cambia después, no se cierra lo que la persona abrió.
+  const [initiallyOpen] = useState(defaultOpen);
+  return (
+    <details open={initiallyOpen} className="group border-t border-line pt-2">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold text-primary [&::-webkit-details-marker]:hidden">
+        <EditorIcon path={GLYPH.next} size={18} className="transition-transform group-open:rotate-90 motion-reduce:transition-none" />
+        Más opciones
+      </summary>
+      <div className="flex flex-col gap-5 pt-2">{children}</div>
+    </details>
+  );
+}
+
+/** Ideas de texto: un toque copia la frase al campo. */
+export function TextIdeas({ ideas, onPick }: { ideas: string[]; onPick: (text: string) => void }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-body-sm text-ink-muted">¿No sabes qué escribir? Elige una idea y cámbiala a tu gusto.</p>
+      <ul className="flex flex-col gap-2">
+        {ideas.map((idea) => (
+          <li key={idea}>
+            <button type="button" onClick={() => onPick(idea)} className="w-full rounded-md border border-line bg-surface px-3.5 py-2.5 text-left text-body-sm text-ink hover:border-primary hover:bg-primary-soft">
+              {idea}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 export function EditorField({
   label,
@@ -23,11 +75,11 @@ export function EditorField({
   const id = useId();
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-body-sm font-semibold text-ink">
+      <label htmlFor={id} className="font-semibold text-ink">
         {label}
       </label>
       {children(id)}
-      {hint ? <p className="text-caption text-ink-muted">{hint}</p> : null}
+      {hint ? <p className="text-body-sm text-ink-muted">{hint}</p> : null}
     </div>
   );
 }
@@ -73,6 +125,7 @@ export function TextAreaField({
   max,
   rows = 4,
   hint,
+  placeholder,
 }: {
   label: string;
   value: string | undefined;
@@ -80,6 +133,7 @@ export function TextAreaField({
   max: number;
   rows?: number;
   hint?: string;
+  placeholder?: string;
 }) {
   return (
     <EditorField label={label} hint={hint}>
@@ -91,6 +145,7 @@ export function TextAreaField({
             value={value ?? ""}
             maxLength={max}
             rows={rows}
+            placeholder={placeholder}
             onChange={(event) => onChange(event.target.value)}
           />
           <Counter value={value} max={max} />
@@ -102,6 +157,8 @@ export function TextAreaField({
 
 function Counter({ value, max }: { value: string | undefined; max: number }) {
   const length = value?.length ?? 0;
+  // Solo aparece al acercarse al límite: antes es ruido.
+  if (length < max * 0.8) return null;
   return (
     <span className={cn("self-end text-caption", length > max * 0.9 ? "text-warning" : "text-ink-subtle")}>
       {length}/{max}
@@ -123,15 +180,15 @@ export function Toggle({
   description?: string;
 }) {
   return (
-    <label className={cn("flex items-start justify-between gap-4", disabled && "opacity-60")}>
+    <label className={cn("flex min-h-11 cursor-pointer items-center justify-between gap-4", disabled && "opacity-60")}>
       <span className="flex flex-col">
-        <span className="text-body-sm font-semibold text-ink">{label}</span>
-        {description ? <span className="text-caption text-ink-muted">{description}</span> : null}
+        <span className="font-semibold text-ink">{label}</span>
+        {description ? <span className="text-body-sm text-ink-muted">{description}</span> : null}
       </span>
       <input
         type="checkbox"
         role="switch"
-        className="mt-1 size-5 shrink-0 accent-primary"
+        className="relative h-7.5 w-12.5 shrink-0 cursor-pointer appearance-none rounded-full bg-ink-subtle transition-colors before:absolute before:top-[3px] before:left-[3px] before:size-6 before:rounded-full before:bg-white before:transition-transform checked:bg-primary checked:before:translate-x-5 motion-reduce:transition-none motion-reduce:before:transition-none"
         checked={checked}
         disabled={disabled}
         onChange={(event) => onChange(event.target.checked)}
@@ -165,7 +222,7 @@ export function Repeater<T>({
   return (
     <div className="flex flex-col gap-3">
       {items.map((item, index) => (
-        <fieldset key={index} className="flex flex-col gap-3 rounded-md border border-line bg-paper p-3">
+        <fieldset key={index} className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-4">
           <legend className="sr-only">Elemento {index + 1}</legend>
           {renderItem(item, (updated) => onChange(items.map((current, i) => (i === index ? updated : current))), index)}
           <div className="flex flex-wrap gap-2">
@@ -185,7 +242,7 @@ export function Repeater<T>({
         <button
           type="button"
           onClick={() => onChange([...items, createItem()])}
-          className="self-start rounded-md border border-dashed border-line-strong px-3 py-2 text-body-sm font-semibold text-primary hover:bg-primary-soft"
+          className="min-h-12 w-full rounded-lg border-2 border-dashed border-line-strong px-3 font-semibold text-primary hover:bg-primary-soft"
         >
           + {addLabel}
         </button>
@@ -214,7 +271,7 @@ export function SmallButton({
       disabled={disabled}
       aria-label={label}
       title={label}
-      className="min-h-9 min-w-9 rounded-md border border-line-strong bg-surface px-2 text-body-sm font-semibold text-ink hover:bg-paper disabled:cursor-not-allowed disabled:opacity-40"
+      className="min-h-10 min-w-10 rounded-md border border-line-strong bg-surface px-2 text-body-sm font-semibold text-ink hover:bg-paper disabled:cursor-not-allowed disabled:opacity-40"
     >
       {children}
     </button>
