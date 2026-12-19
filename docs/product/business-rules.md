@@ -124,6 +124,8 @@
 - **RN-66** El mensaje usa una plantilla de texto editable por evento con variables cerradas: `{grupo}`, `{pases}`, `{enlace}`, `{evento}` y `{fecha_limite}`.
 - **RN-67** Si el grupo tiene teléfono, el enlace se dirige a ese número. Si no, se abre el selector de contactos de WhatsApp.
 - **RN-68** El organizador puede marcar un grupo como "enviado" (marca manual). Al pulsar el botón de WhatsApp se marca automáticamente como enviado, sin garantía de entrega real.
+- **RN-68a** (MP+3) Se sugiere **recordar** a los grupos con invitación enviada que no han respondido o respondieron en parte. Después de un recordatorio, el grupo descansa 3 días.
+- **RN-68b** (MP+3) El **aviso de cambio** es para los grupos con invitación enviada, excepto los que respondieron que nadie asistirá. Hay un aviso vigente a la vez; uno nuevo reinicia la lista. El texto del aviso incluye `{cambio}` además de `{enlace}`.
 
 ## 13. Estadísticas
 

@@ -223,6 +223,9 @@ Motivos: integridad referencial (horario→ubicación, portada→imagen; RN-31 s
 | `rsvp_ask_message` | `boolean` | no | `false` | S-06 |
 | `rsvp_ask_dietary` | `boolean` | no | `false` | S-06 |
 | `whatsapp_template` | `text` | sí | — | ≤ 1000; debe contener `{enlace}`; nulo = texto por defecto del tipo |
+| `reminder_template` | `text` | sí | — | Recordatorio (0024): mismas reglas |
+| `change_template` | `text` | sí | — | Aviso de cambio (0024): además debe contener `{cambio}` |
+| `change_notice`, `change_notice_at` | `text`, `timestamptz` | sí | — | Cambio vigente (3–300) y desde cuándo se avisa; ambos o ninguno. Escribir con `set_change_notice` |
 | `description` | `text` | sí | — | ≤ 500. **Nota interna privada** (migración 0009, decisión 2026-11-04); nunca se publica |
 | `published_at` | `timestamptz` | sí | — | Primera publicación (fija el slug) |
 | `archived_at` | `timestamptz` | sí | — | |
@@ -235,7 +238,7 @@ Motivos: integridad referencial (horario→ubicación, portada→imagen; RN-31 s
 - **Triggers:**
   - `private.events_before_write` (BEFORE INSERT/UPDATE): normaliza slug; calcula `starts_at`/`rsvp_deadline`; valida zona; inmutabilidad (`organization_id`, `type`, `slug` tras publicar); transiciones `draft→published`, `published⇄paused`, `{draft,published,paused}→archived` (archivado es final); **requisitos de publicación** (RN-11: plantilla, ≥ 1 ubicación, fecha límite si la sección RSVP es visible, habilitación vigente); archivar y `deleted_at` solo por owner; fija `published_at`/`archived_at`; incrementa `version`.
   - `private.events_after_insert`: crea las 18 filas de `event_sections` (migraciones 0012 y 0023) con valores por defecto del tipo y la fila de `event_enablements` (`is_enabled = false`).
-- **Columnas escribibles por `authenticated`:** INSERT (`organization_id`, `type`, `name`, `slug`, `timezone`, `starts_at_local`); UPDATE (`name`, `slug`, `status`, `timezone`, `starts_at_local`, `rsvp_deadline_local`, `template_id`, `theme`, `cover_media_id`, `open_rsvp_enabled`, `open_rsvp_max_attendees`, `rsvp_ask_message`, `rsvp_ask_dietary`, `whatsapp_template`). `deleted_at` solo mediante `soft_delete_event` (RLS exige que la fila resultante de un UPDATE siga siendo visible por la política SELECT, que oculta los eventos eliminados).
+- **Columnas escribibles por `authenticated`:** INSERT (`organization_id`, `type`, `name`, `slug`, `timezone`, `starts_at_local`); UPDATE (`name`, `slug`, `status`, `timezone`, `starts_at_local`, `rsvp_deadline_local`, `template_id`, `theme`, `cover_media_id`, `open_rsvp_enabled`, `open_rsvp_max_attendees`, `rsvp_ask_message`, `rsvp_ask_dietary`, `whatsapp_template` y, desde 0024, `reminder_template`, `change_template`, `change_notice`, `change_notice_at`). `deleted_at` solo mediante `soft_delete_event` (RLS exige que la fila resultante de un UPDATE siga siendo visible por la política SELECT, que oculta los eventos eliminados).
 - **Disponibilidad pública efectiva:** `status = 'published' AND deleted_at IS NULL AND` habilitación vigente.
 
 ### 4.8 `event_enablements`
@@ -421,6 +424,7 @@ Máximo 10 por evento. Índice `(event_id, sort_order)`.
 | `token_rotated_at` | `timestamptz` | sí | — | Última regeneración |
 | `source` | `group_source` | no | `'manual'` | |
 | `sent_at` | `timestamptz` | sí | — | Marca de "enviado" (RN-68) |
+| `reminded_at`, `change_notified_at` | `timestamptz` | sí | — | Último recordatorio y último aviso de cambio (0024). Se marcan con `mark_group_message` |
 | `first_opened_at`, `last_opened_at` | `timestamptz` | sí | — | RN-71 |
 | `open_count` | `integer` | no | `0` | |
 | auditoría completa | | | | |
@@ -428,7 +432,7 @@ Máximo 10 por evento. Índice `(event_id, sort_order)`.
 - **Restricciones:** único (`id`, `event_id`) para FK compuestas.
 - **Índices:** `access_token` único; `(event_id, name)`; `(event_id, sent_at)`.
 - **Triggers:** `private.enforce_group_capacity`: suma de pases del evento ≤ 1000 (S-14); `passes` ≥ nominales y ≥ asistentes confirmados (RN-37).
-- **Columnas escribibles:** INSERT (`event_id`, `name`, `passes`, `phone_e164`, `label`, `internal_notes`); UPDATE (`name`, `passes`, `phone_e164`, `label`, `internal_notes`, `sent_at`). `access_token` y los campos de apertura **no** son escribibles por clientes.
+- **Columnas escribibles:** INSERT (`event_id`, `name`, `passes`, `phone_e164`, `label`, `internal_notes`); UPDATE (`name`, `passes`, `phone_e164`, `label`, `internal_notes`, `sent_at`, `reminded_at`, `change_notified_at`). `access_token` y los campos de apertura **no** son escribibles por clientes.
 
 ### 4.16 `guests`
 **Propósito:** persona invitada (nominal) o acompañante registrado en un pase libre, con su estado RSVP vigente.

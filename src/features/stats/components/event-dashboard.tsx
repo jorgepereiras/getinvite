@@ -16,6 +16,7 @@ export function EventDashboardPanel({
   data,
   guestsHref,
   responsesHref,
+  messagesHref,
   canEdit,
   daysToDeadline,
 }: {
@@ -23,6 +24,8 @@ export function EventDashboardPanel({
   guestsHref: string;
   /** P-14 Confirmaciones (actividad completa). */
   responsesHref: string;
+  /** Mensajes → Recordatorio (MP+3). */
+  messagesHref: string;
   canEdit: boolean;
   daysToDeadline: number | null;
 }) {
@@ -97,6 +100,12 @@ export function EventDashboardPanel({
         </Row>
         <Row label="Niños/as confirmados">{data.childrenAttending}</Row>
       </dl>
+
+      {canEdit && data.sent > 0 && data.byState.noResponse + data.byState.partial > 0 ? (
+        <LinkButton href={messagesHref} size="sm" className="self-start">
+          Enviar recordatorios
+        </LinkButton>
+      ) : null}
 
       {data.byLabel.length > 1 || data.byLabel[0]?.label !== "Sin etiqueta" ? (
         <div className="flex flex-col gap-2">

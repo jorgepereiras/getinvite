@@ -544,6 +544,9 @@ export type Database = {
       events: {
         Row: {
           archived_at: string | null
+          change_notice: string | null
+          change_notice_at: string | null
+          change_template: string | null
           cover_media_id: string | null
           created_at: string
           created_by: string | null
@@ -555,6 +558,7 @@ export type Database = {
           open_rsvp_max_attendees: number
           organization_id: string
           published_at: string | null
+          reminder_template: string | null
           rsvp_ask_dietary: boolean
           rsvp_ask_message: boolean
           rsvp_deadline: string | null
@@ -574,6 +578,9 @@ export type Database = {
         }
         Insert: {
           archived_at?: string | null
+          change_notice?: string | null
+          change_notice_at?: string | null
+          change_template?: string | null
           cover_media_id?: string | null
           created_at?: string
           created_by?: string | null
@@ -585,6 +592,7 @@ export type Database = {
           open_rsvp_max_attendees?: number
           organization_id: string
           published_at?: string | null
+          reminder_template?: string | null
           rsvp_ask_dietary?: boolean
           rsvp_ask_message?: boolean
           rsvp_deadline?: string | null
@@ -604,6 +612,9 @@ export type Database = {
         }
         Update: {
           archived_at?: string | null
+          change_notice?: string | null
+          change_notice_at?: string | null
+          change_template?: string | null
           cover_media_id?: string | null
           created_at?: string
           created_by?: string | null
@@ -615,6 +626,7 @@ export type Database = {
           open_rsvp_max_attendees?: number
           organization_id?: string
           published_at?: string | null
+          reminder_template?: string | null
           rsvp_ask_dietary?: boolean
           rsvp_ask_message?: boolean
           rsvp_deadline?: string | null
@@ -782,6 +794,8 @@ export type Database = {
           open_count: number
           passes: number
           phone_e164: string | null
+          change_notified_at: string | null
+          reminded_at: string | null
           sent_at: string | null
           source: Database["public"]["Enums"]["group_source"]
           token_rotated_at: string | null
@@ -802,6 +816,8 @@ export type Database = {
           open_count?: number
           passes: number
           phone_e164?: string | null
+          change_notified_at?: string | null
+          reminded_at?: string | null
           sent_at?: string | null
           source?: Database["public"]["Enums"]["group_source"]
           token_rotated_at?: string | null
@@ -822,6 +838,8 @@ export type Database = {
           open_count?: number
           passes?: number
           phone_e164?: string | null
+          change_notified_at?: string | null
+          reminded_at?: string | null
           sent_at?: string | null
           source?: Database["public"]["Enums"]["group_source"]
           token_rotated_at?: string | null
@@ -1493,6 +1511,14 @@ export type Database = {
           p_theme: Json
         }
         Returns: number
+      }
+      mark_group_message: {
+        Args: { p_done: boolean; p_group_id: string; p_kind: string }
+        Returns: undefined
+      }
+      set_change_notice: {
+        Args: { p_event_id: string; p_restart: boolean; p_text: string | null }
+        Returns: undefined
       }
       set_group_rsvp: {
         Args: { p_group_id: string; p_payload: Json }

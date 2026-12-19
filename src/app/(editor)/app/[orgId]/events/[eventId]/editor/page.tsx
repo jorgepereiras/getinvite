@@ -38,7 +38,7 @@ import {
 import { InvitationEditor } from "@/features/invitation-editor/components/invitation-editor";
 import { getEditorData } from "@/features/invitation-editor/data";
 import { updateWhatsappTemplate } from "@/features/sharing/actions";
-import { deadlineLabel, eventTemplate } from "@/features/sharing/share";
+import { eventTemplate, sampleValues } from "@/features/sharing/share";
 import { logPlatformAccess } from "@/lib/auth/platform";
 import { publicEnv } from "@/lib/env";
 import { templateFontClassName } from "@/templates/fonts";
@@ -97,13 +97,7 @@ async function Editor({ params }: Pick<PageProps<"/app/[orgId]/events/[eventId]/
           whatsapp: {
             initial: eventTemplate(event),
             isDefault: event.whatsappTemplate === null,
-            sample: {
-              grupo: "Familia Hernández López",
-              pases: "4",
-              enlace: new URL("/i/EjemploDeEnlacePersonal1", publicEnv.siteUrl).toString(),
-              evento: event.name,
-              fecha_limite: deadlineLabel(event),
-            },
+            sample: sampleValues(event),
           },
           actions: {
             general: updateEventGeneral.bind(null, org),

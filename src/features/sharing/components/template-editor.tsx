@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { fieldErrorsOf, FormStatus } from "@/components/ui/form-status";
 import { useFormAction } from "@/components/ui/use-form-action";
 import { type FormState } from "@/lib/errors/action-result";
-import { renderTemplate, TEMPLATE_MAX_LENGTH, TEMPLATE_VARIABLES, type TemplateValues, validateTemplate, VARIABLE_LABELS } from "../domain/whatsapp";
+import { type MessageKind, renderTemplate, TEMPLATE_MAX_LENGTH, type TemplateValues, validateTemplate, VARIABLE_LABELS, variablesFor } from "../domain/whatsapp";
 
 /**
  * Mensaje de WhatsApp del evento (RN-66): variables cerradas que se insertan
@@ -13,12 +13,14 @@ import { renderTemplate, TEMPLATE_MAX_LENGTH, TEMPLATE_VARIABLES, type TemplateV
  */
 export function TemplateEditor({
   eventId,
+  kind = "invitation",
   initial,
   isDefault,
   sample,
   action,
 }: {
   eventId: string;
+  kind?: MessageKind;
   initial: string;
   isDefault: boolean;
   sample: TemplateValues;
@@ -33,7 +35,7 @@ export function TemplateEditor({
     setText(initial);
   }
   const area = useRef<HTMLTextAreaElement>(null);
-  const errors = text === initial ? [] : validateTemplate(text);
+  const errors = text === initial ? [] : validateTemplate(text, kind);
 
   function insert(name: string) {
     const element = area.current;
@@ -53,6 +55,7 @@ export function TemplateEditor({
     <form action={formAction} className="flex flex-col gap-4">
       <FormStatus state={state} />
       <input type="hidden" name="eventId" value={eventId} />
+      <input type="hidden" name="kind" value={kind} />
       <div className="flex flex-col gap-1.5">
         <label htmlFor="whatsapp-template" className="text-body-sm font-semibold text-ink">
           Mensaje
@@ -85,7 +88,7 @@ export function TemplateEditor({
       <div className="flex flex-col gap-2">
         <span className="text-body-sm font-semibold text-ink">Insertar variable</span>
         <div className="flex flex-wrap gap-2">
-          {TEMPLATE_VARIABLES.map((name) => (
+          {variablesFor(kind).map((name) => (
             <button
               key={name}
               type="button"

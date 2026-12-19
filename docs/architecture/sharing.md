@@ -50,6 +50,20 @@
 - **Enviado (RN-68):** al pulsar el botón, el grupo se marca como **enviado**. También se marca o desmarca a mano. El filtro "Por enviar" de la lista ayuda a ir grupo por grupo.
 - **Enlace público:** se comparte con un texto genérico y sin destinatario.
 
+### 4.1 Recordatorios y avisos de cambio (MP+3, ADR-038)
+
+Pestaña **Mensajes** (`/app/{org}/events/{evento}/messages?tipo=invitacion|recordatorio|cambio`), para owner y editor.
+
+| Mensaje | A quién | Se marca en | Texto |
+|---|---|---|---|
+| Invitación | Grupos sin marcar como enviados | `guest_groups.sent_at` | `events.whatsapp_template` |
+| Recordatorio | Enviados, sin respuesta o con respuesta parcial; descansan 3 días | `guest_groups.reminded_at` | `events.reminder_template` |
+| Aviso de cambio | Enviados, salvo los que no asistirán | `guest_groups.change_notified_at` | `events.change_template` + `events.change_notice` |
+
+- Cada texto se edita por separado. `{cambio}` solo existe en el aviso y es obligatorio.
+- Al abrir WhatsApp el grupo pasa a la lista de enviados; "No lo envié" lo regresa.
+- "Empezar un aviso nuevo" vuelve a poner a todos por avisar; "Corregir el texto" no.
+
 ## 5. Limitaciones conocidas
 
 | Limitación | Detalle |

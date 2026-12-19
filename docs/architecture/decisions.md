@@ -304,6 +304,14 @@
 - **CSP:** `frame-src` autoriza `'self'` (vista previa del editor), `www.youtube-nocookie.com` y `player.vimeo.com`.
 - **Consecuencias:** los videos privados o con reproducción externa desactivada no se pueden ver dentro de la invitación; el editor lo advierte, pero no lo comprueba.
 
+### ADR-038 · Mensajes por WhatsApp: recordatorios y avisos de cambio
+- **Decisión (2026-12-18, del negocio):** pestaña "Mensajes" del evento (owner y editor) con tres tipos: invitación, recordatorio y aviso de cambio. El envío sigue siendo manual con `wa.me` (RN-65).
+- **A quién le toca:** invitación, grupos sin marcar como enviados. Recordatorio, grupos ya enviados sin respuesta o con respuesta parcial; tras recordarles descansan 3 días. Aviso, grupos ya enviados salvo los que respondieron que nadie asistirá. Las reglas son código puro (`src/features/sharing/domain/messages.ts`).
+- **Datos:** dos fechas por grupo (`reminded_at`, `change_notified_at`) y el cambio vigente en el evento. No hay historial de envíos: solo se sabe cuándo se abrió WhatsApp por última vez, sin garantía de entrega.
+- **Un aviso a la vez:** empezar uno nuevo mueve `change_notice_at` y todos vuelven a la lista; corregir el texto no. Las fechas las pone la base (`set_change_notice`, `mark_group_message`) para no depender del reloj de cada servidor.
+- **Avisos en pantalla:** fecha límite vencida (recordatorio), cambios sin publicar (aviso de cambio) e invitación no publicada o en pausa.
+- **Consecuencias:** avisar no cambia la invitación; el organizador edita la fecha o el lugar y publica. Los textos y el cambio son internos y no salen en la invitación pública.
+
 ---
 
 ## Evaluación de dependencias

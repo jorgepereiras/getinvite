@@ -47,6 +47,7 @@ getinvite
         │   ├── P-12 Detalle de grupo .................. /…/[eventId]/guests/[groupId]  (hoja lateral en escritorio)
         │   └── P-13 Importar CSV ...................... /…/[eventId]/guests/import
         ├── Confirmaciones
+        ├── Mensajes (Invitación · Recordatorio · Aviso de cambio; owner y editor)
         │   ├── P-14 Respuestas (actividad) ............ /…/[eventId]/responses
         │   └── P-14b Por revisar (confirmación abierta)  /…/[eventId]/responses?tab=review
         └── Ajustes

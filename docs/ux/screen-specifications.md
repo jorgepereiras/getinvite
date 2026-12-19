@@ -310,6 +310,12 @@ Renderiza la invitación real a pantalla completa con un `Banner` fijo superior 
 
 ---
 
+### P-22 Mensajes
+Owner y editor. Tres opciones con el número de grupos por enviar: **Invitación**, **Recordatorio** y **Aviso de cambio**. Debajo, la lista "Por enviar" con un botón de WhatsApp por grupo y, plegados, los ya enviados y "Cambiar el texto del mensaje".
+- En el aviso de cambio primero se escribe **¿Qué cambió?**; sin ese texto no hay lista.
+- Avisos: invitación sin publicar o en pausa, fecha límite vencida y cambios sin publicar, cada uno con su enlace para resolverlo.
+- Vacío: sin invitados → "Primero agrega a tus invitados".
+
 ## Invitación pública
 
 ### I-01 / I-02 Invitación
