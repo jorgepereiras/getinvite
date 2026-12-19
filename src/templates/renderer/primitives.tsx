@@ -8,6 +8,8 @@ export function SectionShell({
   alt = false,
   wide = false,
   ornament,
+  backdrop,
+  onPhoto = false,
   children,
 }: {
   id: string;
@@ -15,6 +17,10 @@ export function SectionShell({
   alt?: boolean;
   wide?: boolean;
   ornament: TemplateStyle["ornament"] | null;
+  /** Fondo decorativo o foto, detrás del contenido. */
+  backdrop?: ReactNode;
+  /** El fondo es una foto con velo: texto en blanco. */
+  onPhoto?: boolean;
   children: ReactNode;
 }) {
   const headingId = `${id}-titulo`;
@@ -22,9 +28,10 @@ export function SectionShell({
     <section
       id={id}
       aria-labelledby={title ? headingId : undefined}
-      className={`inv-section scroll-mt-4 px-5 ${alt ? "inv-alt" : ""}`}
+      className={`inv-section scroll-mt-4 px-5 ${alt ? "inv-alt" : ""} ${backdrop ? "relative" : ""} ${onPhoto ? "text-white" : ""}`}
     >
-      <div className={`mx-auto flex flex-col items-center gap-8 text-center ${wide ? "max-w-[960px]" : "max-w-[640px]"}`}>
+      {backdrop}
+      <div className={`relative mx-auto flex flex-col items-center gap-8 text-center ${wide ? "max-w-[960px]" : "max-w-[640px]"}`}>
         {title ? (
           <header className="flex flex-col items-center gap-4">
             {ornament ? <Ornament kind={ornament} /> : null}

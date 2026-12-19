@@ -1,8 +1,10 @@
 import { formatLocal } from "@/features/events/domain/datetime";
 import { BRAND_NAME } from "@/lib/brand";
+import { type SectionMedia } from "../../schema/media";
 import { type SectionConfigMap } from "../../schema/sections";
 import { EVENT_EYEBROW, type RenderContext, sectionAnchor, sectionTitle } from "../context";
 import { Ornament, Paragraphs, SectionShell } from "../primitives";
+import { SectionPhotos, TemplateBackdrop } from "../section-media";
 import { CountdownClock } from "./countdown";
 
 type Props<T extends keyof SectionConfigMap> = { ctx: RenderContext; config: SectionConfigMap[T]; alt: boolean };
@@ -74,8 +76,8 @@ export function RsvpSection({ ctx, config, alt }: Props<"rsvp">) {
   );
 }
 
-/** Cierre (Footer): siempre último. */
-export function FooterSection({ ctx, config }: Props<"footer">) {
+/** Cierre (Footer): siempre último, con su foto o la ilustración del estilo. */
+export function FooterSection({ ctx, config, media }: Props<"footer"> & { media: SectionMedia }) {
   const { model } = ctx;
   const hero = model.sections.find((section) => section.type === "hero");
   const names = (hero?.type === "hero" ? hero.config.title : undefined) ?? EVENT_EYEBROW[model.event.type];
@@ -83,8 +85,10 @@ export function FooterSection({ ctx, config }: Props<"footer">) {
   const titleFont = model.theme.fonts.accent ? "inv-accent" : "inv-display";
 
   return (
-    <footer id={sectionAnchor("footer")} className="inv-section inv-alt px-5 text-center">
-      <div className="mx-auto flex max-w-[640px] flex-col items-center gap-4">
+    <footer id={sectionAnchor("footer")} className="inv-section inv-alt relative px-5 text-center">
+      {model.theme.ornaments && !media.photos?.length ? <TemplateBackdrop kind={model.template.style.ornament} /> : null}
+      <div className="relative mx-auto flex max-w-[640px] flex-col items-center gap-4">
+        <SectionPhotos ctx={ctx} photos={media.photos} />
         {model.theme.ornaments ? <Ornament kind={model.template.style.ornament} /> : null}
         {config.closingMessage ? <Paragraphs text={config.closingMessage} className="inv-display text-[1.375rem] italic" /> : null}
         <p className={`${titleFont} text-[2.5rem] leading-tight`}>{config.signature ?? names}</p>

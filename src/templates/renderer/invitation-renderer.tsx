@@ -100,11 +100,11 @@ function renderSection(section: ParsedSection, ctx: RenderContext, alt: boolean)
     case "hero":
       return <HeroSection ctx={ctx} config={section.config} />;
     case "couple_or_host":
-      return <CoupleOrHostSection ctx={ctx} config={section.config} alt={alt} />;
+      return <CoupleOrHostSection ctx={ctx} config={section.config} alt={alt} media={section.media} />;
     case "intro":
-      return <IntroSection ctx={ctx} config={section.config} alt={alt} />;
+      return <IntroSection ctx={ctx} config={section.config} alt={alt} media={section.media} />;
     case "story":
-      return <StorySection ctx={ctx} config={section.config} alt={alt} />;
+      return <StorySection ctx={ctx} config={section.config} alt={alt} media={section.media} />;
     case "countdown":
       return <CountdownSection ctx={ctx} config={section.config} alt={alt} />;
     case "event_details":
@@ -114,7 +114,7 @@ function renderSection(section: ParsedSection, ctx: RenderContext, alt: boolean)
     case "location":
       return <LocationSection ctx={ctx} config={section.config} alt={alt} />;
     case "dress_code":
-      return <DressCodeSection ctx={ctx} config={section.config} alt={alt} />;
+      return <DressCodeSection ctx={ctx} config={section.config} alt={alt} media={section.media} />;
     case "gallery":
       return <GallerySection ctx={ctx} config={section.config} alt={alt} />;
     case "gift_registry":
@@ -122,7 +122,7 @@ function renderSection(section: ParsedSection, ctx: RenderContext, alt: boolean)
     case "rsvp":
       return <RsvpSection ctx={ctx} config={section.config} alt={alt} />;
     case "footer":
-      return <FooterSection ctx={ctx} config={section.config} alt={alt} />;
+      return <FooterSection ctx={ctx} config={section.config} alt={alt} media={section.media} />;
   }
 }
 

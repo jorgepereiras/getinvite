@@ -1,10 +1,12 @@
 import { z } from "@/lib/validation";
-import { defaultTemplateFor, getTemplate, type EventType, type TemplateManifest } from "../registry";
+import { defaultTemplateFor, getTemplate, sectionMediaLimits, type EventType, type TemplateManifest } from "../registry";
+import { invitationMedia as media, sectionMedia, type SectionMedia } from "./media";
 import {
   isSectionType,
   type ParsedSection,
   parseSectionConfig,
   type SectionIssue,
+  type SectionType,
 } from "./sections";
 import { type ResolvedTheme, resolveTheme } from "./theme";
 
@@ -14,14 +16,6 @@ import { type ResolvedTheme, resolveTheme } from "./theme";
  * una sección inválida se omite y se registra, sin romper la invitación.
  */
 
-const media = z.object({
-  pathLarge: z.string(),
-  pathSmall: z.string(),
-  width: z.number().int().positive(),
-  height: z.number().int().positive(),
-  alt: z.string().nullable().optional(),
-});
-
 const sectionRow = z.object({
   id: z.string(),
   type: z.string(),
@@ -29,6 +23,7 @@ const sectionRow = z.object({
   isVisible: z.boolean().default(true),
   schemaVersion: z.number().int().default(1),
   config: z.unknown(),
+  media: z.unknown().optional(),
 });
 
 export const invitationPayloadSchema = z.object({
@@ -137,7 +132,17 @@ export function buildInvitationModel(raw: unknown): InvitationModel {
       continue;
     }
     seen.add(type);
-    sections.push({ id, type, sortOrder, schemaVersion: parsed.version, config: parsed.config } as ParsedSection);
+    // Fotos inválidas: la sección se muestra sin ellas.
+    const photos = sectionMedia.safeParse(row.data.media ?? {});
+    if (!photos.success) issues.push({ sectionId: id, type, reason: "fotos de la sección inválidas" });
+    sections.push({
+      id,
+      type,
+      sortOrder,
+      schemaVersion: parsed.version,
+      config: parsed.config,
+      media: photos.success ? limitMedia(template, type, photos.data) : {},
+    } as ParsedSection);
   }
 
   // Portada primero y cierre al final, sin importar el orden recibido.
@@ -158,6 +163,15 @@ export function buildInvitationModel(raw: unknown): InvitationModel {
     media: payload.media,
     rsvp: payload.rsvp,
     issues,
+  };
+}
+
+/** Aplica los límites de la plantilla (al cambiar de diseño pueden sobrar fotos: no se borran). */
+function limitMedia(template: TemplateManifest, type: SectionType, value: SectionMedia): SectionMedia {
+  const limits = sectionMediaLimits(template, type);
+  return {
+    background: value.background?.slice(0, limits.background ?? 0),
+    photos: value.photos?.slice(0, limits.photos ?? 0),
   };
 }
 

@@ -18,6 +18,7 @@ import {
   saveScheduleItem,
   setCoverMedia,
   setGallery,
+  setSectionMedia,
   updateMediaAlt,
 } from "@/features/invitation-editor/actions";
 import { InvitationEditor } from "@/features/invitation-editor/components/invitation-editor";
@@ -73,6 +74,7 @@ async function Editor({ params }: Pick<PageProps<"/app/[orgId]/events/[eventId]/
           register: registerMedia.bind(null, org),
           setCover: setCoverMedia.bind(null, org),
           setGallery: setGallery.bind(null, org),
+          setSection: setSectionMedia.bind(null, org),
           updateAlt: updateMediaAlt.bind(null, org),
           remove: deleteMedia.bind(null, org),
         },

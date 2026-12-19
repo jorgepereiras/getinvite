@@ -108,3 +108,10 @@ Cada sección: `{ id, type, sortOrder, isVisible, schemaVersion, config }` (fila
 - **Contenido:** título de portada (`invitationTitle`, el mismo de los metadatos), inicio en UTC, primera ubicación (nombre y dirección), enlace general `/e/{slug}` y `UID = {slug}@{host}` (al volver a importarlo, el calendario lo actualiza). **Nunca** datos del grupo: desde el enlace personal se descarga el mismo archivo público, sin el token.
 - **Fin del evento** (el modelo no tiene hora de término): 2 h después de la última actividad del programa si es posterior al inicio y dentro de 24 h; si no, inicio + 5 h.
 - **Usa exactamente los mismos datos que muestra `/e/{slug}`** (`get_public_invitation`): lo que el invitado ve en la invitación es lo que llega a su calendario.
+
+## 9. Fotos por sección (MP+1)
+
+- Cada sección del JSON puede traer `media: { background?, photos? }`. El modelo la valida aparte (unas fotos inválidas no ocultan la sección) y la recorta al límite de la plantilla (`sectionMediaLimits`).
+- Render en `renderer/section-media.tsx`: `SectionPhotos`, `SectionBackground` (velo doble para que el texto blanco cumpla AA) y `TemplateBackdrop` (ilustración del estilo en Introducción y Cierre; se apaga con los ornamentos).
+- Para admitir fotos en otra sección: agregar su límite en `sectionMedia` de cada plantilla, pasar `section.media` a su componente y mostrar `extra` en `section-inspector.tsx`.
+- Las fotos se guardan al momento en el borrador; los invitados las ven al publicar. Decisión: ADR-035.

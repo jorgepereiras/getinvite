@@ -1,4 +1,5 @@
 import { z } from "@/lib/validation";
+import { type SectionMedia } from "./media";
 import { hexColor, line, lines, optionalLine, optionalParagraphs } from "./text";
 
 /**
@@ -169,6 +170,8 @@ export type ParsedSection = {
     sortOrder: number;
     schemaVersion: number;
     config: SectionConfigMap[T];
+    /** Fotos propias de la sección, ya recortadas al límite de la plantilla. */
+    media: SectionMedia;
   };
 }[SectionType];
 

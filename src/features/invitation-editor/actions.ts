@@ -11,6 +11,7 @@ import { toActionError } from "@/lib/errors/to-action-error";
 import { sameAspect, verifyVariant } from "@/lib/media/image-file";
 import { MEDIA_BUCKET, mediaObjectPaths } from "@/lib/media/storage-paths";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { defaultTemplateFor, getTemplate, sectionMediaLimits } from "@/templates/registry";
 import { isSectionType, parseSectionConfig } from "@/templates/schema/sections";
 import {
   bankAccountSchema,
@@ -22,6 +23,7 @@ import {
   scheduleItemSchema,
   setCoverSchema,
   setGallerySchema,
+  setSectionMediaSchema,
   updateAltSchema,
   validateSectionOrder,
 } from "./schemas";
@@ -263,6 +265,48 @@ export async function setGallery(organizationId: string, input: unknown): Promis
     }
     revalidateEditor(organizationId, access.event.id);
     return ok(undefined, "Galería actualizada.");
+  } catch (error) {
+    return toActionError(error);
+  }
+}
+
+/**
+ * Fotos de una sección (MP+1): lista completa y en orden de un espacio. El tipo
+ * de sección se lee de la base y el límite, de la plantilla del evento.
+ */
+export async function setSectionMedia(organizationId: string, input: unknown): Promise<ActionResult> {
+  const parsed = setSectionMediaSchema.safeParse(input);
+  if (!parsed.success) return fail("VALIDATION", "Fotos no válidas.");
+  const { eventId, sectionId, slot, mediaIds } = parsed.data;
+  try {
+    const access = await editable(organizationId, eventId);
+    if (!access) return fail("FORBIDDEN", NO_PERMISSION);
+    const supabase = await createSupabaseServerClient();
+    const { data: section, error: sectionError } = await supabase
+      .from("event_sections")
+      .select("type")
+      .eq("id", sectionId)
+      .eq("event_id", access.event.id)
+      .maybeSingle();
+    if (sectionError) return toActionError(sectionError);
+    if (!section || !isSectionType(section.type)) return fail("NOT_FOUND", "No encontramos esa sección.");
+
+    const template = getTemplate(access.event.templateId) ?? defaultTemplateFor(access.event.type);
+    const max = sectionMediaLimits(template, section.type)[slot] ?? 0;
+    // Vaciar siempre se permite (p. ej. fotos que sobran tras cambiar de diseño).
+    if (mediaIds.length > max) {
+      return fail(
+        "CONFLICT",
+        max === 0
+          ? "Esta sección no admite fotos en el diseño actual."
+          : `Esta sección admite hasta ${max} ${max === 1 ? "foto" : "fotos"} en el diseño actual.`,
+      );
+    }
+
+    const { error } = await supabase.rpc("set_section_media", { p_section_id: sectionId, p_slot: slot, p_media_ids: mediaIds });
+    if (error) return toActionError(error);
+    revalidateEditor(organizationId, access.event.id);
+    return ok(undefined, "Fotos de la sección actualizadas.");
   } catch (error) {
     return toActionError(error);
   }

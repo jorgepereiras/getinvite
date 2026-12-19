@@ -9,16 +9,18 @@ import { InlineAlert } from "@/components/ui/inline-alert";
 import { LocationsManager } from "@/features/events/components/locations-manager";
 import { type ActionResult, type FormState } from "@/lib/errors/action-result";
 import { cn } from "@/lib/utils/cn";
-import { getTemplate } from "@/templates/registry";
+import { getTemplate, sectionMediaLimits, type TemplateManifest } from "@/templates/registry";
+import { MEDIA_SLOTS } from "@/templates/schema/media";
 import { parseSectionConfig, SECTION_LABELS, type SectionType } from "@/templates/schema/sections";
 import { type ThemeConfig, themeConfigSchema } from "@/templates/schema/theme";
 import type { EditorData } from "../data";
 import { DesignPanel } from "./design-panel";
 import { SmallButton, Toggle } from "./fields";
 import { GiftEditors, ScheduleEditor } from "./list-editors";
-import { MediaPanel } from "./media-panel";
+import { type MediaActions, MediaPanel } from "./media-panel";
 import { PreviewFrame } from "./preview-frame";
 import { type Config, SectionInspector } from "./section-inspector";
+import { SectionMediaPanel } from "./section-media-panel";
 import { useUnsavedGuard } from "./use-unsaved-guard";
 
 type FormAction = (prev: FormState, formData: FormData) => Promise<FormState>;
@@ -26,13 +28,7 @@ type FormAction = (prev: FormState, formData: FormData) => Promise<FormState>;
 export type EditorActions = {
   save: (input: unknown) => Promise<ActionResult<{ version: number }>>;
   publish: (eventId: string) => Promise<ActionResult<{ publishedAt: string }>>;
-  media: {
-    register: (input: unknown) => Promise<ActionResult<{ mediaId: string }>>;
-    setCover: (input: unknown) => Promise<ActionResult<{ version: number }>>;
-    setGallery: (input: unknown) => Promise<ActionResult>;
-    updateAlt: (input: unknown) => Promise<ActionResult>;
-    remove: (input: unknown) => Promise<ActionResult<{ version: number | null }>>;
-  };
+  media: MediaActions;
   schedule: { save: FormAction; remove: FormAction };
   gifts: { saveRegistry: FormAction; removeRegistry: FormAction; saveAccount: FormAction; removeAccount: FormAction };
   locations: { create: FormAction; update: FormAction; remove: FormAction };
@@ -108,14 +104,27 @@ export function InvitationEditor({
   }, [sections]);
   const hasErrors = Object.keys(sectionErrors).length > 0;
 
+  // Las fotos se guardan al momento (fuera del borrador local): salen de los datos del servidor.
+  const sectionMedia = useMemo(() => {
+    const byId = new Map(data.media.map((item) => [item.id, item]));
+    return new Map(
+      data.sections.map((section) => [
+        section.id,
+        Object.fromEntries(
+          MEDIA_SLOTS.map((slot) => [slot, (section.mediaIds[slot] ?? []).map((id) => byId.get(id)).filter((item) => item !== undefined)]),
+        ),
+      ]),
+    );
+  }, [data.media, data.sections]);
+
   const previewPayload = useMemo(() => {
     const base = (data.previewPayload ?? {}) as Record<string, unknown> & { event?: Record<string, unknown> };
     return {
       ...base,
       event: { ...(base.event ?? {}), theme },
-      sections: sections.map((section) => ({ ...section, schemaVersion: 1 })),
+      sections: sections.map((section) => ({ ...section, schemaVersion: 1, media: sectionMedia.get(section.id) })),
     };
-  }, [data.previewPayload, sections, theme]);
+  }, [data.previewPayload, sections, sectionMedia, theme]);
 
   const updateSection = (id: string, patch: Partial<DraftSection>) =>
     setSections((current) => current.map((section) => (section.id === id ? { ...section, ...patch } : section)));
@@ -277,7 +286,7 @@ export function InvitationEditor({
                 config={selected.config}
                 eventType={data.access.event.type}
                 onChange={(config) => updateSection(selected.id, { config })}
-                extra={<SectionExtra type={selected.type} data={data} actions={actions} onVersion={setVersion} />}
+                extra={<SectionExtra key={selected.id} sectionId={selected.id} type={selected.type} template={template} data={data} actions={actions} onVersion={setVersion} />}
               />
             </div>
           ) : (
@@ -326,12 +335,16 @@ export function InvitationEditor({
 
 /** Contenido que vive en tablas propias (se guarda al instante en el borrador). */
 function SectionExtra({
+  sectionId,
   type,
+  template,
   data,
   actions,
   onVersion,
 }: {
+  sectionId: string;
   type: SectionType;
+  template: TemplateManifest;
   data: EditorData;
   actions: EditorActions;
   onVersion: (version: number) => void;
@@ -386,7 +399,32 @@ function SectionExtra({
           />
         </div>
       );
-    default:
-      return null;
+    default: {
+      const limits = sectionMediaLimits(template, type);
+      const mediaIds = data.sections.find((section) => section.id === sectionId)?.mediaIds ?? {};
+      return (
+        <>
+          {MEDIA_SLOTS.map((slot) => {
+            const max = limits[slot];
+            return max ? (
+              <SectionMediaPanel
+                key={slot}
+                organizationId={common.organizationId}
+                eventId={common.eventId}
+                sectionId={sectionId}
+                slot={slot}
+                max={max}
+                mediaIds={mediaIds[slot] ?? []}
+                media={data.media}
+                mediaBaseUrl={data.mediaBaseUrl}
+                quotaBytes={data.storageQuotaBytes}
+                emptyHint={type === "intro" || type === "footer" ? "Sin foto se muestra la ilustración del diseño." : "Es opcional."}
+                actions={actions.media}
+              />
+            ) : null;
+          })}
+        </>
+      );
+    }
   }
 }

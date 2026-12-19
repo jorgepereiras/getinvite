@@ -1,3 +1,6 @@
+import { type SectionMediaLimits } from "./schema/media";
+import { type SectionType } from "./schema/sections";
+
 /**
  * Catálogo de plantillas en código (ADR-007, ADR-028, UX-02).
  * Cada plantilla es reutilizable y versionada: `version` sube cuando cambia su
@@ -82,6 +85,8 @@ export type TemplateManifest = {
   palettes: readonly Palette[];
   fontPairings: readonly FontPairing[];
   style: TemplateStyle;
+  /** Secciones que admiten fotos propias y cuántas (MP+1). Máximo absoluto en la base: 10. */
+  sectionMedia: Partial<Record<SectionType, SectionMediaLimits>>;
 };
 
 export const TEMPLATES: readonly TemplateManifest[] = [
@@ -112,6 +117,13 @@ export const TEMPLATES: readonly TemplateManifest[] = [
       ornament: "floral",
       sectionSpace: { mobile: "72px", desktop: "112px" },
     },
+    sectionMedia: {
+      intro: { background: 1 },
+      couple_or_host: { photos: 2 },
+      story: { photos: 4 },
+      dress_code: { photos: 2 },
+      footer: { photos: 1 },
+    },
   },
   {
     id: "elegant",
@@ -139,6 +151,13 @@ export const TEMPLATES: readonly TemplateManifest[] = [
       cardStyle: "double",
       ornament: "deco",
       sectionSpace: { mobile: "80px", desktop: "128px" },
+    },
+    sectionMedia: {
+      intro: { background: 1 },
+      couple_or_host: { photos: 2 },
+      story: { photos: 2 },
+      dress_code: { photos: 2 },
+      footer: { photos: 1 },
     },
   },
   {
@@ -169,6 +188,13 @@ export const TEMPLATES: readonly TemplateManifest[] = [
       ornament: "confetti",
       sectionSpace: { mobile: "64px", desktop: "104px" },
     },
+    sectionMedia: {
+      intro: { background: 1 },
+      couple_or_host: { photos: 2 },
+      story: { photos: 6 },
+      dress_code: { photos: 2 },
+      footer: { photos: 1 },
+    },
   },
 ];
 
@@ -178,6 +204,11 @@ export function templatesFor(type: EventType): TemplateManifest[] {
 
 export function getTemplate(id: string | null | undefined): TemplateManifest | undefined {
   return TEMPLATES.find((template) => template.id === id);
+}
+
+/** Espacios de foto de una sección en esta plantilla ({} si no admite). */
+export function sectionMediaLimits(template: TemplateManifest, type: SectionType): SectionMediaLimits {
+  return template.sectionMedia[type] ?? {};
 }
 
 /** Plantilla por defecto cuando el evento aún no tiene (o tiene una retirada). */

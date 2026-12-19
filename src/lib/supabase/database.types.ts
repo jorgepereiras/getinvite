@@ -119,6 +119,48 @@ export type Database = {
           },
         ]
       }
+      event_section_media: {
+        Row: {
+          created_at: string
+          event_id: string
+          media_id: string
+          position: number
+          section_id: string
+          slot: string
+        }
+        Insert: {
+          created_at?: string
+          event_id: string
+          media_id: string
+          position: number
+          section_id: string
+          slot: string
+        }
+        Update: {
+          created_at?: string
+          event_id?: string
+          media_id?: string
+          position?: number
+          section_id?: string
+          slot?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_section_media_media_fkey"
+            columns: ["media_id", "event_id"]
+            isOneToOne: false
+            referencedRelation: "event_media"
+            referencedColumns: ["id", "event_id"]
+          },
+          {
+            foreignKeyName: "event_section_media_section_fkey"
+            columns: ["section_id", "event_id"]
+            isOneToOne: false
+            referencedRelation: "event_sections"
+            referencedColumns: ["id", "event_id"]
+          },
+        ]
+      }
       event_media: {
         Row: {
           alt_text: string | null
@@ -1343,6 +1385,10 @@ export type Database = {
       }
       set_primary_guest: {
         Args: { p_group_id: string; p_guest_id: string }
+        Returns: undefined
+      }
+      set_section_media: {
+        Args: { p_media_ids: string[]; p_section_id: string; p_slot: string }
         Returns: undefined
       }
       soft_delete_event: { Args: { p_event_id: string }; Returns: undefined }

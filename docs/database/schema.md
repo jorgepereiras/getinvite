@@ -48,6 +48,7 @@
 | `templates` | ✅ Tabla catálogo | Las plantillas son código (ADR-007), pero una tabla catálogo permite FK, verificar compatibilidad con el tipo de evento en la base y retirar plantillas. Se llena por migración, no por usuarios. |
 | `event_sections` | ✅ Tabla | Una fila por sección y evento: visibilidad, orden y contenido simple (`jsonb`). |
 | `event_media` | ✅ Tabla | Metadatos de imágenes, cuota y galería. |
+| — (nueva, ADR-035) `event_section_media` | ✅ Tabla | Fotos de cada sección, por espacio y en orden. **Migración 0021** |
 | — (nueva, ADR-029) `event_publications` | ✅ Tabla | Instantánea JSON de la versión publicada; separa borrador y publicación. **Migración 0013** |
 | `guest_groups` | ✅ Tabla | Grupos con pases y enlace personalizado. |
 | `guests` | ✅ Tabla | Nominales y acompañantes con su estado RSVP. |
@@ -290,6 +291,21 @@ Motivos: integridad referencial (horario→ubicación, portada→imagen; RN-31 s
 - **Triggers:** `private.enforce_media_limits` (BEFORE INSERT/UPDATE): cuota ≤ 60 MB por evento y ≤ 20 imágenes en galería (D-05, RN-28).
 - **Escritura:** INSERT solo vía Server Action tras verificar el objeto (con RLS de editor); UPDATE de `alt_text`, `gallery_position`; DELETE por editor (la app borra después los objetos de Storage).
 - Nota: la imagen de portada se referencia desde `events.cover_media_id` y cuenta en la cuota, no en las 20 de galería.
+
+#### 4.10.1 `event_section_media` (migración 0021)
+**Propósito:** fotos propias de una sección (MP+1, ADR-035).
+
+| Columna | Tipo | Nulo | Default | Restricciones |
+|---|---|---|---|---|
+| `section_id` | `uuid` | no | — | FK compuesta (`section_id`, `event_id`) → `event_sections`, cascade |
+| `event_id` | `uuid` | no | — | Mismo evento para la sección y la foto |
+| `media_id` | `uuid` | no | — | FK compuesta (`media_id`, `event_id`) → `event_media`, cascade |
+| `slot` | `text` | no | — | `background` o `photos` |
+| `position` | `smallint` | no | — | 0–9 |
+| `created_at` | `timestamptz` | no | `now()` | |
+
+- **PK:** (`section_id`, `slot`, `position`). **Único:** (`section_id`, `slot`, `media_id`).
+- **Escritura:** solo con `set_section_media`. El límite por sección es de la plantilla y lo valida la Server Action.
 
 ### 4.11 `event_locations`
 **Propósito:** lugares del evento (F-07, sección Ubicación; RN-11 exige ≥ 1 para publicar).

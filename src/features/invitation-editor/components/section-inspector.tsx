@@ -44,6 +44,7 @@ export function SectionInspector({ type, config, onChange, eventType, extra }: P
         <div className="flex flex-col gap-4">
           <TextField label="Título (opcional)" value={str(config.title)} onChange={(v) => set("title", v)} max={80} />
           <TextAreaField label="Mensaje de bienvenida" value={str(config.text)} onChange={(v) => set("text", v)} max={1000} rows={5} />
+          {extra}
         </div>
       );
     case "couple_or_host":
@@ -67,6 +68,7 @@ export function SectionInspector({ type, config, onChange, eventType, extra }: P
               />
             )}
           </EditorField>
+          {extra}
         </div>
       );
     case "story":
@@ -91,6 +93,7 @@ export function SectionInspector({ type, config, onChange, eventType, extra }: P
               />
             )}
           </EditorField>
+          {extra}
         </div>
       );
     case "countdown":
@@ -137,6 +140,7 @@ export function SectionInspector({ type, config, onChange, eventType, extra }: P
           <TextAreaField label="Descripción" value={str(config.description)} onChange={(v) => set("description", v)} max={300} rows={2} />
           <ColorRepeater label="Colores sugeridos" items={arr(config.suggestedColors)} onChange={(items) => set("suggestedColors", items)} />
           <ColorRepeater label="Colores reservados (evitar)" items={arr(config.avoidColors)} onChange={(items) => set("avoidColors", items)} />
+          {extra}
         </div>
       );
     case "gallery":
@@ -168,6 +172,7 @@ export function SectionInspector({ type, config, onChange, eventType, extra }: P
         <div className="flex flex-col gap-4">
           <TextAreaField label="Mensaje de cierre" value={str(config.closingMessage)} onChange={(v) => set("closingMessage", v)} max={200} rows={2} />
           <TextField label="Firma" value={str(config.signature)} onChange={(v) => set("signature", v)} max={80} hint="Vacío: se usan los nombres de la portada." />
+          {extra}
         </div>
       );
   }

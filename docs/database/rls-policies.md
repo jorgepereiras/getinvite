@@ -96,6 +96,7 @@ Privilegios por columna:
 | `event_enablements` | `can_read_event(event_id)` **o** `is_platform_operator()` | — (trigger) | `is_platform_operator()` | — |
 | `event_sections` | `can_read_event(event_id)` | — (trigger) | `can_edit_event(event_id)` | — |
 | `event_media` | `can_read_event(event_id)` | `can_edit_event(event_id)` | `can_edit_event(event_id)` | `can_edit_event(event_id)` |
+| `event_section_media` (0021) | `can_read_event(event_id)` | — (solo RPC `set_section_media`) | — | — (cascada al borrar la foto o la sección) |
 | `event_subscription_history` (0018) | `is_platform_admin()` | — (RPC `admin_set_event_subscription`) | — | — (cascada) |
 | `platform_audit_log` (0017) | `is_platform_admin()` | — (trigger y RPC `SECURITY DEFINER`) | — | — |
 | `event_publications` (0013) | `can_read_event(event_id)` (columnas sin `payload`) | — (solo RPC `publish_invitation` / trigger) | — | — (cascada al borrar el evento) |
@@ -170,6 +171,8 @@ Dentro de una transacción (`private.apply_group_rsvp`):
 7. Devuelve `{ attending, declined, passes }`.
 
 **`submit_open_rsvp(p_slug text, p_payload jsonb, p_submission_id uuid) → jsonb`** (migración 0020): verifica disponibilidad, sección RSVP publicada, `open_rsvp_enabled`, fecha límite, `attendees ≤ open_rsvp_max_attendees`, un nombre por acompañante, teléfono E.164 y un tope de 300 solicitudes sin revisar por evento; reintento con el mismo id → `duplicate: true`; inserta en `open_rsvp_submissions` (`pending_review`). Devuelve solo `{ received, duplicate }`.
+
+**`set_section_media(p_section_id uuid, p_slot text, p_media_ids uuid[]) → void`** (migración 0021): exige `can_edit_event` sobre el evento de la sección; rechaza espacios desconocidos, fotos repetidas, más de 10 (`INVALID_PAYLOAD`) y fotos de otro evento (`NOT_FOUND`); reemplaza la lista completa en una transacción.
 
 **`register_invitation_open(p_token text) → void`**: actualiza `first_opened_at` (si nulo), `last_opened_at`, `open_count + 1`. El servidor no la llama si quien abre es miembro autenticado de la organización (RN-71).
 

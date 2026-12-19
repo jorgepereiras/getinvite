@@ -2,6 +2,7 @@ import "server-only";
 import { type EventAccess, requireEventAccess } from "@/features/events/data/queries";
 import { getSupabasePublicConfig } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { type MediaSlot } from "@/templates/schema/media";
 import { type SectionType } from "@/templates/schema/sections";
 
 /**
@@ -16,6 +17,8 @@ export type EditorSection = {
   sortOrder: number;
   schemaVersion: number;
   config: unknown;
+  /** Ids de fotos por espacio, en orden (MP+1). */
+  mediaIds: Partial<Record<MediaSlot, string[]>>;
 };
 
 export type EditorMedia = {
@@ -52,9 +55,10 @@ export async function getEditorData(organizationId: string, eventId: string): Pr
   const supabase = await createSupabaseServerClient();
   const id = access.event.id;
 
-  const [event, sections, preview, media, schedule, registries, accounts, locations, publication] = await Promise.all([
+  const [event, sections, sectionMedia, preview, media, schedule, registries, accounts, locations, publication] = await Promise.all([
     supabase.from("events").select("version, theme, cover_media_id").eq("id", id).single(),
     supabase.from("event_sections").select("id, type, is_visible, sort_order, schema_version, content").eq("event_id", id).order("sort_order"),
+    supabase.from("event_section_media").select("section_id, media_id, slot").eq("event_id", id).order("position"),
     supabase.rpc("get_invitation_preview", { p_event_id: id }),
     supabase.from("event_media").select("id, path_large, path_small, width, height, bytes, alt_text, gallery_position").eq("event_id", id).order("created_at"),
     supabase.from("event_schedule_items").select("id, starts_at_local, title, description, location_id").eq("event_id", id).order("starts_at_local"),
@@ -63,9 +67,12 @@ export async function getEditorData(organizationId: string, eventId: string): Pr
     supabase.from("event_locations").select("id, name, address, maps_url, waze_url, directions, sort_order").eq("event_id", id).order("sort_order").order("created_at"),
     supabase.rpc("get_publication_state", { p_event_id: id }),
   ]);
-  for (const result of [event, sections, preview, media, schedule, registries, accounts, locations, publication]) {
+  for (const result of [event, sections, sectionMedia, preview, media, schedule, registries, accounts, locations, publication]) {
     if (result.error) throw result.error;
   }
+
+  const mediaIdsOf = (sectionId: string, slot: MediaSlot) =>
+    sectionMedia.data!.filter((row) => row.section_id === sectionId && row.slot === slot).map((row) => row.media_id);
 
   const pub = (publication.data ?? {}) as { publishedAt?: string | null; hasUnpublishedChanges?: boolean };
   return {
@@ -80,6 +87,7 @@ export async function getEditorData(organizationId: string, eventId: string): Pr
       sortOrder: row.sort_order,
       schemaVersion: row.schema_version,
       config: row.content,
+      mediaIds: { background: mediaIdsOf(row.id, "background"), photos: mediaIdsOf(row.id, "photos") },
     })),
     previewPayload: preview.data,
     media: media.data!.map((row) => ({

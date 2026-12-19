@@ -135,6 +135,43 @@ test.describe.serial("editor de invitaciones", () => {
     await expect(photos).toHaveCount(before - 1);
   });
 
+  test("fotos por sección: ilustración, foto de fondo, varias fotos, orden y quitar", async ({ page }) => {
+    await page.goto(editorUrl);
+    // Introducción: sin foto, la ilustración del diseño.
+    await page.getByRole("button", { name: /^Introducción/ }).click();
+    await page.getByLabel("Mostrar en la invitación").check();
+    await page.getByLabel("Mensaje de bienvenida").fill("Acompáñanos a celebrar.");
+    await page.getByRole("button", { name: "Guardar", exact: true }).click();
+    await expect(page.getByText("Cambios guardados en el borrador.")).toBeVisible();
+    const intro = preview(page).locator("#seccion-intro");
+    await expect(intro.getByTestId("template-backdrop")).toBeAttached();
+    await page.locator('input[type="file"]').setInputFiles({ name: "fondo.png", mimeType: "image/png", buffer: PNG });
+    await expect(page.getByText("Fotos de la sección actualizadas.")).toBeVisible({ timeout: 30_000 });
+    await expect(intro.locator("img")).toHaveAttribute("src", /-800\.webp$/);
+    await expect(intro.getByTestId("template-backdrop")).toHaveCount(0);
+
+    // Historia: dos fotos de una vez, reordenar y quitar.
+    await page.getByRole("button", { name: "← Todas las secciones" }).click();
+    await page.getByRole("button", { name: /^Historia/ }).click();
+    await page.getByLabel("Mostrar en la invitación").check();
+    await page.locator('input[type="file"]').setInputFiles([
+      { name: "uno.png", mimeType: "image/png", buffer: PNG },
+      { name: "dos.png", mimeType: "image/png", buffer: PNG },
+    ]);
+    await expect(page.getByText("Fotos de la sección (2 de 6)")).toBeVisible({ timeout: 30_000 });
+    const photos = preview(page).locator("#seccion-story").getByTestId("section-photos").locator("img");
+    await expect(photos).toHaveCount(2);
+    const first = await photos.first().getAttribute("src");
+    await page.getByRole("button", { name: "Bajar en la sección" }).first().click();
+    await expect(photos.last()).toHaveAttribute("src", first!);
+    await page.getByRole("button", { name: "Quitar de la sección" }).last().click();
+    await expect(photos).toHaveCount(1);
+    // Quitarla de la sección no la elimina del evento.
+    await expect(page.getByRole("button", { name: "Usar en esta sección" }).first()).toBeVisible();
+    await page.getByRole("button", { name: "Guardar", exact: true }).click();
+    await expect(page.getByText("Cambios guardados en el borrador.")).toBeVisible();
+  });
+
   test("confirma antes de salir con cambios sin guardar", async ({ page }) => {
     await page.goto(editorUrl);
     await page.getByRole("button", { name: /^Cierre/ }).click();

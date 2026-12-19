@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MEDIA_SLOTS } from "@/templates/schema/media";
 import { SECTION_TYPES } from "@/templates/schema/sections";
 import { themeConfigSchema } from "@/templates/schema/theme";
 import { isValidClabe } from "./domain/clabe";
@@ -59,6 +60,16 @@ export const registerMediaSchema = z.object({
 export const mediaIdSchema = z.object({ eventId, mediaId: z.uuid() });
 export const setCoverSchema = z.object({ eventId, mediaId: z.uuid().nullable() });
 export const setGallerySchema = z.object({ eventId, mediaIds: z.array(z.uuid()).max(20) });
+/** Lista completa de un espacio de la sección; el límite real lo da la plantilla del evento. */
+export const setSectionMediaSchema = z.object({
+  eventId,
+  sectionId: z.uuid(),
+  slot: z.enum(MEDIA_SLOTS),
+  mediaIds: z
+    .array(z.uuid())
+    .max(10)
+    .refine((ids) => new Set(ids).size === ids.length, { error: "Hay fotos repetidas." }),
+});
 export const updateAltSchema = z.object({ eventId, mediaId: z.uuid(), alt: z.string().trim().max(150) });
 
 // ---------------------------------------------------------------------------

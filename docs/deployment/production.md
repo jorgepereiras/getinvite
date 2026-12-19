@@ -21,7 +21,16 @@ Es el mismo proyecto que se ha usado en desarrollo (ADR-034): el esquema ya est�
 
 1. Proteger los datos de las pruebas, que crean y borran usuarios:
    - quitar `INTEGRATION_ALLOWED_PROJECT_REF` de `.env.local`: sin ella, integración se omite y E2E se niega a empezar;
-   - preparar las pruebas con Supabase local (Docker). **Pendiente:** hoy solo se ejecutan contra la nube.
+   - ejecutar las pruebas contra Supabase local (Docker). Comprobado el 2026-12-18 con integración y E2E completas:
+     ```bash
+     npx supabase start            # aplica las migraciones pendientes con: npx supabase migration up
+     npx supabase status           # muestra PUBLISHABLE_KEY y SECRET_KEY locales
+     export NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 INTEGRATION_ALLOWED_PROJECT_REF=127
+     export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=… SUPABASE_SECRET_KEY=…
+     npm run test:integration
+     npm run build && npm run start   # y, en otra terminal con las mismas variables: npm run test:e2e
+     ```
+     Las variables exportadas tienen prioridad sobre `.env.local`. Ese build apunta a la base local: volver a compilar antes de usarlo con el proyecto real.
 2. Comprobar que no queden usuarios `@example.test` ni eventos de prueba, y revisar los asesores:
    ```bash
    npx supabase migration list --remote=qbliozjiavyhysosqetx
@@ -41,7 +50,7 @@ Es el mismo proyecto que se ha usado en desarrollo (ADR-034): el esquema ya est�
    | SMTP | Proveedor propio con dominio verificado (SPF y DKIM) |
    | Plantillas de correo | Enlaces con `token_hash` (`docs/architecture/accounts.md` §7) |
 
-> ⚠️ **No ejecutar `supabase config push`.** `supabase/config.toml` es para uso local: subiría `localhost` como URL del sitio, abriría el registro y desactivaría TOTP, dejando a los superadmins sin acceso.
+> ⚠️ **No ejecutar `supabase config push`.** `supabase/config.toml` es para uso local: subiría `localhost` como URL del sitio y abriría el registro.
 
 ## 3. Variables de entorno
 

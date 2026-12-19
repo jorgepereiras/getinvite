@@ -278,6 +278,13 @@
 - **Mitigación:** retirar `INTEGRATION_ALLOWED_PROJECT_REF` antes del primer cliente y pasar las pruebas a Supabase local; respaldo antes de cada migración. Pasos: `docs/deployment/production.md` §2.
 - **Reversible:** separar después exige crear el proyecto nuevo para *desarrollo*, sin mover a los clientes.
 
+### ADR-035 · Fotos por sección
+- **Decisión:** tabla `event_section_media (section_id, event_id, media_id, slot, position)` con claves foráneas compuestas, de modo que foto y sección pertenezcan al mismo evento. Dos espacios: `background` y `photos`. Se escribe solo con `set_section_media`, que reemplaza la lista completa en una transacción. Los límites por sección viven en cada plantilla (`registry.ts → sectionMedia`) y los valida la Server Action; la base garantiza pertenencia, permisos y un tope de 10.
+- **Sin foto:** Introducción y Cierre muestran una ilustración SVG del estilo, en código y con los colores de la paleta. No ocupa Storage ni requiere licencias.
+- **Publicación:** el JSON de una sección incluye `media` solo si tiene fotos. Así los eventos ya publicados no aparecen con "cambios sin publicar".
+- **Descartadas:** guardar los ids en `event_sections.content` (sin integridad: una foto borrada dejaría referencias rotas); fotos de archivo (licencias).
+- **Consecuencias:** al cambiar a un diseño con menos espacio, las fotos sobrantes se conservan y no se muestran. La portada y la galería no se migran.
+
 ---
 
 ## Evaluación de dependencias

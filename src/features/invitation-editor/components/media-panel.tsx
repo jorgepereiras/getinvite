@@ -13,10 +13,11 @@ import { UPLOAD_STATUS_LABEL, type UploadItem, useMediaUploads } from "./use-med
 
 const GALLERY_MAX = 20;
 
-type MediaActions = {
+export type MediaActions = {
   register: (input: unknown) => Promise<ActionResult<{ mediaId: string }>>;
   setCover: (input: unknown) => Promise<ActionResult<{ version: number }>>;
   setGallery: (input: unknown) => Promise<ActionResult>;
+  setSection: (input: unknown) => Promise<ActionResult>;
   updateAlt: (input: unknown) => Promise<ActionResult>;
   remove: (input: unknown) => Promise<ActionResult<{ version: number | null }>>;
 };
@@ -81,7 +82,7 @@ export function MediaPanel({
     });
 
   const remove = (mediaId: string) => {
-    if (!window.confirm("¿Eliminar esta foto? Se quitará de la portada y de la galería.")) return;
+    if (!window.confirm("¿Eliminar esta foto? Se quitará de la portada, la galería y las secciones que la usen.")) return;
     run(async () => {
       const result = await actions.remove({ eventId, mediaId });
       if (result.ok && result.data.version) onVersion(result.data.version);
@@ -98,32 +99,14 @@ export function MediaPanel({
         </span>
       </div>
 
-      <label className="flex cursor-pointer flex-col items-center gap-2 rounded-md border-2 border-dashed border-line-strong bg-surface p-4 text-center text-body-sm has-[:disabled]:cursor-progress has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-champagne">
-        <input
-          type="file"
-          accept={[...ACCEPTED_ORIGINAL_TYPES, ...ACCEPTED_ORIGINAL_EXTENSIONS].join(",")}
-          multiple={mode === "gallery"}
-          className="sr-only"
-          disabled={uploads.busy}
-          onChange={(event) => {
-            const files = Array.from(event.target.files ?? []);
-            event.target.value = "";
-            if (!files.length) return;
-            setMessage(null);
-            void uploads.upload(files);
-          }}
-        />
-        {uploads.busy ? (
-          <span className="flex items-center gap-2 text-ink-muted">
-            <Spinner /> Procesando fotos…
-          </span>
-        ) : (
-          <>
-            <span className="font-semibold text-primary">Subir {mode === "cover" ? "foto" : "fotos"}</span>
-            <span className="text-caption text-ink-muted">JPG, PNG o WebP de hasta 20 MB. Se optimizan automáticamente.</span>
-          </>
-        )}
-      </label>
+      <UploadDropzone
+        multiple={mode === "gallery"}
+        busy={uploads.busy}
+        onFiles={(files) => {
+          setMessage(null);
+          void uploads.upload(files);
+        }}
+      />
 
       <UploadQueue items={uploads.items} onDismiss={uploads.dismiss} />
       {message ? <InlineAlert tone={message.tone} title={message.text} /> : null}
@@ -158,8 +141,47 @@ export function MediaPanel({
   );
 }
 
+export function UploadDropzone({
+  multiple,
+  busy,
+  disabled = false,
+  onFiles,
+}: {
+  multiple: boolean;
+  busy: boolean;
+  disabled?: boolean;
+  onFiles: (files: File[]) => void;
+}) {
+  return (
+    <label className="flex cursor-pointer flex-col items-center gap-2 rounded-md border-2 border-dashed border-line-strong bg-surface p-4 text-center text-body-sm has-[:disabled]:cursor-progress has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-champagne">
+      <input
+        type="file"
+        accept={[...ACCEPTED_ORIGINAL_TYPES, ...ACCEPTED_ORIGINAL_EXTENSIONS].join(",")}
+        multiple={multiple}
+        className="sr-only"
+        disabled={busy || disabled}
+        onChange={(event) => {
+          const files = Array.from(event.target.files ?? []);
+          event.target.value = "";
+          if (files.length) onFiles(files);
+        }}
+      />
+      {busy ? (
+        <span className="flex items-center gap-2 text-ink-muted">
+          <Spinner /> Procesando fotos…
+        </span>
+      ) : (
+        <>
+          <span className="font-semibold text-primary">Subir {multiple ? "fotos" : "foto"}</span>
+          <span className="text-caption text-ink-muted">JPG, PNG o WebP de hasta 20 MB. Se optimizan automáticamente.</span>
+        </>
+      )}
+    </label>
+  );
+}
+
 /** Cola visible: vista previa local + estado por archivo (región viva para lectores de pantalla). */
-function UploadQueue({ items, onDismiss }: { items: UploadItem[]; onDismiss: (key: string) => void }) {
+export function UploadQueue({ items, onDismiss }: { items: UploadItem[]; onDismiss: (key: string) => void }) {
   if (items.length === 0) return null;
   return (
     <ul aria-live="polite" aria-label="Fotos en proceso" className="flex flex-col gap-2">
@@ -292,7 +314,7 @@ function GalleryList({
   );
 }
 
-function AltInput({ value, disabled, onSave }: { value: string; disabled: boolean; onSave: (alt: string) => void }) {
+export function AltInput({ value, disabled, onSave }: { value: string; disabled: boolean; onSave: (alt: string) => void }) {
   const [draft, setDraft] = useState(value);
   return (
     <div className="flex gap-2">

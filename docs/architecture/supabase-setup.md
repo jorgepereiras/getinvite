@@ -92,6 +92,7 @@ Si prefieres, comparte conmigo solo la **Project URL** y la **Publishable key** 
 | `20261105150001_client_provisioning.sql` | Solo el superadmin crea eventos; `profiles.must_change_password` + `complete_password_change`; suscripción por evento: `event_subscription_history`, `admin_set_event_subscription`, `admin_event_subscriptions` (ver `platform-admin.md` §4–5) |
 | `20261105180001_rsvp.sql` | `check_rate_limit`/`purge_rate_limit_buckets`, `rsvp_responses.client_submission_id`, `private.apply_group_rsvp`, `submit_group_rsvp` (service_role), `set_group_rsvp`, `register_invitation_open`, `get_group_invitation` ampliada (ver `rsvp.md`) |
 | `20261214090001_open_rsvp.sql` | Confirmación abierta (F-13): `open_rsvp_submissions.companion_names` y `client_submission_id`; `get_public_invitation` con la configuración en vivo; `get_publication_state` ignora `rsvp`; `submit_open_rsvp` (service_role) y `review_open_rsvp` (ver `rsvp.md` §7) |
+| `20261218180001_section_media.sql` | Fotos por sección (MP+1): tabla `event_section_media`, RPC `set_section_media`, `private.invitation_payload` agrega `media` a las secciones con fotos (ver ADR-035) |
 
 **Pendientes por diseño** (se agregarán en la iteración de cada funcionalidad, con sus pruebas): `accept_organization_invitation`.
 

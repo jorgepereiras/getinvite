@@ -78,6 +78,18 @@ Estados en la interfaz (cola por archivo con vista previa local): *Optimizando�
 | Huérfanos | RPC `list_orphan_media(min_age)` (solo `service_role`): archivos con antigüedad ≥ 24 h que no están en `event_media` ni aparecen en la instantánea publicada de su evento; incluye archivos de eventos que ya no existen. Los de eventos con eliminación lógica se conservan. Se borran con `npm run storage:orphans -- --apply` (ver `docs/deployment/storage-maintenance.md`) |
 | Purga de eventos eliminados (S-09, 30 días) | `npm run events:purge` (`scripts/lib/purge-events.mjs`): borra el prefijo del evento con la **API de Storage** y después la fila; si fallan las fotos, conserva la fila para reintentar. Nunca `delete from storage.objects` (no borra el archivo físico) |
 
+### 5.1 Fotos por sección (0021, ADR-035)
+
+Las fotos de sección son filas normales de `event_media`: mismas rutas, variantes y cuota de 60 MB por evento. `event_section_media` solo las relaciona con una sección. Quitar una foto de la sección no la elimina; eliminarla del evento la quita de todas partes (cascada).
+
+| Sección | Espacio | Romantic | Elegant | Celebration |
+|---|---|---|---|---|
+| Introducción | Fondo | 1 | 1 | 1 |
+| Anfitriones | Fotos | 2 | 2 | 2 |
+| Historia | Fotos | 4 | 2 | 6 |
+| Vestimenta | Fotos | 2 | 2 | 2 |
+| Cierre | Fotos | 1 | 1 | 1 |
+
 ## 6. Imágenes optimizadas en la invitación pública (evaluación)
 
 | Opción | Plan Free | Decisión |
