@@ -19,10 +19,11 @@ event_media                        ─┘                                       
 
 | Archivo | Responsabilidad |
 |---|---|
-| `src/templates/schema/sections.ts` | Esquema JSON tipado y versionado de las 13 secciones; `parseSectionConfig` (valida y migra, nunca lanza) |
+| `src/templates/schema/sections.ts` | Esquema JSON tipado y versionado de las 18 secciones; `parseSectionConfig` (valida y migra, nunca lanza) |
 | `src/templates/schema/text.ts` | Primitivas de texto seguras (longitud, control, saltos de línea) y color `#RRGGBB` |
 | `src/templates/schema/theme.ts` | Esquema del tema (`events.theme`), contraste WCAG y resolución a variables `--inv-*` |
 | `src/templates/schema/invitation.ts` | Contrato del JSON de la base y `buildInvitationModel` (degradación por sección) |
+| `src/templates/schema/links.ts` | Normaliza enlaces de video, usuario de Instagram y hashtag (ADR-037) |
 | `src/templates/registry.ts` | Catálogo versionado: 3 plantillas, 13 paletas, combinaciones tipográficas y estilo |
 | `src/templates/fonts.ts` | 8 familias auto-hospedadas (`next/font`, sin precarga) |
 | `src/templates/renderer/*` | Renderizador y componentes de sección; `SectionBoundary` por sección |
@@ -48,6 +49,11 @@ Cada sección: `{ id, type, sortOrder, isVisible, schemaVersion, config }` (fila
 | `gallery` | Gallery | `title?` | `event_media` (galería) |
 | `gift_registry` | GiftRegistry | `title?`, `intro?`, `envelopeText?` | `gift_registries` (los datos bancarios **no**, D-06) |
 | `rsvp` | RSVP | `title?`, `intro?` | fecha límite |
+| `important_people` | Personas importantes | `title?`, `intro?` | `event_people` (foto, nombre, rol, frase) |
+| `lodging` | Hospedaje | `title?`, `intro?` | `event_lodgings` |
+| `quote` | Frase | `text?` ≤ 300, `author?` | foto de fondo (`event_section_media`) |
+| `social` | Instagram y hashtag | `title?`, `text?`, `instagram?` (usuario), `hashtag?` (sin #) | — |
+| `video` | Video | `title?`, `text?`, `url?` (forma canónica de YouTube o Vimeo) | — |
 | `footer` | Footer / Cierre | `closingMessage?`, `signature?` | — |
 
 **Reglas:** la portada siempre es la primera y el cierre el último, ambos visibles (restricciones en la base). Una configuración vacía es válida (usa textos por defecto según boda o XV). Una sección sin contenido útil no se muestra (por ejemplo, la galería sin fotos).
@@ -60,7 +66,7 @@ Cada sección: `{ id, type, sortOrder, isVisible, schemaVersion, config }` (fila
 |---|---|
 | HTML arbitrario en la base | No existe ningún campo HTML: todo texto se renderiza como texto (React escapa). Regla de lint `react/no-danger` |
 | Configuración que ejecuta código | Solo se leen claves conocidas (las demás se descartan); sin funciones ni expresiones; colores solo `#RRGGBB`; temas solo por id de catálogo |
-| URLs maliciosas | Las configuraciones no contienen URLs. Mapas/Waze: `CHECK` en la base + filtro en el modelo; mesas de regalos solo `https://`; enlaces externos con `noopener noreferrer nofollow` |
+| URLs maliciosas | Las configuraciones no contienen URLs, salvo la del video, que se reduce a un identificador de YouTube o Vimeo al leerla (ADR-037). Enlaces de hoteles: solo `https://`. Mapas/Waze: `CHECK` en la base + filtro en el modelo; mesas de regalos solo `https://`; enlaces externos con `noopener noreferrer nofollow` |
 | Datos privados en la invitación | `private.invitation_payload` usa lista blanca: sin nombre interno, descripción, organización, datos bancarios ni invitados (verificado por pruebas en PGlite y Supabase real) |
 | Acceso directo a la RPC pública | `get_public_invitation` solo para `service_role`; la invoca el servidor (ADR-005) |
 | Borradores visibles | La RPC pública devuelve `null` salvo publicado + habilitado + no eliminado; pausado → mensaje neutro (RN-45) |

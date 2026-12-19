@@ -10,6 +10,7 @@ describe("buildCsp", () => {
     expect(csp).toContain("img-src 'self' data: blob: https://abc.supabase.co;");
     expect(csp).toContain("connect-src 'self' https://abc.supabase.co;");
     expect(csp).toContain("script-src 'self' 'unsafe-inline';");
+    expect(csp).toContain("frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com;");
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).not.toContain("*");
   });

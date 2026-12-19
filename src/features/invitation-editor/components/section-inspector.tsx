@@ -178,6 +178,46 @@ export function SectionInspector({ type, config, onChange, eventType, extra }: P
           <MoreOptions>{title("Confirma tu asistencia")}</MoreOptions>
         </div>
       );
+    case "important_people":
+    case "lodging":
+      return (
+        <div className="flex flex-col gap-6">
+          {extra}
+          <MoreOptions>
+            {title(type === "lodging" ? "Dónde hospedarte" : "Personas importantes")}
+            {intro(type === "lodging" ? "Texto antes de los hoteles" : "Texto antes de las personas", 300)}
+          </MoreOptions>
+        </div>
+      );
+
+    case "quote":
+      return (
+        <div className="flex flex-col gap-6">
+          <TextAreaField label="Frase" value={str(config.text)} onChange={(v) => set("text", v)} max={300} rows={3} />
+          <TextField label="¿De quién es?" value={str(config.author)} onChange={(v) => set("author", v)} max={80} placeholder="Opcional" />
+          {extra}
+        </div>
+      );
+
+    case "social":
+      return (
+        <div className="flex flex-col gap-6">
+          <TextField label="Hashtag" value={str(config.hashtag)} onChange={(v) => set("hashtag", v)} max={60} placeholder={eventType === "wedding" ? "#BodaAnaYLuis" : "#MisXVCamila"} hint="Tus invitados podrán copiarlo con un toque." />
+          <TextField label="Usuario de Instagram" value={str(config.instagram)} onChange={(v) => set("instagram", v)} max={100} placeholder="@ana.y.luis" hint="Mostramos un botón que abre el perfil." />
+          <TextAreaField label="Mensaje" value={str(config.text)} onChange={(v) => set("text", v)} max={300} rows={2} placeholder="Opcional. Por ejemplo: comparte tus fotos del día." />
+          <MoreOptions>{title(eventType === "wedding" ? "Comparte con nosotros" : "Comparte conmigo")}</MoreOptions>
+        </div>
+      );
+
+    case "video":
+      return (
+        <div className="flex flex-col gap-6">
+          <TextField label="Enlace del video" value={str(config.url)} onChange={(v) => set("url", v)} max={500} placeholder="https://youtu.be/…" hint="En YouTube o Vimeo toca Compartir, copia el enlace y pégalo aquí. El video no puede ser privado." />
+          <TextAreaField label="Texto" value={str(config.text)} onChange={(v) => set("text", v)} max={300} rows={2} placeholder="Opcional" />
+          <MoreOptions>{title(eventType === "wedding" ? "Nuestro video" : "Mi video")}</MoreOptions>
+        </div>
+      );
+
     case "footer":
       return (
         <div className="flex flex-col gap-6">

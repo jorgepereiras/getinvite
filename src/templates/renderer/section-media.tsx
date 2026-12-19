@@ -2,7 +2,8 @@ import { type TemplateStyle } from "../registry";
 import { type InvitationMedia } from "../schema/media";
 import { type RenderContext } from "./context";
 
-function sources(ctx: RenderContext, photo: InvitationMedia) {
+/** Atributos de una foto de Storage (dos variantes, carga diferida). */
+export function mediaSources(ctx: RenderContext, photo: InvitationMedia) {
   return {
     src: `${ctx.mediaBaseUrl}${photo.pathSmall}`,
     srcSet: `${ctx.mediaBaseUrl}${photo.pathSmall} 800w, ${ctx.mediaBaseUrl}${photo.pathLarge} 1600w`,
@@ -23,7 +24,7 @@ export function SectionPhotos({ ctx, photos = [] }: { ctx: RenderContext; photos
         <li key={photo.pathSmall} className="overflow-hidden rounded-(--inv-radius)">
           {/* eslint-disable-next-line @next/next/no-img-element -- imagen de Storage ya optimizada (ADR-011) */}
           <img
-            {...sources(ctx, photo)}
+            {...mediaSources(ctx, photo)}
             sizes={single ? "(min-width: 640px) 384px, 90vw" : "(min-width: 640px) 320px, 45vw"}
             alt={photo.alt ?? (single ? "Foto" : `Foto ${index + 1}`)}
             className="aspect-[4/5] h-full w-full object-cover"
@@ -39,7 +40,7 @@ export function SectionBackground({ ctx, photo }: { ctx: RenderContext; photo: I
   return (
     <div aria-hidden="true" className="absolute inset-0">
       {/* eslint-disable-next-line @next/next/no-img-element -- imagen de Storage ya optimizada (ADR-011) */}
-      <img {...sources(ctx, photo)} sizes="100vw" alt="" className="h-full w-full object-cover" />
+      <img {...mediaSources(ctx, photo)} sizes="100vw" alt="" className="h-full w-full object-cover" />
       <div className="absolute inset-0 bg-(--inv-overlay)" />
       <div className="absolute inset-0 bg-[rgba(0,0,0,0.3)]" />
     </div>

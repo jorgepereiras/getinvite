@@ -295,6 +295,15 @@
 - **Vista en la URL:** `?parte=`, `?ajuste=` y `?vista=` permiten enlazar a una parte y usar el botón Atrás.
 - **Consecuencias:** no hay "Descartar": se deshace paso a paso y, tras recargar, no se puede volver a la versión publicada.
 
+### ADR-037 · Secciones de MP+2: personas, hospedaje, frase, redes y video
+- **Decisión (2026-12-18, del negocio):** cinco secciones nuevas, ocultas por defecto. "Personas importantes" es una parte aparte de "Familia y padrinos". Video de YouTube o Vimeo. Instagram es un botón al perfil y un hashtag que se copia. Una sola frase con foto de fondo por invitación. Los lugares ganan tipo (ceremonia, recepción u otro) y una foto.
+- **Orden:** el cierre pasa de la posición 12 a la 99 y las demás usan 1–98, para que agregar secciones no obligue a renumerar. La migración 0023 actualiza también las versiones publicadas, así ningún evento aparece con cambios pendientes.
+- **Datos:** personas (máx. 9) y hoteles (máx. 5) son tablas propias con RLS. La frase, las redes y el video son configuración de la sección. El JSON de la invitación agrega lo nuevo **solo si existe**, y las personas y los hoteles de una sección oculta no salen en la versión pública.
+- **Enlaces:** del video y de Instagram solo se guarda un identificador validado (`src/templates/schema/links.ts`); la app arma la URL. Nunca se usa la dirección tal como se pegó.
+- **Privacidad:** no se pide nada a YouTube, Vimeo ni Instagram hasta que el invitado toca. El reproductor usa `youtube-nocookie.com` o Vimeo con `dnt=1`, dentro de un iframe con `sandbox`. Envía solo el dominio como referencia, nunca el enlace personal del invitado. Por eso no hay miniatura del video antes de tocarlo.
+- **CSP:** `frame-src` autoriza `'self'` (vista previa del editor), `www.youtube-nocookie.com` y `player.vimeo.com`.
+- **Consecuencias:** los videos privados o con reproducción externa desactivada no se pueden ver dentro de la invitación; el editor lo advierte, pero no lo comprueba.
+
 ---
 
 ## Evaluación de dependencias

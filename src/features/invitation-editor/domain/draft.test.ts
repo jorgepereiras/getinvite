@@ -33,8 +33,8 @@ describe("fingerprint", () => {
 
 describe("savable", () => {
   it("una parte incompleta conserva su último contenido guardado y no frena las demás", () => {
-    const saved = draft([section("a", "couple_or_host", 1, { items: [] }), section("b", "footer", 12, {})]);
-    const now = draft([section("a", "couple_or_host", 1, incomplete), section("b", "footer", 12, { closingMessage: "Gracias" })]);
+    const saved = draft([section("a", "couple_or_host", 1, { items: [] }), section("b", "footer", 99, {})]);
+    const now = draft([section("a", "couple_or_host", 1, incomplete), section("b", "footer", 99, { closingMessage: "Gracias" })]);
     expect(Object.keys(sectionErrors(now.sections))).toEqual(["a"]);
     const result = savable(now, saved);
     expect(result.sections[0]!.config).toEqual({ items: [] });
@@ -49,7 +49,7 @@ describe("moveSection", () => {
     section("a", "intro", 1),
     section("oculta", "story", 2, {}, false),
     section("b", "countdown", 3),
-    section("fin", "footer", 12),
+    section("fin", "footer", 99),
   ];
   it("salta las ocultas e intercambia posiciones sin repetirlas", () => {
     const moved = moveSection(sections, "b", -1);

@@ -211,6 +211,89 @@ test.describe.serial("editor de invitaciones", () => {
     await expect(saved(page)).toBeVisible();
   });
 
+  test("secciones nuevas: personas, hospedaje, frase, Instagram y video", async ({ page }) => {
+    // Nada externo en la prueba: el reproductor se responde localmente.
+    const external: string[] = [];
+    await page.route(/youtube|ytimg|vimeo|instagram/, (route) => {
+      external.push(route.request().url());
+      return route.fulfill({ contentType: "text/html", body: "<p>reproductor</p>" });
+    });
+    const back = () => page.getByRole("button", { name: "Todas las partes" }).click();
+    await page.goto(editorUrl);
+
+    await page.getByRole("button", { name: "Agregar Personas importantes" }).click();
+    const people = preview(page).locator("#seccion-important-people");
+    for (const name of ["Camila Ficticia", "Renata Ficticia"]) {
+      // Con la lista vacía, el formulario ya está abierto.
+      if (name.startsWith("Renata")) await page.getByRole("button", { name: "Agregar persona" }).click();
+      await page.getByRole("textbox", { name: "Nombre" }).fill(name);
+      await page.getByLabel("¿Quién es?").fill("Dama");
+      if (name.startsWith("Camila")) {
+        await page.locator('input[type="file"]').setInputFiles({ name: "camila.png", mimeType: "image/png", buffer: PNG });
+        await expect(page.getByRole("button", { name: "Quitar foto" })).toBeVisible({ timeout: 30_000 });
+      }
+      await page.getByRole("button", { name: "Guardar persona" }).click();
+      await expect(people.getByText(name)).toBeVisible();
+    }
+    await expect(people.getByRole("img", { name: "Camila Ficticia" })).toHaveAttribute("src", /-800\.webp$/);
+    await page.getByRole("button", { name: "Bajar elemento 1" }).click();
+    await expect(people.getByRole("listitem").first()).toContainText("Renata");
+
+    await back();
+    await page.getByRole("button", { name: "Agregar Hospedaje" }).click();
+    await page.getByLabel("Nombre del hotel").fill("Hotel Ficticio");
+    await page.getByLabel("Enlace para reservar").fill("http://hotel.example");
+    await page.getByRole("button", { name: "Guardar hotel" }).click();
+    await expect(page.getByText("Pega un enlace que empiece con https://")).toBeVisible();
+    await expect(page.getByLabel("Nombre del hotel")).toHaveValue("Hotel Ficticio");
+    await page.getByLabel("Enlace para reservar").fill("https://hotel.example/reservar");
+    await page.getByLabel("Código de convenio").fill("BODA27");
+    await page.getByRole("button", { name: "Guardar hotel" }).click();
+    const lodging = preview(page).locator("#seccion-lodging");
+    await expect(lodging.getByText("BODA27")).toBeVisible();
+    await expect(lodging.getByRole("link", { name: /Reservar/ })).toHaveAttribute("href", "https://hotel.example/reservar");
+
+    await back();
+    await page.getByRole("button", { name: "Agregar Frase" }).click();
+    await page.getByLabel("Frase", { exact: true }).fill("Juntos es nuestro lugar favorito.");
+    await expect(preview(page).locator("#seccion-quote")).toContainText("Juntos es nuestro lugar favorito.");
+
+    await back();
+    await page.getByRole("button", { name: "Agregar Instagram y hashtag" }).click();
+    await page.getByLabel("Hashtag").fill("# Boda Ficticia");
+    await page.getByLabel("Usuario de Instagram").fill("https://www.instagram.com/Boda.Ficticia/");
+    const social = preview(page).locator("#seccion-social");
+    await expect(social.getByText("#BodaFicticia")).toBeVisible();
+    await expect(social.getByRole("link")).toHaveAttribute("href", "https://www.instagram.com/boda.ficticia/");
+
+    await back();
+    await page.getByRole("button", { name: "Agregar Video" }).click();
+    await page.getByLabel("Enlace del video").fill("https://example.com/video");
+    await expect(page.getByText("Pega el enlace de un video de YouTube o Vimeo.")).toBeVisible();
+    await page.getByLabel("Enlace del video").fill("https://youtu.be/dQw4w9WgXcQ?si=abc");
+    const video = preview(page).locator("#seccion-video");
+    await expect(video.getByRole("button", { name: /Ver video/ })).toBeVisible();
+    await expect(saved(page)).toBeVisible();
+    expect(external).toEqual([]); // Sin tocar, no se pide nada a terceros.
+    // En el editor, tocar abre la parte; el video se prueba en la vista previa completa.
+    await page.goto(editorUrl.replace(/^\/app\/([^/]+)\/events\/([^/]+)\/editor$/, "/preview/$1/$2"));
+    const player = page.locator("#seccion-video");
+    await player.getByRole("button", { name: /Ver video/ }).click();
+    await expect(player.locator("iframe")).toHaveAttribute("src", /^https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ\?/);
+    await expect(player.frameLocator("iframe").getByText("reproductor")).toBeVisible(); // La CSP lo permite.
+
+    // Lugar con tipo y foto.
+    await page.goto(`${editorUrl}?parte=location`);
+    await page.getByRole("button", { name: /^Editar/ }).first().click();
+    await page.getByLabel("¿Qué será aquí?").selectOption("ceremony");
+    await page.getByText("Usar una foto de tu evento").click();
+    await page.getByRole("button", { name: /^Usar esta foto/ }).first().click();
+    await page.getByRole("button", { name: /^Guardar/ }).click();
+    const location = preview(page).locator("#seccion-location");
+    await expect(location.getByText("Ceremonia", { exact: true })).toBeVisible();
+    await expect(location.locator("img")).toHaveCount(1);
+  });
+
   test("al salir guarda lo pendiente; un formulario a medias pide confirmar", async ({ page }) => {
     await page.goto(`${editorUrl}?parte=footer`);
     await page.getByText("Más opciones").click();

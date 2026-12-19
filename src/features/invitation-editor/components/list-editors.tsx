@@ -8,11 +8,14 @@ import { useFormAction } from "@/components/ui/use-form-action";
 import { splitLocal } from "@/features/events/domain/datetime";
 import { type FormState } from "@/lib/errors/action-result";
 import type { EditorData } from "../data";
+import { SmallButton } from "./fields";
 
-type Action = (prev: FormState, formData: FormData) => Promise<FormState>;
+export type ListAction = (prev: FormState, formData: FormData) => Promise<FormState>;
+
+type Action = ListAction;
 
 /** Contenedor de lista con formulario de alta/edición en línea. */
-function ItemList<T extends { id: string }>({
+export function ItemList<T extends { id: string }>({
   items,
   max,
   addLabel,
@@ -20,6 +23,7 @@ function ItemList<T extends { id: string }>({
   renderForm,
   deleteAction,
   eventId,
+  onReorder,
 }: {
   items: T[];
   max: number;
@@ -28,7 +32,14 @@ function ItemList<T extends { id: string }>({
   renderForm: (item: T | undefined, done: () => void) => React.ReactNode;
   deleteAction: Action;
   eventId: string;
+  /** Si se indica, cada elemento se puede subir y bajar. */
+  onReorder?: (ids: string[]) => void;
 }) {
+  const swap = (from: number, to: number) => {
+    const ids = items.map((item) => item.id);
+    [ids[from], ids[to]] = [ids[to]!, ids[from]!];
+    onReorder?.(ids);
+  };
   const [editing, setEditing] = useState<string | "new" | null>(items.length === 0 ? "new" : null);
   const { state, formAction, pending } = useFormAction(deleteAction);
 
@@ -36,15 +47,25 @@ function ItemList<T extends { id: string }>({
     <div className="flex flex-col gap-3 rounded-md border border-line bg-paper p-3">
       <FormStatus state={state} />
       <ul className="flex flex-col gap-2">
-        {items.map((item) =>
+        {items.map((item, index) =>
           editing === item.id ? (
             <li key={item.id} className="rounded-md border border-line bg-surface p-3">
               {renderForm(item, () => setEditing(null))}
             </li>
           ) : (
-            <li key={item.id} className="flex items-start justify-between gap-3 rounded-md border border-line bg-surface p-3">
-              <div className="min-w-0 flex-1 text-body-sm">{renderSummary(item)}</div>
+            <li key={item.id} className="flex flex-wrap items-start justify-between gap-3 rounded-md border border-line bg-surface p-3">
+              <div className={`min-w-0 text-body-sm ${onReorder ? "basis-full" : "flex-1"}`}>{renderSummary(item)}</div>
               <div className="flex shrink-0 gap-1.5">
+                {onReorder && items.length > 1 ? (
+                  <>
+                    <SmallButton disabled={index === 0} onClick={() => swap(index, index - 1)} label={`Subir elemento ${index + 1}`}>
+                      ↑
+                    </SmallButton>
+                    <SmallButton disabled={index === items.length - 1} onClick={() => swap(index, index + 1)} label={`Bajar elemento ${index + 1}`}>
+                      ↓
+                    </SmallButton>
+                  </>
+                ) : null}
                 <Button size="sm" variant="secondary" onClick={() => setEditing(item.id)}>
                   Editar
                 </Button>
@@ -75,7 +96,7 @@ function ItemList<T extends { id: string }>({
   );
 }
 
-function useClosingForm(action: Action, done: () => void) {
+export function useClosingForm(action: Action, done: () => void) {
   return useFormAction(async (prev: FormState, formData: FormData) => {
     const result = await action(prev, formData);
     if (result?.ok) done();

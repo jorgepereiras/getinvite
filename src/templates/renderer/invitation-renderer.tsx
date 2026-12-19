@@ -6,6 +6,7 @@ import { FloatingNavReveal } from "./floating-nav-reveal";
 import { SectionBoundary } from "./section-boundary";
 import { CoupleOrHostSection, DressCodeSection, EventDetailsSection, IntroSection, StorySection } from "./sections/content";
 import { CountdownSection, FooterSection, RsvpSection } from "./sections/closing";
+import { ImportantPeopleSection, LodgingSection, QuoteSection, SocialSection, VideoSection } from "./sections/extras";
 import { HeroSection } from "./sections/hero";
 import { GallerySection, GiftRegistrySection, LocationSection, ScheduleSection } from "./sections/logistics";
 
@@ -121,6 +122,16 @@ function renderSection(section: ParsedSection, ctx: RenderContext, alt: boolean)
       return <GiftRegistrySection ctx={ctx} config={section.config} alt={alt} />;
     case "rsvp":
       return <RsvpSection ctx={ctx} config={section.config} alt={alt} />;
+    case "important_people":
+      return <ImportantPeopleSection ctx={ctx} config={section.config} alt={alt} />;
+    case "lodging":
+      return <LodgingSection ctx={ctx} config={section.config} alt={alt} />;
+    case "quote":
+      return <QuoteSection ctx={ctx} config={section.config} alt={alt} media={section.media} />;
+    case "social":
+      return <SocialSection ctx={ctx} config={section.config} alt={alt} />;
+    case "video":
+      return <VideoSection ctx={ctx} config={section.config} alt={alt} />;
     case "footer":
       return <FooterSection ctx={ctx} config={section.config} alt={alt} media={section.media} />;
   }

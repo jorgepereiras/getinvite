@@ -21,6 +21,11 @@ export const SECTION_HELP: Record<SectionType, string> = {
   gallery: "Tus fotos favoritas.",
   gift_registry: "Tiendas, cuenta bancaria o sobres.",
   rsvp: "Donde tus invitados responden si irán.",
+  important_people: "Damas, chambelanes o padrinos, con foto y una frase.",
+  lodging: "Hoteles para quienes vienen de fuera.",
+  quote: "Una frase grande sobre una foto de fondo.",
+  social: "Para que tus invitados compartan sus fotos.",
+  video: "Un video de YouTube o Vimeo.",
   footer: "El mensaje con el que termina la invitación.",
 };
 
@@ -62,7 +67,7 @@ const str = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 const list = (value: unknown) => (Array.isArray(value) ? (value as Record<string, unknown>[]) : []);
 const count = (n: number, one: string, many: string) => (n > 0 ? `${n} ${n === 1 ? one : many}` : "");
 
-type SummaryData = Pick<EditorData, "schedule" | "locations" | "giftRegistries" | "bankAccounts" | "media" | "sections">;
+type SummaryData = Pick<EditorData, "schedule" | "locations" | "people" | "lodgings" | "giftRegistries" | "bankAccounts" | "media" | "sections">;
 
 /** Resumen de una parte para la lista del editor. */
 export function summarizeSection(
@@ -112,6 +117,19 @@ export function summarizeSection(
       );
     case "rsvp":
       return filled(labels.deadline ? `Hasta el ${labels.deadline}` : "", "Define la fecha límite");
+    case "important_people":
+      return filled(data.people.map((person) => person.name).join(", "), "Agrega a una persona");
+    case "lodging":
+      return filled(data.lodgings.map((hotel) => hotel.name).join(", "), "Agrega un hotel");
+    case "quote":
+      return filled(str(config.text), "Escribe la frase");
+    case "social":
+      return filled(
+        [str(config.hashtag) && `#${str(config.hashtag).replace(/^#/, "")}`, str(config.instagram)].filter(Boolean).join(" · "),
+        "Escribe tu hashtag o tu Instagram",
+      );
+    case "video":
+      return filled(str(config.url) ? "Video listo" : "", "Pega el enlace del video");
     case "footer":
       return { text: str(config.closingMessage) || "Solo la firma", missing: false };
   }

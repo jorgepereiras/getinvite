@@ -39,6 +39,11 @@ export const SECTION_GLYPH: Record<SectionType, string> = {
   gallery: "M4 8h12v12H4zM8 8V4h12v12h-4M4 17l4-3 4 3",
   gift_registry: "M5 11h14v9H5zM3 7h18v4H3zM12 7v13M12 7c-5 0-5-4-3-4s3 4 3 4zM12 7c5 0 5-4 3-4s-3 4-3 4z",
   rsvp: CONFIRM,
+  important_people: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 21c0-5 3-7 7-7s7 2 7 7",
+  lodging: "M3 19V6M3 15h18M21 19v-6a3 3 0 0 0-3-3h-7v5M7 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
+  quote: "M9 7c-3 1-4 3-4 6v4h5v-5H7c0-2 1-3 2-3zM18 7c-3 1-4 3-4 6v4h5v-5h-3c0-2 1-3 2-3z",
+  social: "M4 4h16v16H4zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM17 7h.01",
+  video: "M3 6h12v12H3zM15 10l6-3v10l-6-3",
   footer: "M5 5h14v11h-8l-4 4v-4H5z",
 };
 

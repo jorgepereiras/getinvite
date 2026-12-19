@@ -28,7 +28,7 @@
 | `member_invitation_status` | `pending`, `accepted`, `revoked` | `expirada` se deriva de `expires_at` |
 | `event_type` | `wedding`, `xv` | `boda`, `xv_anos` |
 | `event_status` | `draft`, `published`, `paused`, `archived` | `borrador`, `publicado`, `pausado`, `archivado` (RN-13); *realizado* es derivado |
-| `section_type` | `hero`, `couple_or_host`, `intro`, `story`, `gallery`, `event_details`, `schedule`, `location`, `countdown`, `dress_code`, `gift_registry`, `rsvp`, `footer` | 13 secciones (ADR-028, migración 0011; antes 11 con `cover`, `hosts`, `date`, `gifts`) |
+| `section_type` | `hero`, `couple_or_host`, `intro`, `story`, `gallery`, `event_details`, `schedule`, `location`, `countdown`, `dress_code`, `gift_registry`, `rsvp`, `footer`, `important_people`, `lodging`, `quote`, `social`, `video` | 18 secciones (ADR-028 y ADR-037, migraciones 0011 y 0022; antes 11 con `cover`, `hosts`, `date`, `gifts`) |
 | `template_status` | `active`, `retired` | F-05 |
 | `guest_kind` | `named`, `companion` | nominal / acompañante (RN-34, RN-35) |
 | `rsvp_status` | `pending`, `attending`, `declined` | `pendiente`, `confirmado`, `no_asiste` (RN-47) |
@@ -234,7 +234,7 @@ Motivos: integridad referencial (horario→ubicación, portada→imagen; RN-31 s
 - **Relaciones:** N:1 `organizations`, `templates`; 1:1 `event_enablements`; 1:N con todas las tablas del evento.
 - **Triggers:**
   - `private.events_before_write` (BEFORE INSERT/UPDATE): normaliza slug; calcula `starts_at`/`rsvp_deadline`; valida zona; inmutabilidad (`organization_id`, `type`, `slug` tras publicar); transiciones `draft→published`, `published⇄paused`, `{draft,published,paused}→archived` (archivado es final); **requisitos de publicación** (RN-11: plantilla, ≥ 1 ubicación, fecha límite si la sección RSVP es visible, habilitación vigente); archivar y `deleted_at` solo por owner; fija `published_at`/`archived_at`; incrementa `version`.
-  - `private.events_after_insert`: crea las 13 filas de `event_sections` (migración 0012) con valores por defecto del tipo y la fila de `event_enablements` (`is_enabled = false`).
+  - `private.events_after_insert`: crea las 18 filas de `event_sections` (migraciones 0012 y 0023) con valores por defecto del tipo y la fila de `event_enablements` (`is_enabled = false`).
 - **Columnas escribibles por `authenticated`:** INSERT (`organization_id`, `type`, `name`, `slug`, `timezone`, `starts_at_local`); UPDATE (`name`, `slug`, `status`, `timezone`, `starts_at_local`, `rsvp_deadline_local`, `template_id`, `theme`, `cover_media_id`, `open_rsvp_enabled`, `open_rsvp_max_attendees`, `rsvp_ask_message`, `rsvp_ask_dietary`, `whatsapp_template`). `deleted_at` solo mediante `soft_delete_event` (RLS exige que la fila resultante de un UPDATE siga siendo visible por la política SELECT, que oculta los eventos eliminados).
 - **Disponibilidad pública efectiva:** `status = 'published' AND deleted_at IS NULL AND` habilitación vigente.
 
@@ -270,6 +270,7 @@ Motivos: integridad referencial (horario→ubicación, portada→imagen; RN-31 s
 - **Restricciones:** único (`event_id`, `type`); único (`event_id`, `sort_order`) **DEFERRABLE INITIALLY DEFERRED** (permite intercambiar posiciones en una transacción); `CHECK (type <> 'cover' OR (is_visible AND sort_order = 0))` (RN-24).
 - **Escritura:** solo UPDATE de `is_visible`, `sort_order`, `content` (las filas las crea el trigger; no hay INSERT/DELETE para clientes).
 - **Actualización ADR-028:** 13 tipos, `schema_version` por sección, `sort_order` 0–12, `hero` primero y `footer` último (ambos visibles). El contenido vigente por tipo está en `docs/architecture/invitation-engine.md` §2.
+- **Actualización ADR-037 (migración 0023):** 18 tipos; `sort_order` 0–99, con el cierre siempre en 99 y las demás en 1–98.
 - **Contenido por tipo (diseño original, reemplazado por ADR-028):** `cover` {title, subtitle, phrase}; `hosts` {items[{role, names}] ≤ 12}; `story` {title, text ≤ 2000, milestones[{date, text}] ≤ 10}; `gallery` {title}; `date` {note}; `schedule` {intro}; `location` {intro}; `countdown` {zeroMessage, afterMessage}; `dress_code` {code, description, suggestedColors[], avoidColors[]}; `gifts` {intro, envelopeText}; `rsvp` {intro}. Las listas relacionales viven en sus tablas.
 
 ### 4.10 `event_media`
@@ -319,11 +320,44 @@ Motivos: integridad referencial (horario→ubicación, portada→imagen; RN-31 s
 | `maps_url` | `text` | sí | — | `https://` en dominios de Google Maps (S-11) |
 | `waze_url` | `text` | sí | — | `https://` en dominios de Waze |
 | `directions` | `text` | sí | — | ≤ 500 |
+| `kind` | `text` | sí | — | `ceremony` o `reception`; nulo = otro (migración 0023) |
+| `media_id` | `uuid` | sí | — | Foto del mismo evento (FK compuesta); al eliminarla queda nulo |
 | `sort_order` | `smallint` | no | `0` | |
 | auditoría completa | | | | |
 
 - **Restricciones:** único (`id`, `event_id`) para FK compuesta; máximo 5 por evento (trigger genérico `private.enforce_max_rows`).
 - **Índices:** `(event_id, sort_order)`.
+
+#### 4.11.1 `event_people` (migración 0023)
+**Propósito:** personas importantes (MP+2, ADR-037). Máximo 9 por evento.
+
+| Columna | Tipo | Nulo | Restricciones |
+|---|---|---|---|
+| `id`, `event_id` | `uuid` | no | PK; FK cascade |
+| `name` | `text` | no | 2–80 |
+| `role` | `text` | sí | ≤ 60 |
+| `phrase` | `text` | sí | ≤ 200 |
+| `media_id` | `uuid` | sí | Foto del mismo evento (FK compuesta); al eliminarla queda nulo |
+| `sort_order` | `smallint` | no | Las nuevas van al final (100); `set_people_order` asigna 0…n-1 |
+| auditoría completa | | | |
+
+- **Orden:** RPC `set_people_order(event_id, ids)`, `SECURITY INVOKER`; exige la lista completa.
+
+#### 4.11.2 `event_lodgings` (migración 0023)
+**Propósito:** hoteles sugeridos. Máximo 5 por evento.
+
+| Columna | Tipo | Nulo | Restricciones |
+|---|---|---|---|
+| `id`, `event_id` | `uuid` | no | PK; FK cascade |
+| `name` | `text` | no | 2–100 |
+| `address` | `text` | sí | ≤ 300 |
+| `phone` | `text` | sí | Teléfono del hotel, 7–30 caracteres |
+| `booking_url` | `text` | sí | `https://`, ≤ 500 |
+| `discount_code` | `text` | sí | ≤ 60 |
+| `price_note`, `distance_note` | `text` | sí | ≤ 80 |
+| `sort_order` y auditoría | | no | |
+
+- **RLS de ambas:** leen los miembros del evento; escriben owner y editor en eventos no archivados. `anon` sin acceso: los invitados las ven solo en el JSON publicado.
 
 ### 4.12 `event_schedule_items`
 **Propósito:** actividades del itinerario (sección Horarios).

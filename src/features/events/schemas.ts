@@ -155,6 +155,8 @@ export const locationFieldsSchema = z.object({
   mapsUrl: optionalUrl(MAPS_URL, "Pega un enlace de Google Maps (https://maps.app.goo.gl/… o https://www.google.com/maps/…)."),
   wazeUrl: optionalUrl(WAZE_URL, "Pega un enlace de Waze (https://waze.com/…)."),
   directions: z.preprocess(optionalText, z.string().max(500, { error: "Usa como máximo 500 caracteres." }).optional()),
+  kind: z.preprocess(optionalText, z.enum(["ceremony", "reception"]).optional()),
+  mediaId: z.preprocess(optionalText, z.uuid().optional()),
 });
 
 export const createLocationSchema = locationFieldsSchema.extend({ eventId: eventIdSchema });

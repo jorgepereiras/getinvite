@@ -351,6 +351,8 @@ function locationValues(data: z.infer<typeof createLocationSchema>) {
     maps_url: data.mapsUrl ?? null,
     waze_url: data.wazeUrl ?? null,
     directions: data.directions ?? null,
+    kind: data.kind ?? null,
+    media_id: data.mediaId ?? null,
   };
 }
 

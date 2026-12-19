@@ -50,6 +50,33 @@ export const invitationPayloadSchema = z.object({
         mapsUrl: z.string().nullable(),
         wazeUrl: z.string().nullable(),
         directions: z.string().nullable(),
+        kind: z.enum(["ceremony", "reception"]).nullish(),
+        photo: media.nullish(),
+      }),
+    )
+    .default([]),
+  people: z
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        role: z.string().nullish(),
+        phrase: z.string().nullish(),
+        photo: media.nullish(),
+      }),
+    )
+    .default([]),
+  lodgings: z
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        address: z.string().nullish(),
+        phone: z.string().nullish(),
+        bookingUrl: z.string().nullish(),
+        discountCode: z.string().nullish(),
+        priceNote: z.string().nullish(),
+        distanceNote: z.string().nullish(),
       }),
     )
     .default([]),
@@ -84,6 +111,8 @@ export type InvitationModel = {
   theme: ResolvedTheme;
   sections: ParsedSection[];
   locations: InvitationPayload["locations"];
+  people: InvitationPayload["people"];
+  lodgings: InvitationPayload["lodgings"];
   schedule: InvitationPayload["schedule"];
   giftRegistries: InvitationPayload["giftRegistries"];
   media: InvitationPayload["media"];
@@ -157,6 +186,11 @@ export function buildInvitationModel(raw: unknown): InvitationModel {
       ...location,
       mapsUrl: location.mapsUrl && MAPS_URL.test(location.mapsUrl) ? location.mapsUrl : null,
       wazeUrl: location.wazeUrl && WAZE_URL.test(location.wazeUrl) ? location.wazeUrl : null,
+    })),
+    people: payload.people,
+    lodgings: payload.lodgings.map((hotel) => ({
+      ...hotel,
+      bookingUrl: hotel.bookingUrl && HTTPS_URL.test(hotel.bookingUrl) ? hotel.bookingUrl : null,
     })),
     schedule: payload.schedule,
     giftRegistries: payload.giftRegistries.filter((registry) => HTTPS_URL.test(registry.url)),

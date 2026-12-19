@@ -119,6 +119,7 @@ export const TEMPLATES: readonly TemplateManifest[] = [
     },
     sectionMedia: {
       intro: { background: 1 },
+      quote: { background: 1 },
       couple_or_host: { photos: 2 },
       story: { photos: 4 },
       dress_code: { photos: 2 },
@@ -154,6 +155,7 @@ export const TEMPLATES: readonly TemplateManifest[] = [
     },
     sectionMedia: {
       intro: { background: 1 },
+      quote: { background: 1 },
       couple_or_host: { photos: 2 },
       story: { photos: 2 },
       dress_code: { photos: 2 },
@@ -190,6 +192,7 @@ export const TEMPLATES: readonly TemplateManifest[] = [
     },
     sectionMedia: {
       intro: { background: 1 },
+      quote: { background: 1 },
       couple_or_host: { photos: 2 },
       story: { photos: 6 },
       dress_code: { photos: 2 },

@@ -2,13 +2,17 @@
 
 import { useState } from "react";
 
-/** Valor con botón "Copiar" (CLABE, número de cuenta). */
-export function CopyValue({ label, value }: { label: string; value: string }) {
+/** Valor con botón "Copiar" (CLABE, número de cuenta, código, hashtag). */
+export function CopyValue({ label, value, showValue = true }: { label: string; value: string; showValue?: boolean }) {
   const [copied, setCopied] = useState(false);
   return (
     <span className="flex flex-wrap items-center justify-center gap-2">
-      <span className="inv-muted">{label}:</span>
-      <span className="font-mono tracking-wide">{value}</span>
+      {showValue ? (
+        <>
+          <span className="inv-muted">{label}:</span>
+          <span className="font-mono tracking-wide">{value}</span>
+        </>
+      ) : null}
       <button
         type="button"
         className="inv-choice flex-none px-3 text-[0.875rem]"

@@ -2,6 +2,7 @@ import { splitLocal } from "@/features/events/domain/datetime";
 import { type SectionConfigMap } from "../../schema/sections";
 import { type RenderContext, sectionAnchor, sectionTitle } from "../context";
 import { ExternalButton, Paragraphs, SectionShell } from "../primitives";
+import { mediaSources } from "../section-media";
 import { CopyValue } from "../copy-value";
 
 type Props<T extends keyof SectionConfigMap> = { ctx: RenderContext; config: SectionConfigMap[T]; alt: boolean };
@@ -38,6 +39,8 @@ export function ScheduleSection({ ctx, config, alt }: Props<"schedule">) {
   );
 }
 
+const LOCATION_KIND = { ceremony: "Ceremonia", reception: "Recepción" } as const;
+
 /** Ubicaciones: tarjetas con botones a Google Maps y Waze. */
 export function LocationSection({ ctx, config, alt }: Props<"location">) {
   const { locations } = ctx.model;
@@ -48,6 +51,16 @@ export function LocationSection({ ctx, config, alt }: Props<"location">) {
       <ul className={`grid w-full gap-6 ${locations.length > 1 ? "md:grid-cols-2" : ""}`}>
         {locations.map((location) => (
           <li key={location.id} id={`ubicacion-${location.id}`} className="inv-card flex scroll-mt-6 flex-col items-center gap-3">
+            {location.photo ? (
+              // eslint-disable-next-line @next/next/no-img-element -- imagen de Storage ya optimizada (ADR-011)
+              <img
+                {...mediaSources(ctx, location.photo)}
+                sizes="(min-width: 768px) 440px, 90vw"
+                alt={location.photo.alt ?? location.name}
+                className="mb-2 aspect-[3/2] w-full rounded-[calc(var(--inv-radius)*0.6)] object-cover"
+              />
+            ) : null}
+            {location.kind ? <span className="inv-label">{LOCATION_KIND[location.kind]}</span> : null}
             <span className="inv-display text-[1.5rem] leading-snug">{location.name}</span>
             <span className="inv-muted">{location.address}</span>
             {location.directions ? <span className="text-[0.9375rem] whitespace-pre-line">{location.directions}</span> : null}

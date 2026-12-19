@@ -1,5 +1,5 @@
 import "server-only";
-import { type EventAccess, requireEventAccess } from "@/features/events/data/queries";
+import { type EventAccess, requireEventAccess, type LocationKind, toLocationKind } from "@/features/events/data/queries";
 import { getSupabasePublicConfig } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { type MediaSlot } from "@/templates/schema/media";
@@ -44,7 +44,18 @@ export type EditorData = {
   schedule: { id: string; startsAtLocal: string; title: string; description: string | null; locationId: string | null }[];
   giftRegistries: { id: string; name: string; url: string }[];
   bankAccounts: { id: string; holderName: string; bankName: string; clabe: string | null; accountNumber: string | null; notes: string | null }[];
-  locations: { id: string; name: string; address: string; mapsUrl: string | null; wazeUrl: string | null; directions: string | null; sortOrder: number }[];
+  locations: { id: string; name: string; address: string; mapsUrl: string | null; wazeUrl: string | null; directions: string | null; kind: LocationKind | null; mediaId: string | null; sortOrder: number }[];
+  people: { id: string; name: string; role: string | null; phrase: string | null; mediaId: string | null }[];
+  lodgings: {
+    id: string;
+    name: string;
+    address: string | null;
+    phone: string | null;
+    bookingUrl: string | null;
+    discountCode: string | null;
+    priceNote: string | null;
+    distanceNote: string | null;
+  }[];
   publication: { publishedAt: string | null; hasUnpublishedChanges: boolean };
   mediaBaseUrl: string;
   storageQuotaBytes: number;
@@ -55,7 +66,7 @@ export async function getEditorData(organizationId: string, eventId: string): Pr
   const supabase = await createSupabaseServerClient();
   const id = access.event.id;
 
-  const [event, sections, sectionMedia, preview, media, schedule, registries, accounts, locations, publication] = await Promise.all([
+  const [event, sections, sectionMedia, preview, media, schedule, registries, accounts, locations, publication, people, lodgings] = await Promise.all([
     supabase.from("events").select("version, theme, cover_media_id").eq("id", id).single(),
     supabase.from("event_sections").select("id, type, is_visible, sort_order, schema_version, content").eq("event_id", id).order("sort_order"),
     supabase.from("event_section_media").select("section_id, media_id, slot").eq("event_id", id).order("position"),
@@ -64,10 +75,17 @@ export async function getEditorData(organizationId: string, eventId: string): Pr
     supabase.from("event_schedule_items").select("id, starts_at_local, title, description, location_id").eq("event_id", id).order("starts_at_local"),
     supabase.from("gift_registries").select("id, name, url").eq("event_id", id).order("sort_order").order("created_at"),
     supabase.from("gift_bank_accounts").select("id, holder_name, bank_name, clabe, account_number, notes").eq("event_id", id).order("sort_order").order("created_at"),
-    supabase.from("event_locations").select("id, name, address, maps_url, waze_url, directions, sort_order").eq("event_id", id).order("sort_order").order("created_at"),
+    supabase.from("event_locations").select("id, name, address, maps_url, waze_url, directions, kind, media_id, sort_order").eq("event_id", id).order("sort_order").order("created_at"),
     supabase.rpc("get_publication_state", { p_event_id: id }),
+    supabase.from("event_people").select("id, name, role, phrase, media_id").eq("event_id", id).order("sort_order").order("created_at"),
+    supabase
+      .from("event_lodgings")
+      .select("id, name, address, phone, booking_url, discount_code, price_note, distance_note")
+      .eq("event_id", id)
+      .order("sort_order")
+      .order("created_at"),
   ]);
-  for (const result of [event, sections, sectionMedia, preview, media, schedule, registries, accounts, locations, publication]) {
+  for (const result of [event, sections, sectionMedia, preview, media, schedule, registries, accounts, locations, publication, people, lodgings]) {
     if (result.error) throw result.error;
   }
 
@@ -123,7 +141,20 @@ export async function getEditorData(organizationId: string, eventId: string): Pr
       mapsUrl: row.maps_url,
       wazeUrl: row.waze_url,
       directions: row.directions,
+      kind: toLocationKind(row.kind),
+      mediaId: row.media_id,
       sortOrder: row.sort_order,
+    })),
+    people: people.data!.map((row) => ({ id: row.id, name: row.name, role: row.role, phrase: row.phrase, mediaId: row.media_id })),
+    lodgings: lodgings.data!.map((row) => ({
+      id: row.id,
+      name: row.name,
+      address: row.address,
+      phone: row.phone,
+      bookingUrl: row.booking_url,
+      discountCode: row.discount_code,
+      priceNote: row.price_note,
+      distanceNote: row.distance_note,
     })),
     publication: { publishedAt: pub.publishedAt ?? null, hasUnpublishedChanges: Boolean(pub.hasUnpublishedChanges) },
     mediaBaseUrl: new URL("/storage/v1/object/public/event-media/", getSupabasePublicConfig().url).toString(),

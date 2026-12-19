@@ -6,8 +6,8 @@ import { parseSectionConfig, SECTION_SCHEMAS, SECTION_TYPES } from "./sections";
 import { contrastRatio, resolveTheme } from "./theme";
 
 describe("esquema de secciones", () => {
-  it("registra los 13 tipos con una versión vigente", () => {
-    expect(SECTION_TYPES).toHaveLength(13);
+  it("registra los 18 tipos con una versión vigente", () => {
+    expect(SECTION_TYPES).toHaveLength(18);
     for (const type of SECTION_TYPES) {
       expect(SECTION_SCHEMAS[type].current).toBeGreaterThanOrEqual(1);
       // Una configuración vacía es válida (valores por defecto): los eventos nuevos no se rompen.

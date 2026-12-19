@@ -133,7 +133,7 @@ Plantilla obligatoria de cada acción del panel:
 
 | Cabecera | Valor propuesto |
 |---|---|
-| `Content-Security-Policy` | Generada por `src/lib/security/csp.ts`: todo desde `'self'`; fotos y conexiones también desde el proyecto de Supabase; `img-src` admite `data:` (QR de MFA) y `blob:` (vista previa de fotos); `object-src 'none'`; `frame-ancestors 'none'` (`'self'` en `/preview`) |
+| `Content-Security-Policy` | Generada por `src/lib/security/csp.ts`: todo desde `'self'`; fotos y conexiones también desde el proyecto de Supabase; `img-src` admite `data:` (QR de MFA) y `blob:` (vista previa de fotos); `frame-src` solo `'self'`, `www.youtube-nocookie.com` y `player.vimeo.com` (ADR-037); `object-src 'none'`; `frame-ancestors 'none'` (`'self'` en `/preview`) |
 | `Strict-Transport-Security` | `max-age=63072000; includeSubDomains; preload` (solo producción) |
 | `X-Content-Type-Options` | `nosniff` |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` global; `no-referrer` en `/i/*` |

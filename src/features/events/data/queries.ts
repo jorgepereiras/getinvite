@@ -48,6 +48,10 @@ export type EventDTO = {
   createdAt: string;
 };
 
+export type LocationKind = "ceremony" | "reception";
+export const toLocationKind = (value: string | null): LocationKind | null =>
+  value === "ceremony" || value === "reception" ? value : null;
+
 export type EventLocationDTO = {
   id: string;
   name: string;
@@ -55,6 +59,8 @@ export type EventLocationDTO = {
   mapsUrl: string | null;
   wazeUrl: string | null;
   directions: string | null;
+  kind: LocationKind | null;
+  mediaId: string | null;
   sortOrder: number;
 };
 
@@ -179,7 +185,7 @@ export async function getEventDetail(access: EventAccess): Promise<EventDetailDT
   const [locations, enablement, rsvpSection] = await Promise.all([
     supabase
       .from("event_locations")
-      .select("id, name, address, maps_url, waze_url, directions, sort_order")
+      .select("id, name, address, maps_url, waze_url, directions, kind, media_id, sort_order")
       .eq("event_id", eventId)
       .order("sort_order")
       .order("created_at"),
@@ -210,6 +216,8 @@ export async function getEventDetail(access: EventAccess): Promise<EventDetailDT
       mapsUrl: row.maps_url,
       wazeUrl: row.waze_url,
       directions: row.directions,
+      kind: toLocationKind(row.kind),
+      mediaId: row.media_id,
       sortOrder: row.sort_order,
     })),
     enablement: {

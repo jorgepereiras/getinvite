@@ -29,6 +29,8 @@ export function buildCsp({
     "img-src": ["'self'", "data:", "blob:", ...supabase],
     "font-src": ["'self'"],
     "connect-src": ["'self'", ...supabase],
+    // Vista previa del editor y videos de la invitación (se cargan al tocarlos, ADR-037).
+    "frame-src": ["'self'", "https://www.youtube-nocookie.com", "https://player.vimeo.com"],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
     "form-action": ["'self'"],

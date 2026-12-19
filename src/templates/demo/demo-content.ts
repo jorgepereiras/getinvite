@@ -63,20 +63,27 @@ const romantic: DemoPayload = {
       ],
       avoidColors: [{ name: "Blanco", hex: "#FFFFFF" }],
     }),
-    section("gift_registry", 10, {
+    section("lodging", 9, { intro: "Si vienes de fuera, estos hoteles quedan cerca." }),
+    section("quote", 10, { text: "El amor no consiste en mirarse el uno al otro, sino en mirar juntos en la misma dirección.", author: "Antoine de Saint-Exupéry" }),
+    section("gift_registry", 11, {
       intro: "Tu presencia es nuestro mejor regalo. Si deseas tener un detalle con nosotros:",
       envelopeText: "También habrá lluvia de sobres el día del evento.",
     }),
-    section("rsvp", 11, {}),
-    section("footer", 12, { closingMessage: "Gracias por ser parte de nuestra historia." }),
+    section("social", 12, { text: "Sube tus fotos del día con nuestro hashtag.", hashtag: "AnaYDiego2027" }),
+    section("rsvp", 13, {}),
+    section("footer", 99, { closingMessage: "Gracias por ser parte de nuestra historia." }),
   ],
   locations: [
-    { id: "demo-loc-1", name: "Parroquia del Jardín (ficticia)", address: "Calle de las Flores 10, Ciudad de México", mapsUrl: null, wazeUrl: null, directions: null },
-    { id: "demo-loc-2", name: "Hacienda Los Olivos (ficticia)", address: "Camino Real 200, Ciudad de México", mapsUrl: null, wazeUrl: null, directions: "Estacionamiento junto a la entrada principal." },
+    { id: "demo-loc-1", name: "Parroquia del Jardín (ficticia)", kind: "ceremony", address: "Calle de las Flores 10, Ciudad de México", mapsUrl: null, wazeUrl: null, directions: null },
+    { id: "demo-loc-2", name: "Hacienda Los Olivos (ficticia)", kind: "reception", address: "Camino Real 200, Ciudad de México", mapsUrl: null, wazeUrl: null, directions: "Estacionamiento junto a la entrada principal." },
   ],
   schedule: [
     { id: "demo-s-1", startsAtLocal: "2027-06-14T18:00:00", title: "Ceremonia religiosa", description: null, locationId: "demo-loc-1" },
     { id: "demo-s-2", startsAtLocal: "2027-06-14T20:00:00", title: "Recepción", description: "Cena y baile", locationId: "demo-loc-2" },
+  ],
+  people: [],
+  lodgings: [
+    { id: "demo-h-1", name: "Hotel Las Bugambilias (ficticio)", address: "Av. de los Fresnos 45, Ciudad de México", distanceNote: "A 10 minutos de la recepción", priceNote: "Desde $1,400 por noche", discountCode: "ANAYDIEGO" },
   ],
   giftRegistries: [],
   media: { cover: null, gallery: [] },
@@ -108,7 +115,7 @@ const elegant: DemoPayload = {
     section("dress_code", 8, { code: "black_tie", description: "Etiqueta rigurosa. Caballeros de smoking." }),
     section("gift_registry", 10, { envelopeText: "Contaremos con lluvia de sobres." }),
     section("rsvp", 11, { intro: "Agradeceremos tu confirmación." }),
-    section("footer", 12, { closingMessage: "Será un honor contar con tu presencia." }),
+    section("footer", 99, { closingMessage: "Será un honor contar con tu presencia." }),
   ],
 };
 
@@ -143,8 +150,14 @@ const celebration: DemoPayload = {
       code: "formal",
       avoidColors: [{ name: "Fucsia (reservado para la quinceañera)", hex: "#A8195F" }],
     }),
+    section("important_people", 9, { title: "Mi corte de honor" }),
     section("rsvp", 11, {}),
-    section("footer", 12, { closingMessage: "¡Te espero para celebrar!" }),
+    section("footer", 99, { closingMessage: "¡Te espero para celebrar!" }),
+  ],
+  people: [
+    { id: "demo-p-1", name: "Camila", role: "Dama", phrase: "Mi mejor amiga desde kínder." },
+    { id: "demo-p-2", name: "Renata", role: "Dama" },
+    { id: "demo-p-3", name: "Emiliano", role: "Chambelán de honor" },
   ],
   schedule: [
     { id: "demo-s-1", startsAtLocal: "2027-09-20T18:00:00", title: "Misa de acción de gracias", description: null, locationId: "demo-loc-1" },

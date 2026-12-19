@@ -56,10 +56,10 @@ describeIf("motor de invitaciones (Supabase real)", () => {
     await deleteTestUsers(env, users);
   });
 
-  it("el evento nuevo tiene 13 secciones: hero primero y footer último", async () => {
+  it("el evento nuevo tiene 18 secciones: hero primero y footer último", async () => {
     const client = await signedInClient(env, owner);
     const { data } = await client.from("event_sections").select("type, sort_order, schema_version").eq("event_id", eventId).order("sort_order");
-    expect(data).toHaveLength(13);
+    expect(data).toHaveLength(18);
     expect(data?.[0]?.type).toBe("hero");
     expect(data?.at(-1)?.type).toBe("footer");
     expect(data?.every((row) => row.schema_version === 1)).toBe(true);

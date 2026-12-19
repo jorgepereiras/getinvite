@@ -7,7 +7,7 @@ const EVENT = id(999);
 
 function sections(): DraftSection[] {
   const types = ["hero", "intro", "couple_or_host", "event_details", "countdown", "story", "schedule", "location", "dress_code", "gallery", "gift_registry", "rsvp", "footer"] as const;
-  return types.map((type, index) => ({ id: id(index + 1), type, isVisible: true, sortOrder: index, config: {} }));
+  return types.map((type, index) => ({ id: id(index + 1), type, isVisible: true, sortOrder: type === "footer" ? 99 : index, config: {} }));
 }
 
 describe("orden de secciones del editor", () => {
@@ -21,7 +21,7 @@ describe("orden de secciones del editor", () => {
     expect(validateSectionOrder(hidden)).toMatch(/portada/);
     const moved = sections();
     moved[12]!.sortOrder = 5;
-    moved[5]!.sortOrder = 12;
+    moved[5]!.sortOrder = 99;
     expect(validateSectionOrder(moved)).not.toBeNull();
   });
 

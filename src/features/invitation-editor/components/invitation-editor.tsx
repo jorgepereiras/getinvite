@@ -21,8 +21,10 @@ import { ContentPanel } from "./content-panel";
 import { DesignPanel } from "./design-panel";
 import { EditorIcon, GLYPH, SETTING_GLYPH } from "./editor-icons";
 import { BackButton, PanelHeading } from "./fields";
+import { LodgingEditor, PeopleEditor } from "./guest-info-editors";
 import { GiftEditors, ScheduleEditor } from "./list-editors";
 import { type MediaActions, MediaPanel } from "./media-panel";
+import { PhotoField, type PhotoLibrary } from "./photo-field";
 import { PreviewFrame } from "./preview-frame";
 import { type PublishBlocker, PublishButton } from "./publish-button";
 import { SectionInspector } from "./section-inspector";
@@ -41,6 +43,8 @@ export type EditorActions = {
   schedule: { save: FormAction; remove: FormAction };
   gifts: { saveRegistry: FormAction; removeRegistry: FormAction; saveAccount: FormAction; removeAccount: FormAction };
   locations: { create: FormAction; update: FormAction; remove: FormAction };
+  people: { save: FormAction; remove: FormAction; reorder: (input: unknown) => Promise<ActionResult> };
+  lodgings: { save: FormAction; remove: FormAction };
 };
 
 const MODES = [
@@ -367,6 +371,12 @@ function ModeButton({ label, icon, active, onClick, className }: { label: string
   );
 }
 
+/** Los mensajes propios se muestran; los técnicos del esquema, no. */
+function friendlyReason(reason: string): string {
+  const message = reason.slice(reason.indexOf(": ") + 2);
+  return /^(Pega|Escribe) /.test(message) ? message : "Complétalo o quítalo. Mientras tanto, conservamos lo último que se guardó de esta parte.";
+}
+
 /** Formulario de una parte: campos, fotos o listas, y el paso a la siguiente. */
 function SectionEditor({
   section,
@@ -404,7 +414,7 @@ function SectionEditor({
 
       {error ? (
         <InlineAlert tone="warning" title="Falta completar un dato">
-          {error}
+          {friendlyReason(error)}
         </InlineAlert>
       ) : null}
 
@@ -474,6 +484,7 @@ function SectionExtra({
     quotaBytes: data.storageQuotaBytes,
     actions: actions.media,
   };
+  const library: PhotoLibrary = { ...common, register: actions.media.register };
   switch (type) {
     case "hero":
       return <MediaPanel mode="cover" coverMediaId={data.coverMediaId} onVersion={onVersion} {...common} />;
@@ -486,12 +497,17 @@ function SectionExtra({
         <LocationsManager
           eventId={data.access.event.id}
           locations={data.locations}
+          photoField={(mediaId, onBusy) => <PhotoField label="Foto del lugar" initial={mediaId} library={library} onBusy={onBusy} />}
           canEdit
           createAction={actions.locations.create}
           updateAction={actions.locations.update}
           deleteAction={actions.locations.remove}
         />
       );
+    case "important_people":
+      return <PeopleEditor data={data} library={library} saveAction={actions.people.save} deleteAction={actions.people.remove} reorder={actions.people.reorder} />;
+    case "lodging":
+      return <LodgingEditor data={data} saveAction={actions.lodgings.save} deleteAction={actions.lodgings.remove} />;
     case "gift_registry":
       return (
         <GiftEditors
@@ -516,7 +532,7 @@ function SectionExtra({
                 slot={slot}
                 max={max}
                 mediaIds={mediaIds[slot] ?? []}
-                emptyHint={type === "intro" || type === "footer" ? "Sin foto mostramos una ilustración del diseño." : "Es opcional."}
+                emptyHint={type === "intro" || type === "quote" || type === "footer" ? "Sin foto mostramos una ilustración del diseño." : "Es opcional."}
                 {...common}
               />
             ) : null;

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { MEDIA_SLOTS } from "@/templates/schema/media";
-import { SECTION_TYPES } from "@/templates/schema/sections";
+import { FOOTER_SORT_ORDER, SECTION_TYPES } from "@/templates/schema/sections";
 import { themeConfigSchema } from "@/templates/schema/theme";
 import { isValidClabe } from "./domain/clabe";
 
@@ -15,7 +15,7 @@ export const draftSectionSchema = z.object({
   id: z.uuid(),
   type: z.enum(SECTION_TYPES),
   isVisible: z.boolean(),
-  sortOrder: z.number().int().min(0).max(12),
+  sortOrder: z.number().int().min(0).max(FOOTER_SORT_ORDER),
   config: z.unknown(),
 });
 export type DraftSection = z.infer<typeof draftSectionSchema>;
@@ -24,7 +24,7 @@ export const saveDraftSchema = z.object({
   eventId,
   version: z.number().int().positive(),
   theme: themeConfigSchema,
-  sections: z.array(draftSectionSchema).min(1).max(13),
+  sections: z.array(draftSectionSchema).min(1).max(SECTION_TYPES.length),
 });
 export type SaveDraftInput = z.infer<typeof saveDraftSchema>;
 
@@ -35,7 +35,7 @@ export const setTemplateSchema = z.object({
   templateId: z.enum(["romantic", "elegant", "celebration"]),
 });
 
-/** Reglas de orden: portada 0 y cierre 12 (visibles); el resto 1..11 sin repetir. */
+/** Reglas de orden: portada 0 y cierre 99 (visibles); el resto 1..98 sin repetir. */
 export function validateSectionOrder(sections: DraftSection[]): string | null {
   const orders = new Set<number>();
   for (const section of sections) {
@@ -44,10 +44,10 @@ export function validateSectionOrder(sections: DraftSection[]): string | null {
     if (section.type === "hero" && (section.sortOrder !== 0 || !section.isVisible)) {
       return "La portada debe ser la primera y estar visible.";
     }
-    if (section.type === "footer" && (section.sortOrder !== 12 || !section.isVisible)) {
+    if (section.type === "footer" && (section.sortOrder !== FOOTER_SORT_ORDER || !section.isVisible)) {
       return "El cierre debe ser el último y estar visible.";
     }
-    if (section.type !== "hero" && section.type !== "footer" && (section.sortOrder < 1 || section.sortOrder > 11)) {
+    if (section.type !== "hero" && section.type !== "footer" && (section.sortOrder < 1 || section.sortOrder >= FOOTER_SORT_ORDER)) {
       return "Orden de secciones no válido.";
     }
   }
@@ -93,6 +93,8 @@ const optional = (max: number) =>
     z.string().max(max, { error: `Usa como máximo ${max} caracteres.` }).optional(),
   );
 
+const httpsUrl = z.url({ protocol: /^https$/, error: "Pega un enlace que empiece con https://" }).max(500);
+
 export const scheduleItemSchema = z.object({
   eventId,
   itemId: z.uuid().optional(),
@@ -109,8 +111,33 @@ export const giftRegistrySchema = z.object({
   name: text(2, 80, "Escribe el nombre de la tienda o mesa (mínimo 2 caracteres)."),
   url: z.preprocess(
     (v) => (typeof v === "string" ? v.trim() : v),
-    z.url({ protocol: /^https$/, error: "Pega un enlace que empiece con https://" }).max(500),
+    httpsUrl,
   ),
+});
+
+export const personSchema = z.object({
+  eventId,
+  itemId: z.uuid().optional(),
+  name: text(2, 80, "Escribe el nombre (mínimo 2 caracteres)."),
+  role: optional(60),
+  phrase: optional(200),
+  mediaId: z.preprocess((v) => (v === "" ? undefined : v), z.uuid().optional()),
+});
+export const peopleOrderSchema = z.object({ eventId, ids: z.array(z.uuid()).max(9) });
+
+export const lodgingSchema = z.object({
+  eventId,
+  itemId: z.uuid().optional(),
+  name: text(2, 100, "Escribe el nombre del hotel (mínimo 2 caracteres)."),
+  address: optional(300),
+  phone: z.preprocess(
+    (v) => (typeof v === "string" ? v.trim() || undefined : v),
+    z.string().regex(/^[0-9+() .-]{7,30}$/, { error: "Escribe el teléfono solo con números." }).optional(),
+  ),
+  bookingUrl: z.preprocess((v) => (typeof v === "string" ? v.trim() || undefined : v), httpsUrl.optional()),
+  discountCode: optional(60),
+  priceNote: optional(80),
+  distanceNote: optional(80),
 });
 
 export const bankAccountSchema = z

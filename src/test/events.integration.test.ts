@@ -82,7 +82,7 @@ describeIf("eventos (Supabase real)", () => {
       }
     });
 
-    it("un evento creado para la organización: borrador, 13 secciones y visible para el editor", async () => {
+    it("un evento creado para la organización: borrador, 18 secciones y visible para el editor", async () => {
       eventId = await createTestEvent(env, {
         organization_id: ownerA.organizationId,
         type: "wedding",
@@ -101,7 +101,7 @@ describeIf("eventos (Supabase real)", () => {
         .from("event_sections")
         .select("id", { count: "exact", head: true })
         .eq("event_id", eventId);
-      expect(sections).toBe(13);
+      expect(sections).toBe(18);
     });
 
     it("el slug es único en toda la plataforma (otra organización no puede repetirlo)", async () => {

@@ -17,7 +17,10 @@ import {
   bankAccountSchema,
   deleteItemSchema,
   giftRegistrySchema,
+  lodgingSchema,
   mediaIdSchema,
+  peopleOrderSchema,
+  personSchema,
   registerMediaSchema,
   saveDraftSchema,
   scheduleItemSchema,
@@ -405,9 +408,9 @@ export async function deleteMedia(organizationId: string, input: unknown): Promi
 }
 
 // ---------------------------------------------------------------------------
-// Programa, mesas de regalos y cuentas bancarias (listas del borrador)
+// Programa, regalos, cuentas, personas y hospedaje (listas del borrador)
 // ---------------------------------------------------------------------------
-type Table = "event_schedule_items" | "gift_registries" | "gift_bank_accounts";
+type Table = "event_schedule_items" | "gift_registries" | "gift_bank_accounts" | "event_people" | "event_lodgings";
 
 async function upsertRow(
   organizationId: string,
@@ -477,6 +480,63 @@ export async function saveBankAccount(organizationId: string, _prev: FormState, 
   );
 }
 
+export async function savePerson(organizationId: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = personSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return validation(parsed.error);
+  const { eventId, itemId, name, role, phrase, mediaId } = parsed.data;
+  return upsertRow(
+    organizationId,
+    eventId,
+    "event_people",
+    itemId,
+    { name, role: role ?? null, phrase: phrase ?? null, media_id: mediaId ?? null },
+    { created: "Persona agregada.", updated: "Persona actualizada." },
+  );
+}
+
+/** Orden completo de las personas importantes. */
+export async function setPeopleOrder(organizationId: string, input: unknown): Promise<ActionResult> {
+  const parsed = peopleOrderSchema.safeParse(input);
+  if (!parsed.success) return fail("VALIDATION", "Orden no válido.");
+  try {
+    const access = await editable(organizationId, parsed.data.eventId);
+    if (!access) return fail("FORBIDDEN", NO_PERMISSION);
+    const supabase = await createSupabaseServerClient();
+    const { error } = await supabase.rpc("set_people_order", { p_event_id: access.event.id, p_ids: parsed.data.ids });
+    if (error) {
+      // Otra persona agregó o quitó a alguien mientras tanto.
+      if (error.message === "INVALID_PAYLOAD") return fail("CONFLICT", "La lista cambió. Intenta de nuevo.");
+      return toActionError(error);
+    }
+    revalidateEditor(organizationId, access.event.id);
+    return ok(undefined, "Orden actualizado.");
+  } catch (error) {
+    return toActionError(error);
+  }
+}
+
+export async function saveLodging(organizationId: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = lodgingSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return validation(parsed.error);
+  const { eventId, itemId, name, address, phone, bookingUrl, discountCode, priceNote, distanceNote } = parsed.data;
+  return upsertRow(
+    organizationId,
+    eventId,
+    "event_lodgings",
+    itemId,
+    {
+      name,
+      address: address ?? null,
+      phone: phone ?? null,
+      booking_url: bookingUrl ?? null,
+      discount_code: discountCode ?? null,
+      price_note: priceNote ?? null,
+      distance_note: distanceNote ?? null,
+    },
+    { created: "Hotel agregado.", updated: "Hotel actualizado." },
+  );
+}
+
 async function deleteRow(organizationId: string, formData: FormData, table: Table): Promise<FormState> {
   const parsed = deleteItemSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return fail("VALIDATION", "Elemento no válido.");
@@ -499,6 +559,12 @@ export async function deleteScheduleItem(organizationId: string, _prev: FormStat
 }
 export async function deleteGiftRegistry(organizationId: string, _prev: FormState, formData: FormData) {
   return deleteRow(organizationId, formData, "gift_registries");
+}
+export async function deletePerson(organizationId: string, _prev: FormState, formData: FormData) {
+  return deleteRow(organizationId, formData, "event_people");
+}
+export async function deleteLodging(organizationId: string, _prev: FormState, formData: FormData) {
+  return deleteRow(organizationId, formData, "event_lodgings");
 }
 export async function deleteBankAccount(organizationId: string, _prev: FormState, formData: FormData) {
   return deleteRow(organizationId, formData, "gift_bank_accounts");

@@ -55,6 +55,10 @@ const DEFAULT_TITLES: Record<string, { wedding: string; xv: string }> = {
   gallery: { wedding: "Galería", xv: "Galería" },
   gift_registry: { wedding: "Mesa de regalos", xv: "Mesa de regalos" },
   rsvp: { wedding: "Confirma tu asistencia", xv: "Confirma tu asistencia" },
+  important_people: { wedding: "Personas importantes", xv: "Personas importantes" },
+  lodging: { wedding: "Dónde hospedarte", xv: "Dónde hospedarte" },
+  social: { wedding: "Comparte con nosotros", xv: "Comparte conmigo" },
+  video: { wedding: "Nuestro video", xv: "Mi video" },
 };
 
 export function sectionTitle(ctx: RenderContext, type: string, custom?: string): string {

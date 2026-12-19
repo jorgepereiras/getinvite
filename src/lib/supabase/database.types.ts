@@ -67,7 +67,9 @@ export type Database = {
           directions: string | null
           event_id: string
           id: string
+          kind: string | null
           maps_url: string | null
+          media_id: string | null
           name: string
           sort_order: number
           updated_at: string
@@ -81,7 +83,9 @@ export type Database = {
           directions?: string | null
           event_id: string
           id?: string
+          kind?: string | null
           maps_url?: string | null
+          media_id?: string | null
           name: string
           sort_order?: number
           updated_at?: string
@@ -95,7 +99,9 @@ export type Database = {
           directions?: string | null
           event_id?: string
           id?: string
+          kind?: string | null
           maps_url?: string | null
+          media_id?: string | null
           name?: string
           sort_order?: number
           updated_at?: string
@@ -112,6 +118,115 @@ export type Database = {
           },
           {
             foreignKeyName: "event_locations_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_lodgings: {
+        Row: {
+          address: string | null
+          booking_url: string | null
+          created_at: string
+          created_by: string | null
+          discount_code: string | null
+          distance_note: string | null
+          event_id: string
+          id: string
+          name: string
+          phone: string | null
+          price_note: string | null
+          sort_order: number
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          address?: string | null
+          booking_url?: string | null
+          created_at?: string
+          created_by?: string | null
+          discount_code?: string | null
+          distance_note?: string | null
+          event_id: string
+          id?: string
+          name: string
+          phone?: string | null
+          price_note?: string | null
+          sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          address?: string | null
+          booking_url?: string | null
+          created_at?: string
+          created_by?: string | null
+          discount_code?: string | null
+          distance_note?: string | null
+          event_id?: string
+          id?: string
+          name?: string
+          phone?: string | null
+          price_note?: string | null
+          sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_lodgings_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_people: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          event_id: string
+          id: string
+          media_id: string | null
+          name: string
+          phrase: string | null
+          role: string | null
+          sort_order: number
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          event_id: string
+          id?: string
+          media_id?: string | null
+          name: string
+          phrase?: string | null
+          role?: string | null
+          sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          event_id?: string
+          id?: string
+          media_id?: string | null
+          name?: string
+          phrase?: string | null
+          role?: string | null
+          sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_people_event_id_fkey"
             columns: ["event_id"]
             isOneToOne: false
             referencedRelation: "events"
@@ -1387,6 +1502,10 @@ export type Database = {
         Args: { p_group_id: string; p_guest_id: string }
         Returns: undefined
       }
+      set_people_order: {
+        Args: { p_event_id: string; p_ids: string[] }
+        Returns: undefined
+      }
       set_section_media: {
         Args: { p_media_ids: string[]; p_section_id: string; p_slot: string }
         Returns: undefined
@@ -1425,6 +1544,11 @@ export type Database = {
         | "gift_registry"
         | "rsvp"
         | "footer"
+        | "important_people"
+        | "lodging"
+        | "quote"
+        | "social"
+        | "video"
       template_status: "active" | "retired"
     }
     CompositeTypes: {
@@ -1576,6 +1700,11 @@ export const Constants = {
         "gift_registry",
         "rsvp",
         "footer",
+        "important_people",
+        "lodging",
+        "quote",
+        "social",
+        "video",
       ],
       template_status: ["active", "retired"],
     },

@@ -1,5 +1,6 @@
 import { z } from "@/lib/validation";
 import { type SectionMedia } from "./media";
+import { canonicalVideoUrl, parseHashtag, parseInstagramUser, parseVideoUrl } from "./links";
 import { hexColor, line, lines, optionalLine, optionalParagraphs } from "./text";
 
 /**
@@ -10,8 +11,9 @@ import { hexColor, line, lines, optionalLine, optionalParagraphs } from "./text"
  * `config` es JSON validado aquí. Reglas de seguridad:
  * - Solo se leen claves conocidas (las desconocidas se descartan).
  * - Todo texto se acota y se renderiza como texto plano: nunca HTML ni código.
- * - Sin URLs en la configuración: los enlaces (mapas, mesas de regalos) viven en
- *   tablas propias con validación de dominio en la base.
+ * - Los enlaces (mapas, mesas de regalos, hoteles) viven en tablas propias con
+ *   validación en la base. Excepción: el video se guarda aquí, pero se reduce a un
+ *   identificador de YouTube o Vimeo cada vez que se lee (links.ts).
  */
 
 export const SECTION_TYPES = [
@@ -27,9 +29,17 @@ export const SECTION_TYPES = [
   "gallery",
   "gift_registry",
   "rsvp",
+  "important_people",
+  "lodging",
+  "quote",
+  "social",
+  "video",
   "footer",
 ] as const;
 export type SectionType = (typeof SECTION_TYPES)[number];
+
+/** Posición fija del cierre; las secciones intermedias usan 1..98 (CHECK de event_sections). */
+export const FOOTER_SORT_ORDER = 99;
 
 /** Nombres del catálogo (documentación y UI del editor). */
 export const SECTION_LABELS: Record<SectionType, string> = {
@@ -45,6 +55,11 @@ export const SECTION_LABELS: Record<SectionType, string> = {
   gallery: "Galería de fotos",
   gift_registry: "Mesa de regalos",
   rsvp: "Confirmar asistencia",
+  important_people: "Personas importantes",
+  lodging: "Hospedaje",
+  quote: "Frase",
+  social: "Instagram y hashtag",
+  video: "Video",
   footer: "Despedida",
 };
 
@@ -116,6 +131,38 @@ const footerV1 = z.object({
   signature: optionalLine(80),
 });
 
+const importantPeopleV1 = z.object({ title, intro: optionalParagraphs(300) });
+
+const lodgingV1 = z.object({ title, intro: optionalParagraphs(300) });
+
+const quoteV1 = z.object({ text: optionalParagraphs(300), author: optionalLine(80) });
+
+/** Texto opcional que se normaliza o se rechaza con un mensaje para el organizador. */
+const normalized = (normalize: (value: string) => string | null, error: string) =>
+  optionalLine(500).transform((value, ctx) => {
+    if (value === undefined) return undefined;
+    const result = normalize(value);
+    if (result !== null) return result;
+    ctx.addIssue({ code: "custom", message: error });
+    return z.NEVER;
+  });
+
+const socialV1 = z.object({
+  title,
+  text: optionalParagraphs(300),
+  instagram: normalized(parseInstagramUser, "Escribe solo el usuario de Instagram, por ejemplo @ana.y.luis."),
+  hashtag: normalized(parseHashtag, "Escribe un hashtag con letras y números, sin signos."),
+});
+
+const videoV1 = z.object({
+  title,
+  text: optionalParagraphs(300),
+  url: normalized((value) => {
+    const video = parseVideoUrl(value);
+    return video ? canonicalVideoUrl(video) : null;
+  }, "Pega el enlace de un video de YouTube o Vimeo."),
+});
+
 /**
  * Registro de versiones. Para evolucionar un tipo:
  * 1. agregar `schemas[2]` y subir `current`;
@@ -143,6 +190,11 @@ export const SECTION_SCHEMAS: Record<SectionType, SectionSchemaEntry> = {
   gallery: v1(galleryV1),
   gift_registry: v1(giftRegistryV1),
   rsvp: v1(rsvpV1),
+  important_people: v1(importantPeopleV1),
+  lodging: v1(lodgingV1),
+  quote: v1(quoteV1),
+  social: v1(socialV1),
+  video: v1(videoV1),
   footer: v1(footerV1),
 };
 
@@ -160,6 +212,11 @@ export type SectionConfigMap = {
   gallery: z.infer<typeof galleryV1>;
   gift_registry: z.infer<typeof giftRegistryV1>;
   rsvp: z.infer<typeof rsvpV1>;
+  important_people: z.infer<typeof importantPeopleV1>;
+  lodging: z.infer<typeof lodgingV1>;
+  quote: z.infer<typeof quoteV1>;
+  social: z.infer<typeof socialV1>;
+  video: z.infer<typeof videoV1>;
   footer: z.infer<typeof footerV1>;
 };
 
