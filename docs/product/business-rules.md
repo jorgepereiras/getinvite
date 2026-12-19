@@ -120,6 +120,9 @@
 
 - **RN-63** Se puede generar un QR del enlace genérico y uno por cada enlace personalizado. El QR solo codifica la URL; no codifica datos personales.
 - **RN-64** Si se regenera el token de un grupo, su QR anterior queda inválido.
+- **RN-64a** (MP+4) El grupo con al menos una persona confirmada ve su **pase de acceso** (QR) en su enlace personal. El QR del pase no abre la invitación. Regenerar el enlace del grupo invalida también el pase.
+- **RN-64b** (MP+4) La entrada se registra por **número de personas**, en una o varias partes, y se puede deshacer. Nunca se superan los pases del grupo.
+- **RN-64c** (MP+4) Los grupos sin confirmar, los que dijeron que no y quienes llegan con más personas de las confirmadas pueden entrar hasta el límite de sus pases; el sistema avisa y decide quien está en la puerta.
 - **RN-65** Compartir por WhatsApp abre un enlace `wa.me` con un mensaje prellenado. **No hay envío automático**: el organizador pulsa "enviar" en WhatsApp.
 - **RN-66** El mensaje usa una plantilla de texto editable por evento con variables cerradas: `{grupo}`, `{pases}`, `{enlace}`, `{evento}` y `{fecha_limite}`.
 - **RN-67** Si el grupo tiene teléfono, el enlace se dirige a ese número. Si no, se abre el selector de contactos de WhatsApp.

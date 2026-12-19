@@ -6,8 +6,8 @@ import QRCode from "qrcode";
  * nunca nombres, teléfonos ni otros datos. 1024 px con margen de silencio
  * (legible impreso y en pantalla), corrección de errores M.
  */
-export function qrPng(url: string): Promise<Buffer> {
-  return QRCode.toBuffer(url, { type: "png", width: 1024, margin: 4, errorCorrectionLevel: "M" });
+export function qrPng(text: string, width = 1024): Promise<Buffer> {
+  return QRCode.toBuffer(text, { type: "png", width, margin: 4, errorCorrectionLevel: "M" });
 }
 
 /** Nombre de archivo seguro para la descarga. */

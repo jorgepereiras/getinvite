@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { SupportBanner } from "@/components/app-shell/support-banner";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   changeEventStatus,
@@ -76,14 +76,7 @@ async function Editor({ params }: Pick<PageProps<"/app/[orgId]/events/[eventId]/
   const suggested = new Set(SUGGESTED_TIMEZONES.map((zone) => zone.id));
   return (
     <>
-      {organization.supportMode ? (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-2 bg-warning px-4 py-2 text-body-sm font-semibold text-white">
-          <span>Modo soporte · estás viendo “{organization.name}”. Tus cambios quedan registrados.</span>
-          <Link href="/admin/organizations" className="underline underline-offset-4">
-            Volver a Administración
-          </Link>
-        </div>
-      ) : null}
+      {organization.supportMode ? <SupportBanner organizationName={organization.name} /> : null}
       <InvitationEditor
         data={data}
         eventHref={base}

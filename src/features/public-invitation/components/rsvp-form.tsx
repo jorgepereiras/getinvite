@@ -3,13 +3,13 @@
 import { useRef, useState, useTransition } from "react";
 import { type ActionResult } from "@/lib/errors/action-result";
 import { type GroupGuest } from "../group";
-import { type RsvpSummary } from "../rsvp-schema";
+import { type RsvpResult } from "../rsvp-schema";
 
 type Status = "attending" | "declined";
 type Companion = { key: string; fullName: string; dietaryNotes: string };
 
 export type RsvpFormProps = {
-  action: (input: unknown) => Promise<ActionResult<RsvpSummary>>;
+  action: (input: unknown) => Promise<ActionResult<RsvpResult>>;
   guests: GroupGuest[];
   passes: number;
   groupName: string;
@@ -21,6 +21,8 @@ export type RsvpFormProps = {
   deadlineLabel: string | null;
   /** "Agregar a mi calendario" tras confirmar asistencia (UX-04). */
   calendarHref?: string;
+  /** Pase de acceso (MP+4): imagen del QR si ya hay alguien confirmado. */
+  passQr?: string | null;
 };
 
 const newKey = () => crypto.randomUUID();
@@ -46,7 +48,7 @@ export function RsvpForm(props: RsvpFormProps) {
   );
   const [message, setMessage] = useState(props.initialMessage ?? "");
   const [view, setView] = useState<"form" | "done">(props.respondedAt ? "done" : "form");
-  const [summary, setSummary] = useState<RsvpSummary | null>(null);
+  const [summary, setSummary] = useState<RsvpResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const submissionId = useRef<string | null>(null);
@@ -105,6 +107,7 @@ export function RsvpForm(props: RsvpFormProps) {
 
   if (view === "done") {
     const attending = summary?.attending ?? props.guests.filter((guest) => guest.rsvpStatus === "attending").length;
+    const passQr = attending > 0 ? (summary ? summary.passQr : props.passQr) : null;
     return (
       <div className="inv-card flex w-full max-w-md flex-col items-center gap-3" role="status" data-testid="rsvp-done">
         <p className="inv-display text-[1.5rem]">{attending > 0 ? "¡Gracias por confirmar!" : "Gracias por avisarnos"}</p>
@@ -113,6 +116,7 @@ export function RsvpForm(props: RsvpFormProps) {
             ? `Confirmaste ${attending} de ${props.passes} ${props.passes === 1 ? "lugar" : "lugares"}.`
             : "Lamentamos que no puedan acompañarnos."}
         </p>
+        {passQr ? <AccessPass qr={passQr} groupName={props.groupName} people={attending} /> : null}
         {attending > 0 && props.calendarHref ? (
           <a href={props.calendarHref} download className="inv-button">
             Agregar a mi calendario
@@ -302,5 +306,23 @@ export function RsvpForm(props: RsvpFormProps) {
         </button>
       ) : null}
     </form>
+  );
+}
+
+/** Pase de acceso: el QR que se muestra en la entrada del evento (MP+4). */
+function AccessPass({ qr, groupName, people }: { qr: string; groupName: string; people: number }) {
+  return (
+    <div className="my-2 flex w-full flex-col items-center gap-2 border-y border-(--inv-line) py-5" data-testid="access-pass">
+      <p className="inv-label">Tu pase de acceso</p>
+      {/* eslint-disable-next-line @next/next/no-img-element -- QR incrustado (data:), sin URL que optimizar */}
+      <img src={qr} alt={`Código QR del pase de ${groupName}`} width={224} height={224} className="size-56 rounded-md bg-white" />
+      <p className="font-semibold">
+        {groupName} · {people} {people === 1 ? "persona" : "personas"}
+      </p>
+      <p className="inv-muted text-[0.9375rem] text-balance">Muéstralo en la entrada. Guárdalo por si ese día no tienes señal.</p>
+      <a href={qr} download="pase-de-acceso.png" className="inv-button inv-button-outline">
+        Guardar pase
+      </a>
+    </div>
   );
 }

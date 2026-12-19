@@ -56,7 +56,7 @@ export function GroupLinkPanel({
           <h2 id="regenerate-title" className="font-display text-display-md font-medium">
             ¿Regenerar el enlace?
           </h2>
-          <p className="text-ink-muted">El enlace anterior dejará de funcionar de inmediato. Las respuestas del grupo se conservan.</p>
+          <p className="text-ink-muted">El enlace y el pase de acceso anteriores dejarán de funcionar de inmediato. Las respuestas del grupo se conservan.</p>
           <div className="flex flex-wrap gap-3">
             <Button
               loading={pending}

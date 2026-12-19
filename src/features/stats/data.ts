@@ -20,6 +20,8 @@ export type EventDashboard = {
   opened: number;
   responseRate: number;
   openRsvpPending: number;
+  /** Personas que ya entraron al evento (MP+4). */
+  entered: number;
   byLabel: { label: string; passes: number; attending: number }[];
   recent: { id: string; groupId: string; groupName: string; createdAt: string; source: "guest" | "organizer" | "open_rsvp"; attending: number; declined: number; message: string | null }[];
 };
@@ -27,7 +29,7 @@ export type EventDashboard = {
 export async function getEventDashboard(access: EventAccess): Promise<EventDashboard> {
   const supabase = await createSupabaseServerClient();
   const eventId = access.event.id;
-  const [stats, summary, recent] = await Promise.all([
+  const [stats, summary, recent, checkIns] = await Promise.all([
     supabase.from("event_stats").select("*").eq("event_id", eventId).maybeSingle(),
     supabase.from("guest_group_summary").select("label, passes, attending_total").eq("event_id", eventId).range(0, 999),
     supabase
@@ -36,10 +38,12 @@ export async function getEventDashboard(access: EventAccess): Promise<EventDashb
       .eq("event_id", eventId)
       .order("created_at", { ascending: false })
       .limit(10),
+    supabase.from("check_ins").select("people").eq("event_id", eventId).is("voided_at", null).range(0, 999),
   ]);
   if (stats.error) throw stats.error;
   if (summary.error) throw summary.error;
   if (recent.error) throw recent.error;
+  if (checkIns.error) throw checkIns.error;
 
   const s = stats.data;
   const n = (value: number | null | undefined) => Number(value ?? 0);
@@ -64,6 +68,7 @@ export async function getEventDashboard(access: EventAccess): Promise<EventDashb
     opened: n(s?.groups_opened),
     responseRate: groups ? Math.round((n(s?.groups_responded) / groups) * 100) : 0,
     openRsvpPending: n(s?.open_rsvp_pending),
+    entered: checkIns.data.reduce((sum, row) => sum + row.people, 0),
     byLabel: [...labels.entries()].map(([label, value]) => ({ label, ...value })).sort((a, b) => b.passes - a.passes),
     recent: recent.data.map((row) => ({
       id: row.id,

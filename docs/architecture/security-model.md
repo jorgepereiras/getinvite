@@ -137,7 +137,7 @@ Plantilla obligatoria de cada acción del panel:
 | `Strict-Transport-Security` | `max-age=63072000; includeSubDomains; preload` (solo producción) |
 | `X-Content-Type-Options` | `nosniff` |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` global; `no-referrer` en `/i/*` |
-| `Permissions-Policy` | `camera=(), microphone=(), geolocation=()` |
+| `Permissions-Policy` | `camera=(self), microphone=(), geolocation=()`; en `/i/*` y `/e/*`, `camera=()` (registro de entrada, ADR-039) |
 
 **Por qué no hay nonces:** según la guía de Next.js, son incompatibles con el prerenderizado parcial (`cacheComponents`), porque el HTML estático existe antes de la petición. Usarlos obligaría a renderizar todo en cada visita. Se acepta `'unsafe-inline'` en `script-src`: la CSP no impide un script en línea inyectado, pero sí que cargue código externo o envíe datos con `fetch` a otro dominio. La defensa principal sigue siendo el escape de React y la regla `react/no-danger`. `'unsafe-eval'` solo existe en desarrollo.
 

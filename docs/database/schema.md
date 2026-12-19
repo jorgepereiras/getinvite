@@ -59,7 +59,7 @@
 | `gift_registries` | ✅ Tabla | Mesas de regalos (público). |
 | — (nueva) `gift_bank_accounts` | ✅ Tabla **privada** | Datos bancarios separados para cumplir D-06 (solo enlace personalizado). |
 | `qr_codes` | ❌ **No se persiste** | El QR se genera bajo demanda a partir de la URL vigente (ADR-013). Guardarlo duplicaría el token y quedaría obsoleto al regenerarlo. |
-| `check_ins` | 🔜 **Evolución** (§6) | Fuera del MVP. Diseño propuesto, no se crea. |
+| `check_ins` | ✅ Tabla | Registro de entrada (MP+4, migración 0025), §6.1. |
 | `subscriptions` | 🔜 **Evolución** (§6) | Sin pagos en el MVP. Se prepara el punto de extensión en `event_enablements`. Ver decisión **DB-01**. |
 | — (nueva) `organization_invitations` | ✅ Tabla | Invitaciones de miembros (F-02). |
 | — (nueva) `platform_operators` | ✅ Tabla | Operadores de plataforma (ADR-023). |
@@ -425,6 +425,7 @@ Máximo 10 por evento. Índice `(event_id, sort_order)`.
 | `source` | `group_source` | no | `'manual'` | |
 | `sent_at` | `timestamptz` | sí | — | Marca de "enviado" (RN-68) |
 | `reminded_at`, `change_notified_at` | `timestamptz` | sí | — | Último recordatorio y último aviso de cambio (0024). Se marcan con `mark_group_message` |
+| `pass_token` | `text` | no | `private.generate_token(18)` | Token del pase de acceso (0025); único y distinto de `access_token` |
 | `first_opened_at`, `last_opened_at` | `timestamptz` | sí | — | RN-71 |
 | `open_count` | `integer` | no | `0` | |
 | auditoría completa | | | | |
@@ -432,7 +433,7 @@ Máximo 10 por evento. Índice `(event_id, sort_order)`.
 - **Restricciones:** único (`id`, `event_id`) para FK compuestas.
 - **Índices:** `access_token` único; `(event_id, name)`; `(event_id, sent_at)`.
 - **Triggers:** `private.enforce_group_capacity`: suma de pases del evento ≤ 1000 (S-14); `passes` ≥ nominales y ≥ asistentes confirmados (RN-37).
-- **Columnas escribibles:** INSERT (`event_id`, `name`, `passes`, `phone_e164`, `label`, `internal_notes`); UPDATE (`name`, `passes`, `phone_e164`, `label`, `internal_notes`, `sent_at`, `reminded_at`, `change_notified_at`). `access_token` y los campos de apertura **no** son escribibles por clientes.
+- **Columnas escribibles:** INSERT (`event_id`, `name`, `passes`, `phone_e164`, `label`, `internal_notes`); UPDATE (`name`, `passes`, `phone_e164`, `label`, `internal_notes`, `sent_at`, `reminded_at`, `change_notified_at`). `access_token`, `pass_token` y los campos de apertura **no** son escribibles por clientes.
 
 ### 4.16 `guests`
 **Propósito:** persona invitada (nominal) o acompañante registrado en un pase libre, con su estado RSVP vigente.
@@ -530,19 +531,22 @@ PK (`key`, `window_start`). Sin acceso para `anon`/`authenticated`; solo `privat
 
 ## 6. Evolución (no se crea en el MVP)
 
-### 6.1 `check_ins`
-Registro de llegada en el evento (fuera del MVP).
+### 6.1 `check_ins` (implementada en MP+4, migración 0025)
+Entradas al evento por número de personas (ADR-039).
 
 | Columna | Tipo | Notas |
 |---|---|---|
 | `id` | `uuid` PK | |
-| `event_id`, `group_id` | `uuid` | FK compuesta a `guest_groups` |
-| `guest_id` | `uuid` null | Persona concreta o nulo si se registra por grupo |
-| `people_count` | `smallint` | Personas que entraron |
-| `checked_in_at` | `timestamptz` | |
-| `checked_in_by` | `uuid` | Miembro (rol nuevo `staff` probable) |
+| `event_id`, `group_id` | `uuid` | FK compuesta a `guest_groups`, en cascada |
+| `people` | `smallint` | Personas que entraron (1–20) |
+| `method` | `text` | `qr` o `manual` |
+| `client_submission_id` | `uuid` | Único por grupo: un reintento no duplica |
+| `created_at`, `created_by` | `timestamptz`, `uuid` | Cuándo y quién registró |
+| `voided_at`, `voided_by` | `timestamptz`, `uuid` null | Entrada deshecha: no cuenta, pero se conserva |
 
-Requeriría un token de check-in distinto del token de invitación (para que reenviar el enlace no permita registrar entradas) y un rol con permisos acotados.
+- **RLS:** lectura para miembros de la organización. Nadie escribe directamente.
+- **`register_check_in(event, group, people, method, submission)`:** owner y editor. Bloquea el grupo y rechaza con `CHECK_IN_FULL` si se superan los pases.
+- **`void_check_in(id)`:** owner y editor. Deshace una entrada.
 
 ### 6.2 `subscriptions` / pagos
 Mientras el cobro sea externo, `event_enablements` es la fuente de verdad. Evolución prevista:

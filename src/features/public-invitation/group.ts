@@ -36,6 +36,8 @@ const groupPayloadSchema = z.object({
     respondedAt: z.string().nullable(),
     message: z.string().nullable(),
   }),
+  /** Solo si hay alguien confirmado (MP+4). */
+  pass: z.object({ token: z.string().regex(TOKEN_PATTERN), people: z.number().int() }).nullish(),
   bankAccounts: z.array(
     z.object({
       id: z.string(),
@@ -60,6 +62,7 @@ export type GroupInvitationResult =
       guests: GroupGuest[];
       rsvp: GroupRsvpState;
       bankAccounts: BankAccount[];
+      passToken: string | null;
       requestTime: number;
     }
   | { status: "paused" }
@@ -86,6 +89,7 @@ export const getGroupInvitation = cache(async (token: string): Promise<GroupInvi
       guests: parsed.data.guests,
       rsvp: parsed.data.rsvp,
       bankAccounts: parsed.data.bankAccounts,
+      passToken: parsed.data.pass?.token ?? null,
       requestTime: Date.now(),
     };
   } catch {

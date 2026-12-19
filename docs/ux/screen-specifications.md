@@ -316,6 +316,13 @@ Owner y editor. Tres opciones con el número de grupos por enviar: **Invitación
 - Avisos: invitación sin publicar o en pausa, fecha límite vencida y cambios sin publicar, cada uno con su enlace para resolverlo.
 - Vacío: sin invitados → "Primero agrega a tus invitados".
 
+### P-23 Registro de entrada
+Owner y editor, a pantalla completa y pensada para celular. Arriba, cuántas personas ya entraron. Dos caminos: **Escanear pase** o **buscar por nombre** (familia o invitado).
+- **Grupo:** aviso principal (confirmados, faltan N, sin confirmar, pase completo), nombres confirmados, cantidad con − y + (propone a los que faltan) y "Registrar entrada de N". Debajo, las entradas con "Deshacer".
+- **Errores del QR:** distingue el QR de la invitación, un pase de otro evento o anterior y cualquier otro código; siempre ofrece buscar por nombre.
+- **Cámara:** sin permiso, sin cámara u ocupada, cada caso con su explicación.
+- **Pase del invitado (I-05):** QR, nombre del grupo, personas y "Guardar pase".
+
 ## Invitación pública
 
 ### I-01 / I-02 Invitación

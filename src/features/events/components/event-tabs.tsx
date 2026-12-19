@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils/cn";
 
 /**
  * Pestañas del evento (EventNav): Resumen, Invitados y Confirmaciones (también
- * viewer), Mensajes e Invitación (owner/editor; la segunda abre el editor) y Administrar (owner).
+ * viewer), Mensajes, Invitación (abre el editor) y Entrada (owner/editor) y Administrar (owner).
  */
 export function EventTabs({
   baseHref,
@@ -28,6 +28,7 @@ export function EventTabs({
       ? [
           { href: `${baseHref}/messages`, label: "Mensajes", active: pathname.startsWith(`${baseHref}/messages`) },
           { href: `${baseHref}/editor`, label: "Invitación", active: pathname.startsWith(`${baseHref}/editor`) },
+          { href: `${baseHref}/checkin`, label: "Entrada", active: pathname.startsWith(`${baseHref}/checkin`) },
         ]
       : []),
     ...(showManage

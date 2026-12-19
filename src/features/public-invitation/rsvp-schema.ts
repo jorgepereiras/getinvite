@@ -71,3 +71,6 @@ export const RSVP_ERRORS: Record<string, string> = {
   INVALID_PAYLOAD: "Revisa los datos e inténtalo de nuevo.",
   NOT_FOUND: "Este enlace no es válido. Contacta a los anfitriones.",
 };
+
+/** Resultado para el invitado: resumen y, si alguien asiste, la imagen de su pase (MP+4). */
+export type RsvpResult = RsvpSummary & { passQr: string | null };

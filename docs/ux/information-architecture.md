@@ -48,6 +48,7 @@ getinvite
         │   └── P-13 Importar CSV ...................... /…/[eventId]/guests/import
         ├── Confirmaciones
         ├── Mensajes (Invitación · Recordatorio · Aviso de cambio; owner y editor)
+        ├── Entrada (registro de llegada con QR o por nombre; owner y editor, pantalla completa)
         │   ├── P-14 Respuestas (actividad) ............ /…/[eventId]/responses
         │   └── P-14b Por revisar (confirmación abierta)  /…/[eventId]/responses?tab=review
         └── Ajustes

@@ -99,6 +99,9 @@ export function EventDashboardPanel({
           </Link>
         </Row>
         <Row label="Niños/as confirmados">{data.childrenAttending}</Row>
+        {data.entered > 0 ? (
+          <Row label="Ya entraron al evento">{data.entered}</Row>
+        ) : null}
       </dl>
 
       {canEdit && data.sent > 0 && data.byState.noResponse + data.byState.partial > 0 ? (

@@ -40,11 +40,13 @@ Pendientes de `docs/product/mvp-scope.md`:
 | MP+1b | **Rediseño del editor** ✅ | Contenido, Diseño y Ajustes separados; guardado automático con deshacer; pantalla completa (decisiones del 2026-12-18). | Sin migración. ADR-036. |
 | MP+2 | **Secciones nuevas** ✅ | Tipo de lugar (ceremonia / recepción / otro) con foto; **personas importantes** con foto (hasta 9); **hospedaje** (hotel, dirección, teléfono, enlace de reservación, código de convenio, precio orientativo, distancia); **frase con imagen de fondo**; **Instagram y hashtag**; **video** por enlace. | Migraciones 0022 y 0023, ADR-037. Video de YouTube (`youtube-nocookie`) o Vimeo, cargado solo al tocarlo. Instagram: botón al perfil y hashtag que se copia. |
 | MP+3 | **Comunicación con `wa.me`** ✅ | Plantillas por tipo de mensaje: invitación, recordatorio a pendientes y aviso de cambio. Filtro "pendientes por recordar". | Pestaña "Mensajes". Migración 0024, ADR-038. El envío sigue siendo manual desde el WhatsApp del organizador. |
-| MP+4 | **Pase digital y check-in** | Ver §5. | Tabla `check_ins` (diseño base en `docs/database/schema.md` §6.1). |
+| MP+4 | **Pase digital y check-in** ✅ | Ver §5. | Pantalla "Registro de entrada". Migración 0025, ADR-039. |
 | MP+5 | **Paquetes gestionados por el superadmin** | Catálogo `plans` (Esencial / Plus / Premium) con límites (pases, imágenes, secciones) y funciones (check-in, etc.). El superadmin lo asigna en la suscripción del evento. El editor oculta o bloquea lo que el paquete no incluye. | Validación en servidor y base, no solo en la interfaz. Se conecta con `event_enablements` y ADR-032. |
 | MP+6 | **Lista de avance en el editor** | Lista de lo que falta para completar la invitación ("Te falta: hospedaje, fotos de padrinos…"). | Sustituye al "constructor paso a paso" del documento fuente sin duplicar el editor existente. |
 
-## 5. Check-in (MP+4), diseño preliminar
+## 5. Check-in (MP+4), implementado
+
+> Decisiones del 2026-12-18: se registra por número de personas; se avisa y se permite entrar a más personas de las confirmadas (hasta los pases) y a grupos sin confirmar. El diseño final está en ADR-039.
 
 **Pase del invitado:** en `/i/{token}`, una vez confirmada la asistencia, se muestra "Tu pase de acceso" con un QR, el nombre del grupo y las personas confirmadas.
 

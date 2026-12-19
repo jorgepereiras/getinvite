@@ -4,6 +4,7 @@ import { formatLocal } from "@/features/events/domain/datetime";
 import { RsvpForm } from "@/features/public-invitation/components/rsvp-form";
 import { mediaBaseUrl } from "@/features/public-invitation/data";
 import { allowInvitationView, getGroupInvitation, registerInvitationOpen, TOKEN_PATTERN } from "@/features/public-invitation/group";
+import { passQrDataUrl } from "@/features/public-invitation/pass";
 import { submitGuestRsvp } from "@/features/public-invitation/rsvp-actions";
 import { BRAND_NAME } from "@/lib/brand";
 import { templateFontClassName } from "@/templates/fonts";
@@ -57,7 +58,7 @@ async function GroupInvitation({ params }: Pick<PageProps<"/i/[token]">, "params
   }
 
   await registerInvitationOpen(token);
-  const { model, group, guests, rsvp, bankAccounts, requestTime } = result;
+  const { model, group, guests, rsvp, bankAccounts, passToken, requestTime } = result;
   // Mismo archivo público del evento: no incluye el token ni datos del grupo.
   const calendarHref = `/e/${model.event.slug}/calendario.ics`;
   const deadlineLabel = model.event.rsvpDeadlineLocal ? (formatLocal(model.event.rsvpDeadlineLocal).split(" · ")[0] ?? null) : null;
@@ -87,6 +88,7 @@ async function GroupInvitation({ params }: Pick<PageProps<"/i/[token]">, "params
             initialMessage={rsvp.message}
             deadlineLabel={deadlineLabel}
             calendarHref={calendarHref}
+            passQr={passToken ? await passQrDataUrl(passToken) : null}
           />
         ),
       }}

@@ -3,8 +3,9 @@
 import { type ActionResult, fail, ok } from "@/lib/errors/action-result";
 import { clientIp } from "@/lib/http/client-ip";
 import { rpcCheckRateLimit, rpcSubmitGroupRsvp } from "@/lib/supabase/public-rpc";
-import { TOKEN_PATTERN } from "./group";
-import { guestRsvpSchema, RSVP_ERRORS, type RsvpSummary, rsvpSummarySchema } from "./rsvp-schema";
+import { getGroupInvitation, TOKEN_PATTERN } from "./group";
+import { passQrDataUrl } from "./pass";
+import { guestRsvpSchema, RSVP_ERRORS, type RsvpResult, rsvpSummarySchema } from "./rsvp-schema";
 
 /**
  * Confirmación del invitado desde su enlace (F-11). Defensa en capas:
@@ -17,7 +18,7 @@ const LIMITS = {
   perIp: { max: 40, windowSeconds: 600 },
 };
 
-export async function submitGuestRsvp(token: string, input: unknown): Promise<ActionResult<RsvpSummary>> {
+export async function submitGuestRsvp(token: string, input: unknown): Promise<ActionResult<RsvpResult>> {
   if (!TOKEN_PATTERN.test(token)) return fail("NOT_FOUND", RSVP_ERRORS.NOT_FOUND!);
   const parsed = guestRsvpSchema.safeParse(input);
   if (!parsed.success) {
@@ -40,12 +41,22 @@ export async function submitGuestRsvp(token: string, input: unknown): Promise<Ac
   try {
     const data = await rpcSubmitGroupRsvp(token, { responses, companions, message }, submissionId);
     const summary = rsvpSummarySchema.parse(data);
-    return ok(summary, "¡Gracias! Tu respuesta quedó registrada.");
+    return ok({ ...summary, passQr: summary.attending > 0 ? await loadPassQr(token) : null }, "¡Gracias! Tu respuesta quedó registrada.");
   } catch (error) {
     const code = typeof error === "object" && error && "message" in error ? String((error as { message: unknown }).message) : "";
     const message = RSVP_ERRORS[code];
     if (message) return fail(code === "RSVP_CLOSED" ? "CONFLICT" : code === "NOT_FOUND" ? "NOT_FOUND" : "VALIDATION", message);
     console.error(JSON.stringify({ level: "error", event: "rsvp_submit_failed", code: (error as { code?: string })?.code }));
     return fail("INTERNAL", "No pudimos registrar tu respuesta. Inténtalo de nuevo en un momento.");
+  }
+}
+
+/** La respuesta ya quedó guardada: si el pase falla, aparecerá al volver a abrir el enlace. */
+async function loadPassQr(token: string): Promise<string | null> {
+  try {
+    const invitation = await getGroupInvitation(token);
+    return invitation.status === "ok" && invitation.passToken ? await passQrDataUrl(invitation.passToken) : null;
+  } catch {
+    return null;
   }
 }

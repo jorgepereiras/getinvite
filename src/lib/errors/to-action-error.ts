@@ -80,6 +80,7 @@ const DATABASE_ERRORS: Record<string, ActionError> = {
   },
   INVALID_MOVE: { code: "VALIDATION", message: "Solo se pueden mover invitados registrados por los organizadores." },
   // Confirmación de asistencia (0019)
+  CHECK_IN_FULL: { code: "CONFLICT", message: "No quedan pases para tantas personas. Puede que alguien ya registrara a parte del grupo." },
   RSVP_INCOMPLETE: { code: "VALIDATION", message: "Indica la respuesta de cada integrante del grupo." },
   RSVP_CLOSED: { code: "CONFLICT", message: "El periodo de confirmación terminó." },
   RSVP_DISABLED: { code: "CONFLICT", message: "Esta invitación no recibe confirmaciones en línea." },

@@ -19,9 +19,12 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=()",
+    // Cámara solo para el propio sitio: registro de entrada (ADR-039). Se define por
+    // documento y el panel navega sin recargar, así que abarca todo el panel.
+    value: "camera=(self), microphone=(), geolocation=()",
   },
 ];
+const noCamera = { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" };
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
@@ -54,8 +57,9 @@ const nextConfig: NextConfig = {
       // Enlaces personales: el token no debe filtrarse por Referer (ADR-012).
       {
         source: "/i/:path*",
-        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }, noCamera],
       },
+      { source: "/e/:path*", headers: [noCamera] },
     ];
   },
 };

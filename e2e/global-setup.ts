@@ -109,7 +109,7 @@ export default async function globalSetup() {
   // service_role no ejecuta private.generate_token (DEFAULT): el token se genera aquí.
   const otherGroup = await admin
     .from("guest_groups")
-    .insert({ event_id: data.id, name: "Grupo ajeno E2E", passes: 2, access_token: randomBytes(18).toString("base64url") } as never)
+    .insert({ event_id: data.id, name: "Grupo ajeno E2E", passes: 2, access_token: randomBytes(18).toString("base64url"), pass_token: randomBytes(18).toString("base64url") } as never)
     .select("id")
     .single();
   if (otherGroup.error) throw otherGroup.error;
@@ -169,10 +169,11 @@ export default async function globalSetup() {
     ["movil", "Familia Móvil E2E", 2],
     ["ajena", "Grupo Ajeno RSVP", 2],
     ["compartir", "Familia Compartir E2E", 2],
+    ["entrada", "Familia Entrada E2E", 3],
   ] as const) {
     const token = randomBytes(18).toString("base64url");
     const phone = key === "compartir" ? "+525512345678" : null;
-    const created = await admin.from("guest_groups").insert({ event_id: rsvpEventId, name, passes, access_token: token, phone_e164: phone } as never).select("id").single();
+    const created = await admin.from("guest_groups").insert({ event_id: rsvpEventId, name, passes, access_token: token, pass_token: randomBytes(18).toString("base64url"), phone_e164: phone } as never).select("id").single();
     if (created.error) throw created.error;
     rsvpGroups[key] = { id: created.data.id, token };
   }
@@ -182,6 +183,8 @@ export default async function globalSetup() {
     { group_id: rsvpGroups.sola!.id, event_id: rsvpEventId, full_name: "Ana Sola E2E", sort_order: 0 },
     { group_id: rsvpGroups.movil!.id, event_id: rsvpEventId, full_name: "Mario Móvil", sort_order: 0 },
     { group_id: rsvpGroups.ajena!.id, event_id: rsvpEventId, full_name: "Persona Ajena RSVP", sort_order: 0 },
+    { group_id: rsvpGroups.entrada!.id, event_id: rsvpEventId, full_name: "Elena Entrada", sort_order: 0 },
+    { group_id: rsvpGroups.entrada!.id, event_id: rsvpEventId, full_name: "Emilio Entrada", sort_order: 1 },
   ]);
   if (rsvpGuests.error) throw rsvpGuests.error;
   // Publicar (el trigger toma la instantánea pública).

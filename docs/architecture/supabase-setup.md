@@ -96,6 +96,7 @@ Si prefieres, comparte conmigo solo la **Project URL** y la **Publishable key** 
 | `20261219090001_mvp_plus_section_types.sql` | Cinco valores nuevos de `section_type` (MP+2); van aparte porque no se pueden usar en la misma transacción |
 | `20261219090002_mvp_plus_sections.sql` | Cierre en la posición 99, `event_people`, `event_lodgings`, `set_people_order`, tipo y foto en `event_locations`, `invitation_payload` ampliada (ver ADR-037) |
 | `20261220090001_event_messages.sql` | Recordatorios y avisos de cambio (MP+3): textos y cambio vigente en `events`, `reminded_at` y `change_notified_at` en `guest_groups`, RPC `set_change_notice` y `mark_group_message` (ver ADR-038) |
+| `20261221090001_check_in.sql` | Pase digital y registro de entrada (MP+4): `guest_groups.pass_token`, tabla `check_ins`, RPC `register_check_in` y `void_check_in`; el pase en `get_group_invitation` (ver ADR-039) |
 
 **Pendientes por diseño** (se agregarán en la iteración de cada funcionalidad, con sus pruebas): `accept_organization_invitation`.
 

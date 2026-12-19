@@ -14,6 +14,53 @@ export type Database = {
   }
   public: {
     Tables: {
+      check_ins: {
+        Row: {
+          client_submission_id: string
+          created_at: string
+          created_by: string | null
+          event_id: string
+          group_id: string
+          id: string
+          method: string
+          people: number
+          voided_at: string | null
+          voided_by: string | null
+        }
+        Insert: {
+          client_submission_id: string
+          created_at?: string
+          created_by?: string | null
+          event_id: string
+          group_id: string
+          id?: string
+          method: string
+          people: number
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Update: {
+          client_submission_id?: string
+          created_at?: string
+          created_by?: string | null
+          event_id?: string
+          group_id?: string
+          id?: string
+          method?: string
+          people?: number
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "check_ins_group_fkey"
+            columns: ["group_id", "event_id"]
+            isOneToOne: false
+            referencedRelation: "guest_groups"
+            referencedColumns: ["id", "event_id"]
+          },
+        ]
+      }
       event_enablements: {
         Row: {
           created_at: string
@@ -792,6 +839,7 @@ export type Database = {
           last_opened_at: string | null
           name: string
           open_count: number
+          pass_token: string
           passes: number
           phone_e164: string | null
           change_notified_at: string | null
@@ -814,6 +862,7 @@ export type Database = {
           last_opened_at?: string | null
           name: string
           open_count?: number
+          pass_token?: string
           passes: number
           phone_e164?: string | null
           change_notified_at?: string | null
@@ -836,6 +885,7 @@ export type Database = {
           last_opened_at?: string | null
           name?: string
           open_count?: number
+          pass_token?: string
           passes?: number
           phone_e164?: string | null
           change_notified_at?: string | null
@@ -1503,6 +1553,16 @@ export type Database = {
         }
         Returns: Json
       }
+      register_check_in: {
+        Args: {
+          p_event_id: string
+          p_group_id: string
+          p_method: string
+          p_people: number
+          p_submission: string
+        }
+        Returns: undefined
+      }
       save_invitation_draft: {
         Args: {
           p_event_id: string
@@ -1516,6 +1576,7 @@ export type Database = {
         Args: { p_done: boolean; p_group_id: string; p_kind: string }
         Returns: undefined
       }
+      void_check_in: { Args: { p_check_in_id: string }; Returns: undefined }
       set_change_notice: {
         Args: { p_event_id: string; p_restart: boolean; p_text: string | null }
         Returns: undefined

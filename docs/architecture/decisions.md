@@ -312,6 +312,15 @@
 - **Avisos en pantalla:** fecha límite vencida (recordatorio), cambios sin publicar (aviso de cambio) e invitación no publicada o en pausa.
 - **Consecuencias:** avisar no cambia la invitación; el organizador edita la fecha o el lugar y publica. Los textos y el cambio son internos y no salen en la invitación pública.
 
+### ADR-039 · Pase digital y registro de entrada
+- **Decisión (2026-12-18, del negocio):** el invitado recibe un pase con QR al confirmar y el organizador registra la llegada escaneándolo o buscando por nombre. Solo owner y editor con sesión (MP-05).
+- **Token propio:** el QR lleva `guest_groups.pass_token`, distinto del enlace personal, y no es una URL. Leerlo en la puerta no abre la invitación ni los datos bancarios (D-06). Regenerar el enlace del grupo cambia también el pase.
+- **Por número de personas:** se registra cuántas entran, no quiénes. Los nombres confirmados se muestran como referencia. Permite llegadas en partes.
+- **Avisar antes que bloquear:** un grupo sin confirmar, o con más personas de las confirmadas, se puede registrar con un aviso. El único límite firme son los pases del grupo, y lo aplica la base bloqueando el grupo (`register_check_in`), también con varios escáneres a la vez.
+- **Deshacer no borra:** la entrada se marca como anulada, con fecha y autor.
+- **Cámara:** `getUserMedia` y `jsqr` (pasa de desarrollo a producción; se carga solo al escanear). `BarcodeDetector` no existe en iOS Safari. La imagen se analiza en el dispositivo y no se envía. `Permissions-Policy` permite la cámara al propio sitio, salvo en `/i` y `/e`: la política se fija al cargar el documento y el panel navega sin recargar.
+- **Consecuencias:** necesita conexión y HTTPS. Quien escanea puede editar el evento; un rol limitado y el modo sin conexión quedan para V1.
+
 ---
 
 ## Evaluación de dependencias
